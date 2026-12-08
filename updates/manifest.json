@@ -7,7 +7,7 @@
  "exe": {
   "version": "1.0.2",
   "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.2",
-  "download": "",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.2/ArcaeaOFFLINEpro.exe",
   "sha256": "",
   "codeChanged": false,
   "notes": "只更新曲目数据与封面（Particle Arts），程序本身未改动，老版本会自动增量下载。"

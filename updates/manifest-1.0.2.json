@@ -1,0 +1,4227 @@
+{
+ "app": {
+  "name": "Arcaea OFFLINE pro",
+  "version": "1.0.2",
+  "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
+ },
+ "exe": {
+  "version": "1.0.2",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.2",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.2/ArcaeaOFFLINEpro.exe",
+  "sha256": "",
+  "codeChanged": false,
+  "notes": "只更新曲目数据与封面（Particle Arts），程序本身未改动，老版本会自动增量下载。"
+ },
+ "assets": {
+  "gameVersion": "6.0.0",
+  "updatedAt": 1796749164
+ },
+ "files": [
+  {
+   "path": "data/songs.json",
+   "size": 434027,
+   "sha256": "8457e384429b2161beefe52d3ac5f637a05c940b693b376d3428fca786f43f3e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/data/songs.json"
+  },
+  {
+   "path": "assets/jackets_sm/abstrusedilemma.webp",
+   "size": 11958,
+   "sha256": "347c5e8edff29b5b010c93a4bdab428eff5c58eef6d1f4740a1b3b74bd685281",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/abstrusedilemma.webp"
+  },
+  {
+   "path": "assets/jackets_sm/acheron.webp",
+   "size": 11572,
+   "sha256": "6b2bdaeb6bf263a2530ae59b62ab5cc2171562ad2292722e581fb36567790dbb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/acheron.webp"
+  },
+  {
+   "path": "assets/jackets_sm/acidgod.webp",
+   "size": 14848,
+   "sha256": "a8c4aa49e7c9a6a76accef0784ae3ec9d119a9dacc06d744fc74458dd5446e59",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/acidgod.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aegleseeker.webp",
+   "size": 8418,
+   "sha256": "87f9f2d9fec86958b8c99611e480ada476524a921c3f778a189a57dfd85038b7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aegleseeker.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aethercrest.webp",
+   "size": 10782,
+   "sha256": "cdcd8213557eda9b34cc59a6e03490483c31892ba7bda21c349455d559079b32",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aethercrest.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aidrew.webp",
+   "size": 10406,
+   "sha256": "4fe034d3d9acbd2242b47e01040e7104c5013b39d48eb71120fca93b315c00fe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aidrew.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aishite.webp",
+   "size": 8904,
+   "sha256": "829b4ad7bb6befeda56f7aeb540a94c14e1a7b5a8ac3ccaadc6ba6a77bf7b5e7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aishite.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aiueoon.webp",
+   "size": 12244,
+   "sha256": "0e279c63bb717f4e3302db7caf17a643b1dc8f40e97c2d03209be06c324b3b0b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aiueoon.webp"
+  },
+  {
+   "path": "assets/jackets_sm/akinokagerou.webp",
+   "size": 12372,
+   "sha256": "527fa946f1265a60e5dcddaa64030235994f9be102cf4fc6a58b8c760eb47822",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/akinokagerou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alephzero.webp",
+   "size": 2804,
+   "sha256": "fb946ee44fbb5b5af1d70c305ab83011c469357ce38575424d1e960607703837",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alephzero.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alexandrite.webp",
+   "size": 11694,
+   "sha256": "821e86266cc370e3fa481ea7430c7af63ed42fd3c74c12b27c15c50a8d3245b7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alexandrite.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alicealamode.webp",
+   "size": 11402,
+   "sha256": "e8261e2dfaa856b23cb0d4d3a49342587a8a296585129f07c1a0d82943888c05",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alicealamode.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alicessuitcase.webp",
+   "size": 10208,
+   "sha256": "f5e456e900f698063d729333c87972c1eb279beaa5c4d6089f1fede84c6aa7e0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alicessuitcase.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alive.webp",
+   "size": 10868,
+   "sha256": "fdeb61e26c6875d9008425bf37f0f1ab3e4fcd857c1ab3b53be8edaf1e32561a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alive.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aloneandlorn.webp",
+   "size": 9868,
+   "sha256": "c679c314e932be95fdd444b594fc46e3065796fe34d6dfacfda21bbe5fdf2fac",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aloneandlorn.webp"
+  },
+  {
+   "path": "assets/jackets_sm/altair.webp",
+   "size": 5788,
+   "sha256": "ef2c5964b6916e6c9a1633969dfa9b8e480ef5550130b87875f6e2d2e574b8f7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/altair.webp"
+  },
+  {
+   "path": "assets/jackets_sm/altale.webp",
+   "size": 2750,
+   "sha256": "57e4c9404bd6101531c581da1a47796feb05f9f58759f6c02a8dd2a5d947d341",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/altale.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alterale.webp",
+   "size": 10104,
+   "sha256": "53708798ae1f1e6638817f0917dd7a48cd5c2cdf5b73ec4703a907c6a0dfcbb7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alterale.webp"
+  },
+  {
+   "path": "assets/jackets_sm/alterego.webp",
+   "size": 12470,
+   "sha256": "35e8fc714f8d1aa59101c5e2a7e855998f51621038a4e0f61ae069b9cefa2c1f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/alterego.webp"
+  },
+  {
+   "path": "assets/jackets_sm/altergate.webp",
+   "size": 13674,
+   "sha256": "70324649056114dd31d77c16a43c765b2965c0fd3097046e590027d00700cad7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/altergate.webp"
+  },
+  {
+   "path": "assets/jackets_sm/altersist.webp",
+   "size": 9586,
+   "sha256": "4ca3b3612a5e6a7d1237e07208934d205742cba9c304d0205b58e7c43075a368",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/altersist.webp"
+  },
+  {
+   "path": "assets/jackets_sm/amazingmightyyyy.webp",
+   "size": 6482,
+   "sha256": "cb0ec677349ab0a573bbf44c158cabe1dac6165e47c3663224380bb4b81cdb72",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/amazingmightyyyy.webp"
+  },
+  {
+   "path": "assets/jackets_sm/amekagura.webp",
+   "size": 12758,
+   "sha256": "208248bbb193beb448d0511fc3bd25c962fc54dfb6ed58fff15a4ce011638f64",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/amekagura.webp"
+  },
+  {
+   "path": "assets/jackets_sm/amygdata.webp",
+   "size": 10212,
+   "sha256": "c4cd34a28eff5d191254344176216148fdfa19b75bf64d443377164992106d1e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/amygdata.webp"
+  },
+  {
+   "path": "assets/jackets_sm/andorxor.webp",
+   "size": 12042,
+   "sha256": "8a60f41b227558b3090d71ca22dba2050039fdf3b317daa7a3d996dcb20ec0d7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/andorxor.webp"
+  },
+  {
+   "path": "assets/jackets_sm/andrevivemelody.webp",
+   "size": 13114,
+   "sha256": "604cd620e33cac95e2bf7430a8069790362ef69f46bcd0729a7decd2cf04fa16",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/andrevivemelody.webp"
+  },
+  {
+   "path": "assets/jackets_sm/angelsboundary.webp",
+   "size": 12044,
+   "sha256": "fb3dfb949908faa121831d379477bd54f992e5e963fb45d47f3c6d7474803564",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/angelsboundary.webp"
+  },
+  {
+   "path": "assets/jackets_sm/anokumene.webp",
+   "size": 6732,
+   "sha256": "1df27a423c2d65ae59173a12b0ac301e31aec23519207c57cf0484e184750067",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/anokumene.webp"
+  },
+  {
+   "path": "assets/jackets_sm/antagonism.webp",
+   "size": 9344,
+   "sha256": "d4fb17ef254db4b122eb7d40dcbd12e96803f4c950c443f1eb043fc4586c356f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/antagonism.webp"
+  },
+  {
+   "path": "assets/jackets_sm/antithese.webp",
+   "size": 5778,
+   "sha256": "176fc15fa924bce93d02f83bc0a23f367a0f4273fa9f1a2d9824aa404f39fa88",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/antithese.webp"
+  },
+  {
+   "path": "assets/jackets_sm/antithese_3.webp",
+   "size": 7730,
+   "sha256": "b853ca85ebc951bd208e1a5ee84cd887819dac9fe4194d96c8e0ba99859d5277",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/antithese_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aprilshowers.webp",
+   "size": 5226,
+   "sha256": "e9151863ee20a7c3c3faae962f31cb00c48a0ddaae5c0eccae4d67f8d0a762de",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aprilshowers.webp"
+  },
+  {
+   "path": "assets/jackets_sm/arcahv.webp",
+   "size": 10502,
+   "sha256": "29d6c53a8324a8d941ac0e3cf4306bc7d39b527faad46a163726d3697c62e92d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/arcahv.webp"
+  },
+  {
+   "path": "assets/jackets_sm/arcanaeden.webp",
+   "size": 13890,
+   "sha256": "3b23257afb2ae184e1ce1710d47248fc68d9e92289a2c20a9cb0bc214c390fda",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/arcanaeden.webp"
+  },
+  {
+   "path": "assets/jackets_sm/arghena.webp",
+   "size": 12738,
+   "sha256": "c7de30740788d421dc05f4d824c9294c8a814a37a7a0126e2271cf45c44d870a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/arghena.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ascent.webp",
+   "size": 12392,
+   "sha256": "118acecf53fe0fdc97369cf834e5cf42c87a53f4d42ff3fbc7dab4b1fe1624fe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ascent.webp"
+  },
+  {
+   "path": "assets/jackets_sm/asgore.webp",
+   "size": 2966,
+   "sha256": "38da8c010ebe56ef39c850598312cea14ffc23378729b80777ab73063371a847",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/asgore.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ashenboundary.webp",
+   "size": 11986,
+   "sha256": "d966b7859e592c52b54d6567f9ad4d57d731ed4293b2a66b8c0c28135ad320ad",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ashenboundary.webp"
+  },
+  {
+   "path": "assets/jackets_sm/astralexe.webp",
+   "size": 10388,
+   "sha256": "48a66995a345ac508d32bdcc399a7b9e3f8f5302bae98817e90f39932e4928be",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/astralexe.webp"
+  },
+  {
+   "path": "assets/jackets_sm/astralquant.webp",
+   "size": 13474,
+   "sha256": "2336faf1a3a62eeb6437a60c596f497ababc2d2365faec564ffdd96ff570cf33",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/astralquant.webp"
+  },
+  {
+   "path": "assets/jackets_sm/astraltale.webp",
+   "size": 11380,
+   "sha256": "03c929d6ae16168be8f5fb71f9e5d494f1462e650f0b4d8acd4a90cbd1a38158",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/astraltale.webp"
+  },
+  {
+   "path": "assets/jackets_sm/astrawalkthrough.webp",
+   "size": 10608,
+   "sha256": "ac3fca076027b405c0fb14c0187d11ed24217f5fb498fe7501e0a442c9e71b26",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/astrawalkthrough.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aterlbus.webp",
+   "size": 11260,
+   "sha256": "c95a80ec1238a07bd473c7a7ae053ad6ff25e7a14205ecee13416419ae08f742",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aterlbus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/attraqtia.webp",
+   "size": 12146,
+   "sha256": "918eeeaa626da4ff651972a6e5c958c750001b73a984e20c90f7bb645ff8a4fa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/attraqtia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/aurgelmir.webp",
+   "size": 11922,
+   "sha256": "01712e4c98315bc00a6369f12252753bbd114cb18018997c032f6199630c309a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/aurgelmir.webp"
+  },
+  {
+   "path": "assets/jackets_sm/auxesia.webp",
+   "size": 11666,
+   "sha256": "39ef2d4b732fc301acde644fa402d6353cd985ec44e79670abb6f3563b46b447",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/auxesia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/avantraze.webp",
+   "size": 11068,
+   "sha256": "09b7cfcdf49a9d07b4117c4ca24fb40af81abae25c533753dbef803a81c4457f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/avantraze.webp"
+  },
+  {
+   "path": "assets/jackets_sm/avril.webp",
+   "size": 7736,
+   "sha256": "f02db3618216d4356ce1bf4ca2d4498dcbc5813b1058e401b374ea155ac1e5c0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/avril.webp"
+  },
+  {
+   "path": "assets/jackets_sm/avril_0.webp",
+   "size": 7712,
+   "sha256": "16ab8e071d19610f9ff5ffcb1e3399a196a75656c27ec2a48c0b9f681ce7f576",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/avril_0.webp"
+  },
+  {
+   "path": "assets/jackets_sm/avril_1.webp",
+   "size": 7740,
+   "sha256": "c6f80d40814b9fa54541e0e113fa74c938421c4815ad4021d275395e3d76b8b7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/avril_1.webp"
+  },
+  {
+   "path": "assets/jackets_sm/awakening.webp",
+   "size": 13126,
+   "sha256": "df9054305b8309a3a73e29ef7b85a113fbbe73bdce80716495b08fb65025b620",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/awakening.webp"
+  },
+  {
+   "path": "assets/jackets_sm/awakeninruins.webp",
+   "size": 8850,
+   "sha256": "0ff5ceb676dc4620ed6258dc782fe5eace007e56b1d8017761aeaf8262bc8d4d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/awakeninruins.webp"
+  },
+  {
+   "path": "assets/jackets_sm/axiumcrisis.webp",
+   "size": 11718,
+   "sha256": "502a04e70612caf9e1a1756c981e2c21be208acf491af62521b573771be13801",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/axiumcrisis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/axiumcrisis_3.webp",
+   "size": 12140,
+   "sha256": "9455b9eb827102f0cfb563672234d903ab167245ced224a8bc7e08bd4265912b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/axiumcrisis_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/azalea.webp",
+   "size": 9090,
+   "sha256": "2ccdc22f8208f5cf88081b47eb66038dd32e0d6daa5b879f6b80e066f805d578",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/azalea.webp"
+  },
+  {
+   "path": "assets/jackets_sm/babaroque.webp",
+   "size": 3394,
+   "sha256": "04d83bac7f926d2b779e84d8a8ed52b9688950a99ce8def36f6ff6058a49f7fe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/babaroque.webp"
+  },
+  {
+   "path": "assets/jackets_sm/backtobasics.webp",
+   "size": 14540,
+   "sha256": "d8229f716c78cc3f9fcb23d72e77ea32b0a1f3fc390e6a3e1b1f7a78fd6de224",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/backtobasics.webp"
+  },
+  {
+   "path": "assets/jackets_sm/badtek.webp",
+   "size": 13562,
+   "sha256": "f8a83ad7aa4e323a032fd59eeb93ba21013f496f5015965dbcf9c8bfe65da317",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/badtek.webp"
+  },
+  {
+   "path": "assets/jackets_sm/balor.webp",
+   "size": 9574,
+   "sha256": "f22b63a7a930643d04b0c38fc776990266582488eab33127a4ea72599b0138e8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/balor.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bassline.webp",
+   "size": 13042,
+   "sha256": "484e5d62f32f3640cc8b3a00b12e0a5e84a9899af0b1e8d950a56915e3da6b27",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bassline.webp"
+  },
+  {
+   "path": "assets/jackets_sm/battlenoone.webp",
+   "size": 9278,
+   "sha256": "1d9f30b1de29ec9926782be8aa4c9976344f6c61707d33f0976d99046efaacd3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/battlenoone.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bbkkbkk.webp",
+   "size": 4246,
+   "sha256": "d4ef6f608896dc3f1441172e0904fbacbd23fa6ab7e0637e414592e4481c4e59",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bbkkbkk.webp"
+  },
+  {
+   "path": "assets/jackets_sm/beautifuldreamer.webp",
+   "size": 11700,
+   "sha256": "c6e3a1d8db4e7fd4cac2bf5f04a88e5b7e5558e68f24dc78206e95050ce49b00",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/beautifuldreamer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/besideyou.webp",
+   "size": 11478,
+   "sha256": "957fe2d734a4c8c21e7f7e1f7ee8edd1259ef5779e07e7e93e8862345f623536",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/besideyou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bethere.webp",
+   "size": 9674,
+   "sha256": "d4030e33e28c93beb5dd0988b9704e8046b65552765916bd1f5a00e1d17d8391",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bethere.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bethere_3.webp",
+   "size": 9678,
+   "sha256": "b5e045fade627162f5711490ad5eec6ab238fef9b8484330c59962c4b28fed20",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bethere_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blacklotus.webp",
+   "size": 11330,
+   "sha256": "44edadf52d28deb8c2141e453bb1f1ba8b3bff5862b1a8ba53ac533c40e06613",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blacklotus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blackmind.webp",
+   "size": 8302,
+   "sha256": "327f2a8ce4ab15a7b1672fd2751d56bca8e726df0390a32505ee4aa78e3f8d4c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blackmind.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blackmirror.webp",
+   "size": 9376,
+   "sha256": "1baee5b820cab9fce91c4a6feb549272010996ca93e1622d97c67b83c1241b31",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blackmirror.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blackterritory.webp",
+   "size": 11794,
+   "sha256": "08d81bf3e3d26934933c3498c1ae257e3c4530efd75c2874a364c293308fc415",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blackterritory.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blaster.webp",
+   "size": 11594,
+   "sha256": "8494374cc33c91a0ce50f987db8b86d1746d04821672cd57d796506d48c06ce0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blaster.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blazingair.webp",
+   "size": 14840,
+   "sha256": "e6a7e96d6c119addfa869c9771a6ae9c57900f1c65a987d362488765960aa1b6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blazingair.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blockedlibrary.webp",
+   "size": 12980,
+   "sha256": "9d4bdbafe02fe434c1436ca863083c99ab43d316967228e2ed74a94cf2484310",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blockedlibrary.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blossoms.webp",
+   "size": 9234,
+   "sha256": "f90432bdd08f831f33fe3fea6104037a17d828343610cc8ad09233e07b8eaa29",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blossoms.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blrink.webp",
+   "size": 10544,
+   "sha256": "0b9f030c5a8a592b2f0985a666fcd2f22ee9ba02a8f8956fdd367ddea8d9f3e8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blrink.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bluecomet.webp",
+   "size": 10764,
+   "sha256": "7ae7023688f37c9409b13cfcd98f4b524ac4005ecd7db7f00c9336a2fa75625d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bluecomet.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bluerose.webp",
+   "size": 9606,
+   "sha256": "12cbdcbf404b0d3609b99cd8f130f27e92f4fa7815edbc4f0efd3ffdf3f4e955",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bluerose.webp"
+  },
+  {
+   "path": "assets/jackets_sm/blythe.webp",
+   "size": 6178,
+   "sha256": "e2a48df73cdaf682e284288c4eb03510af4b2e52ad5aa61ece276446eb6db84b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/blythe.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bookmaker.webp",
+   "size": 8506,
+   "sha256": "02306a6e723ee86a99fc5354c0216924708055243015dd00227b5f1477160591",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bookmaker.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bookmaker_3.webp",
+   "size": 10444,
+   "sha256": "0123f3a364545173ccfb7140351d99c31bf4fa570484a561f953ef82c6a0b275",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bookmaker_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/brandnewworld.webp",
+   "size": 12924,
+   "sha256": "3682098893824761da35b827835a3c7f9b073763d90fe2908d0afac60fb43a00",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/brandnewworld.webp"
+  },
+  {
+   "path": "assets/jackets_sm/breachoffaith.webp",
+   "size": 10620,
+   "sha256": "61f1624112c48a96ebeba0816be598c0e052b2aa7b2efa36158106fbb1ee3a43",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/breachoffaith.webp"
+  },
+  {
+   "path": "assets/jackets_sm/breakbreak.webp",
+   "size": 10506,
+   "sha256": "9ad6f2daddcba9ae953326f0f40ce50755d9033515bc857bfe463b3b8a7f6176",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/breakbreak.webp"
+  },
+  {
+   "path": "assets/jackets_sm/buchigireberserker.webp",
+   "size": 12550,
+   "sha256": "7af0654990fc3c2ba6a662d801a4e9a98888dc7c2a9e8e59a21dea8da5e9ab54",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/buchigireberserker.webp"
+  },
+  {
+   "path": "assets/jackets_sm/bulletwaiting.webp",
+   "size": 7198,
+   "sha256": "533d2b9412b10bdc0770a8d098e80e8311246affda7ce0c7354579178e2bc5f2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bulletwaiting.webp"
+  },
+  {
+   "path": "assets/jackets_sm/callimakarma.webp",
+   "size": 9340,
+   "sha256": "0e163e689774e89b9543f8ac2e20aa5d617f5b2d21e052ba36c94f1beaa51bfe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/callimakarma.webp"
+  },
+  {
+   "path": "assets/jackets_sm/callmyname.webp",
+   "size": 4104,
+   "sha256": "67e4fdddce0d9c4e14d421b3c088b0fd9dff11f69ea3f568a47e463fc6aeb658",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/callmyname.webp"
+  },
+  {
+   "path": "assets/jackets_sm/capella.webp",
+   "size": 9556,
+   "sha256": "e4859c1e06f93fd6e46a1ca6b5fdfcca0a5e6b5be0db3c2d5c08ac17c7f69945",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/capella.webp"
+  },
+  {
+   "path": "assets/jackets_sm/caramelpop.webp",
+   "size": 14864,
+   "sha256": "89bc3202f50d08620bdd18594730ad824e7039039a224c3cf23f992acce4091c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/caramelpop.webp"
+  },
+  {
+   "path": "assets/jackets_sm/carminescythe.webp",
+   "size": 12858,
+   "sha256": "af554d333d042432066c4950eed9460b1ea6b792b6c0828d0094d62b4983291b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/carminescythe.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cataclysmcry.webp",
+   "size": 13900,
+   "sha256": "4908d2e07cce58b7935e46214aa03659d8dea6944ad3ed1834c8fefc240c7e89",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cataclysmcry.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chaintonite.webp",
+   "size": 7978,
+   "sha256": "68328a7ea536883998ce17c5129d200b1d42ae6dd523cceddc786541e175e217",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chaintonite.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chaos.webp",
+   "size": 8988,
+   "sha256": "dee8017cdf51ff0a82a4148e6ec1cb391bae937d2aefbf26063dfee71c81ccdf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chaos.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chaosblast.webp",
+   "size": 11724,
+   "sha256": "ccdc68d556ff1149c2cb35659a0dfb4bf92b2ffbcf4f1a137bdfb3112f6e1cb1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chaosblast.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chateaudecartes.webp",
+   "size": 8370,
+   "sha256": "81dd52d9c6c74a2ef2dc6d068f70035c1f0b5d5d1d2d3698a0d5e2d22cd4f64e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chateaudecartes.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chelsea.webp",
+   "size": 11034,
+   "sha256": "7eb0a37de3db38a46d06432f9f1bd847eac52a9a740ccad03a530b0c4a587cdc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chelsea.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chromafill.webp",
+   "size": 10014,
+   "sha256": "afd741b6ab83fa86838e2bd944fbffe5f98716fcc8840446f561dd46550613f2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chromafill.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chronicle.webp",
+   "size": 10522,
+   "sha256": "c002ea457c50dc31d06ff77e17513a465bf7d4aafc7ffbe8689366076853b439",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chronicle.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chronologia.webp",
+   "size": 9786,
+   "sha256": "e0337015d9b68013ce3ee471b32461449e706941c8bb6f1e6a9abc18bef42d9c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chronologia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/chronostasis.webp",
+   "size": 6584,
+   "sha256": "53574c6ae54bcea03834068646d93255f9193274fecfa0f85454797f7a09d35f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/chronostasis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/climax.webp",
+   "size": 15152,
+   "sha256": "78d4a03e927c830f432858004791b35d0855c56ec40fda743f7beae7ce2cf48f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/climax.webp"
+  },
+  {
+   "path": "assets/jackets_sm/clotho.webp",
+   "size": 10204,
+   "sha256": "5a06adb2857453d3892fefe8c1978054f209a6daa228a2dfcf4a6959a4944370",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/clotho.webp"
+  },
+  {
+   "path": "assets/jackets_sm/coastalhighway.webp",
+   "size": 10450,
+   "sha256": "cf441ddd05925b5ee30f9a0fbaecba7af1f48b439a012c2d5e46b846cd895843",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/coastalhighway.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cocorocosmetic.webp",
+   "size": 12968,
+   "sha256": "fcefc6455704c6737f42d8a7cd5d9393eb3cfc8fd1dce2592ccfa53b2cb26eaf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cocorocosmetic.webp"
+  },
+  {
+   "path": "assets/jackets_sm/codeoblivion.webp",
+   "size": 10556,
+   "sha256": "208599eaf0741bec3d0a2e762bd8959c8a11b06c84a1afb165bd80a9fed0c288",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/codeoblivion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/conflict.webp",
+   "size": 13168,
+   "sha256": "3968e9e65e2432e38a2520929437de067e2aee8aed74a4778dfcee14299d9cf0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/conflict.webp"
+  },
+  {
+   "path": "assets/jackets_sm/corpssansorganes.webp",
+   "size": 12388,
+   "sha256": "672d6a5bab66c5320c8dde36958466281411d69edc9d01b1f98d3b450987a0b3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/corpssansorganes.webp"
+  },
+  {
+   "path": "assets/jackets_sm/corruption.webp",
+   "size": 10456,
+   "sha256": "48ab57073a62fb68de41734923376964ee9d39a560786c99b9d66043e9c8de44",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/corruption.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cosmica.webp",
+   "size": 8478,
+   "sha256": "d012aff6806bf4f968849c4465325a25aeb38cb7f1d7db05c210d72fd51e3b31",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cosmica.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cosmogyral.webp",
+   "size": 12360,
+   "sha256": "33ad77917a4ed0cbbbf39afce2731029bb44cb5c73984390d40f941e3a322477",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cosmogyral.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cosmopop.webp",
+   "size": 11366,
+   "sha256": "e9aced8e0e8dd109afcb02282c33119fe712db703df8ade20f1f92c1d1d1d775",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cosmopop.webp"
+  },
+  {
+   "path": "assets/jackets_sm/crimsonquartz.webp",
+   "size": 9482,
+   "sha256": "48103e2d8d809479aedffed5fd114b5b06b52a817974b77a89b81157679f1508",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/crimsonquartz.webp"
+  },
+  {
+   "path": "assets/jackets_sm/crimsonthrone.webp",
+   "size": 10868,
+   "sha256": "eeda0105e131c2893dda485119704e4d4470b00edaaa782170f42ecbabcf6167",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/crimsonthrone.webp"
+  },
+  {
+   "path": "assets/jackets_sm/crossover.webp",
+   "size": 7092,
+   "sha256": "a3ec14be92e9c4c02d25d11cbaff7469dd26bf61148573c6f3a9e724b36801b9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/crossover.webp"
+  },
+  {
+   "path": "assets/jackets_sm/crosssoul.webp",
+   "size": 2798,
+   "sha256": "cb9ae0644fb38a60aa2131f9ed18a0a1532d063e3d6010a2973fd0d15c32bab2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/crosssoul.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cryogenic.webp",
+   "size": 11714,
+   "sha256": "930ac31b59f84ed302b5a8af18c5d69b7dd870b0182f0d84165356af7071adba",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cryogenic.webp"
+  },
+  {
+   "path": "assets/jackets_sm/crystalgravity.webp",
+   "size": 11120,
+   "sha256": "31eac5f082f1d4b33f831c612d6a76500bb5bb5f969645847509090dc59ecadd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/crystalgravity.webp"
+  },
+  {
+   "path": "assets/jackets_sm/csqn.webp",
+   "size": 1688,
+   "sha256": "6240420a54f370fc17ceb8bfc4e69f347280b302819438c2826bed112be5b0dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/csqn.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cyaegha.webp",
+   "size": 11482,
+   "sha256": "85b91f310d29180fc4a4d20ab79dc202ebe233e5a0d9232d90fb5891c2d7c7da",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cyaegha.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cyanine.webp",
+   "size": 10866,
+   "sha256": "c653a55581073c0a737f03b87ed51b4748a850714ecfe64ef23dbc341a8793c8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cyanine.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cyberneciacatharsis.webp",
+   "size": 10170,
+   "sha256": "a237541070f0339c138e8f99e1b12fedbb4a805f9d21dd757430ec3eb368408f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cyberneciacatharsis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cyberneciacatharsis_3.webp",
+   "size": 13372,
+   "sha256": "7a5725fe1b698f7930c4fa248aef0f208146c420012e3432529970d8c971cd21",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cyberneciacatharsis_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/cycles.webp",
+   "size": 3558,
+   "sha256": "099766a3d221c705d380ad18187867e7ebe7b85ce729582c97b6e96c107ac723",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/cycles.webp"
+  },
+  {
+   "path": "assets/jackets_sm/daat.webp",
+   "size": 9112,
+   "sha256": "13f14ea7a0521857d07492c28e49340d6c2bd1ad896a23b8f8cd004258e48720",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/daat.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dandelion.webp",
+   "size": 4904,
+   "sha256": "8f82fd718a2e9122b2cb54a145122afa57d9e55a735a69af0ac8c3b679900ae2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dandelion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dantalion.webp",
+   "size": 9536,
+   "sha256": "da566ff65f403ac3def18a6dd4f1f0f61694db42ee9009a14474e4d4563a7536",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dantalion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/darakunosono.webp",
+   "size": 10260,
+   "sha256": "b9a4df79d85d314ef92bdacdacbe0b7a42c5c0e181463d0b0090bf6508e3733b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/darakunosono.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dataerror.webp",
+   "size": 11396,
+   "sha256": "da5e74980e948ceb5dd7afc994f69a7b5791e18c8daef92601d7ffd277b87bd3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dataerror.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dazzlehop.webp",
+   "size": 15018,
+   "sha256": "acfd0fc38594f69e817cc68e8f622549d67ae4a8e932411361dcacba4002b7a2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dazzlehop.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ddd.webp",
+   "size": 6918,
+   "sha256": "087e7b901d3a44428ade600a2effb0aca94151e8a1f16e0e48b7e68c6c21af94",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ddd.webp"
+  },
+  {
+   "path": "assets/jackets_sm/deathbyglamour.webp",
+   "size": 4070,
+   "sha256": "d1763fc57d675a1576880ecf10a8bfaf30e26d881cc89c4626753eb5cbd81037",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/deathbyglamour.webp"
+  },
+  {
+   "path": "assets/jackets_sm/defection.webp",
+   "size": 10388,
+   "sha256": "9d5e987a6ff8b994249d850121b30317487bfa7974414534f2580341d046ebcf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/defection.webp"
+  },
+  {
+   "path": "assets/jackets_sm/deinosphainein.webp",
+   "size": 13174,
+   "sha256": "eecd34503bf3b52560a7df9dfc6dc042fe8a563b7768037683adeca4954dd332",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/deinosphainein.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dematerialized.webp",
+   "size": 9340,
+   "sha256": "1b0cf6d8039049d7a73bfb92294d9d54a9b59206983a6760ae4f2f13815b33a9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dematerialized.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dement.webp",
+   "size": 9730,
+   "sha256": "2f444c86da92c5898528e29994fac9594adc9c9b839a1e61ce434dc409c27356",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dement.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dement_3.webp",
+   "size": 10344,
+   "sha256": "91d9e1f4ab9ad16cd860867ff6eaceeb4c673e923d963b43cc35551b2287c93e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dement_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/desertrealm.webp",
+   "size": 10318,
+   "sha256": "ec3e2e397f7b15ec9e9c3e0fbba036215e3b55e821296a89d0d100d2198ab1ff",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/desertrealm.webp"
+  },
+  {
+   "path": "assets/jackets_sm/designant.webp",
+   "size": 11138,
+   "sha256": "870502c2724d8a94178a1648cd2b679b00d058176de0ea4ba2cfc61d74bc26b7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/designant.webp"
+  },
+  {
+   "path": "assets/jackets_sm/desive.webp",
+   "size": 10546,
+   "sha256": "be38bf5143fb2093d3d21994da2b384b1a721318b7620e8c3ae3450bcf72af1f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/desive.webp"
+  },
+  {
+   "path": "assets/jackets_sm/devillicsphere.webp",
+   "size": 7744,
+   "sha256": "121c074ee5c1842591f78f138f5200fca2df695d3d1f3f31e4d0ebc8d4fc2d0d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/devillicsphere.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dialnote.webp",
+   "size": 3590,
+   "sha256": "7fcfd58e616a29ced59ef2f9b718ea76a5b0d3b380280b43d6d316e00ee7733a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dialnote.webp"
+  },
+  {
+   "path": "assets/jackets_sm/diein.webp",
+   "size": 11598,
+   "sha256": "f5fa8ae84312a18ea0a2fc57f56247cf5672c64ec79abf0923f403771710b536",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/diein.webp"
+  },
+  {
+   "path": "assets/jackets_sm/diesirae.webp",
+   "size": 12946,
+   "sha256": "a72fa93bd7ec3dc5249c8bd5fff1f214ee9dda8fb1fd23200ea93644bcb7e658",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/diesirae.webp"
+  },
+  {
+   "path": "assets/jackets_sm/diode.webp",
+   "size": 11682,
+   "sha256": "80b9c68da1258c3c44d5bad37610cf12c4b9e54a15de885b7c3815de49f22d35",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/diode.webp"
+  },
+  {
+   "path": "assets/jackets_sm/disintegration.webp",
+   "size": 10808,
+   "sha256": "8049ca6ba7147fb38c19037cc1b9a6b31a321320ae2ae0b16d81c8fdb5f411e3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/disintegration.webp"
+  },
+  {
+   "path": "assets/jackets_sm/distortedfate.webp",
+   "size": 8436,
+   "sha256": "24c09c165ccc8803ced1c2619bec40a7eb730f8696f5442aea682914a6e0e0b1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/distortedfate.webp"
+  },
+  {
+   "path": "assets/jackets_sm/distortionhuman.webp",
+   "size": 10172,
+   "sha256": "a238fcee282a863f30252a4f471e94b626d2051cf7a27ed2285a6b61fe52973f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/distortionhuman.webp"
+  },
+  {
+   "path": "assets/jackets_sm/divinelight.webp",
+   "size": 8632,
+   "sha256": "e49e1a8e840eeaee36e3863de5249d1f3d3afe96d6ccd29a10260cd1091c7dec",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/divinelight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dontdie.webp",
+   "size": 7572,
+   "sha256": "0ad0eba2b79b939419b07596012ebfad95d90005bb6d269a7f19452969a129f5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dontdie.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dontfightmusic.webp",
+   "size": 8320,
+   "sha256": "23d6ea052b23c25d31e2f9d1a46b16d8aeacfba8aa64d2b7f309f8058ddf685e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dontfightmusic.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dottodot.webp",
+   "size": 5584,
+   "sha256": "9dae275cdee149313eed64edadec770c65d125106b9e8ebfb010cab1e841fc10",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dottodot.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dreadarea.webp",
+   "size": 9900,
+   "sha256": "a472b10b0cd85b3f3347f15fa19fdc53db92b6018c4bf8b5b7d46e560c41848b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dreadarea.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dreadnought.webp",
+   "size": 7082,
+   "sha256": "4558fb0f803277de011d06759de53fcd0ec8365ba30cbabff3cdc497b9f37263",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dreadnought.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dreamgoeson.webp",
+   "size": 6114,
+   "sha256": "2f1ba834de32fb354cf2f0222b6417ea2a68d2d8569a074abd3fef1a57141395",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dreamgoeson.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dreaminattraction.webp",
+   "size": 11484,
+   "sha256": "3decbe961d517f662839c4dc40d72acfd1954c31d2c312d9369967fd294abab5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dreaminattraction.webp"
+  },
+  {
+   "path": "assets/jackets_sm/drg.webp",
+   "size": 4930,
+   "sha256": "b7153cf97ec6b5c3b5f314b0c91c66bb1a8e4e38708c1a5f4b5b55b8b8b6e8dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/drg.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dropdead.webp",
+   "size": 12464,
+   "sha256": "fa97c40582680eaaa7f704d631c45a6917972f4c780f6dca0f298b275f42ac9d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dropdead.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dropdead_3.webp",
+   "size": 9676,
+   "sha256": "2ec3f51a86e470eacc9761b436e9a9a557158866889bfab326f89e6f6e2945da",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dropdead_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dualdependency.webp",
+   "size": 11674,
+   "sha256": "9acff93e32c2cf52c149deff6acc586b6e16f227212bc115fae3c05e112b97dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dualdependency.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dualdoom.webp",
+   "size": 13444,
+   "sha256": "936e49a33b079c8c5faddd71a7131940a8bfdc710d0c20b8674d1a2abc0b5c2c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dualdoom.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dullblade.webp",
+   "size": 4386,
+   "sha256": "f4427091db4ffedff9345af9c2379832fcbbc739c22295318fc10f3df6752d56",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dullblade.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dxfullmetal.webp",
+   "size": 16054,
+   "sha256": "a68ee677470026af3a59c3c9e8b0bd8a6b91db7d5aef7a75087d728d0d9e5fca",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dxfullmetal.webp"
+  },
+  {
+   "path": "assets/jackets_sm/dynitikos.webp",
+   "size": 11476,
+   "sha256": "a761d555a60d58c81ce054593880b4d39f1c82665e65dd67a682e7e6ad05ff4e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dynitikos.webp"
+  },
+  {
+   "path": "assets/jackets_sm/eccentrictale.webp",
+   "size": 8600,
+   "sha256": "72af7a0ee9140f5c690d943f8110a4e228dac9f9417c8e3673482f6e2840ae13",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/eccentrictale.webp"
+  },
+  {
+   "path": "assets/jackets_sm/eccentrictale_3.webp",
+   "size": 8540,
+   "sha256": "342705619fdac9cee23372c350bfc948fac03b2305733c024bb1e01a078cf472",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/eccentrictale_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/edenwacca.webp",
+   "size": 6980,
+   "sha256": "2bd47e0f394e10acea980a502a57cfcdc292afcf09871ad702ad83d72908c69d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/edenwacca.webp"
+  },
+  {
+   "path": "assets/jackets_sm/egoeimi.webp",
+   "size": 4708,
+   "sha256": "30c32dae9c55535c5b569acd9b93de8a3d2c0d421b6a5e7b1d7689ddbf49c612",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/egoeimi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/eightem.webp",
+   "size": 13284,
+   "sha256": "969a8da50c3ccde529653a2083047ef74bb4db543ac0d3bed5cca72c26a10845",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/eightem.webp"
+  },
+  {
+   "path": "assets/jackets_sm/einherjar.webp",
+   "size": 9714,
+   "sha256": "4cf3330659e759a92ec67164f46d7ef403018848f5bdc16b7e36f7a121b40f5f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/einherjar.webp"
+  },
+  {
+   "path": "assets/jackets_sm/einherjar_3.webp",
+   "size": 11080,
+   "sha256": "91e69aad0938062894bef9ff09880240ccb228ab7439113c538598f3e3e32ef9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/einherjar_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ember.webp",
+   "size": 7986,
+   "sha256": "dbdeac07ee27bcda3c756d27e8c8a26717d0f56b6f33d74d61fb45fbad3ca418",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ember.webp"
+  },
+  {
+   "path": "assets/jackets_sm/empireofwinter.webp",
+   "size": 11494,
+   "sha256": "cac030ef0e6bd952f0fe22c02f2c8b5ce396e90d912ac5bc992d3f69c8b39a6e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/empireofwinter.webp"
+  },
+  {
+   "path": "assets/jackets_sm/enchantedlove.webp",
+   "size": 4742,
+   "sha256": "a66497aa1ea055c523782e1a9456e9981081c4e5d22e5eb311ae64bc20282c93",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/enchantedlove.webp"
+  },
+  {
+   "path": "assets/jackets_sm/endmoonlight.webp",
+   "size": 8210,
+   "sha256": "0167fcac22e2053ec6eff1ac4456f6e4c7d8127967101ab0967fd9bea3f1e0d6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/endmoonlight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/energysynergymatrix.webp",
+   "size": 13968,
+   "sha256": "6b33ed5a226552b1ae4d2aa3c0aaee470d51c42501f68354335386fa7feac5d4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/energysynergymatrix.webp"
+  },
+  {
+   "path": "assets/jackets_sm/epicurus.webp",
+   "size": 12454,
+   "sha256": "a2dc725fb52dd7772f2f11cfb11534c3d520b4bcd8ef70699a348a7a6046ae66",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/epicurus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/epitaxy.webp",
+   "size": 6654,
+   "sha256": "d56b1caa6723570cf77c93c41744efcbd3163e78669267c4e0ba10cebfe87b53",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/epitaxy.webp"
+  },
+  {
+   "path": "assets/jackets_sm/equilibrium.webp",
+   "size": 10610,
+   "sha256": "591aeef313d406b201f6fcc39b856b5291b4dc996c1c67d67d2f9bd9d6bf5d4a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/equilibrium.webp"
+  },
+  {
+   "path": "assets/jackets_sm/espebranch.webp",
+   "size": 14614,
+   "sha256": "280a31740d13e62fdedce6c360909e2e9960e8c258ccbd18fc89e4149c028a43",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/espebranch.webp"
+  },
+  {
+   "path": "assets/jackets_sm/essenceoftwilight.webp",
+   "size": 6968,
+   "sha256": "aade45ec1f650b18f5ab79417843ffefc6d9bc74ecb90d53fb593f2928762214",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/essenceoftwilight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/eternitybreak.webp",
+   "size": 6772,
+   "sha256": "b1e12e015dfb58b5b466928de0d1b295e75edb1a3c78202a38d9ff4596b379a1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/eternitybreak.webp"
+  },
+  {
+   "path": "assets/jackets_sm/etherdrive.webp",
+   "size": 9230,
+   "sha256": "fc9a1ceec0560e1d4af88130b3b36304a9703d3e7f24aa77796ed17dee124e3f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/etherdrive.webp"
+  },
+  {
+   "path": "assets/jackets_sm/etherstrike.webp",
+   "size": 9362,
+   "sha256": "5123970404d5f2caab253dd8a007de9ccf5af854bfb66440ce9ae36d34377e3a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/etherstrike.webp"
+  },
+  {
+   "path": "assets/jackets_sm/eveninginscarlet.webp",
+   "size": 11250,
+   "sha256": "d924e947ed7534073632d7cba43ae352d993032db444f14f9d7800e086ecaa27",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/eveninginscarlet.webp"
+  },
+  {
+   "path": "assets/jackets_sm/evoltex.webp",
+   "size": 16082,
+   "sha256": "30f8ad76feb81689e9f63a493f6a3fa4945157e03ca144d9b5f3dc1b72b49995",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/evoltex.webp"
+  },
+  {
+   "path": "assets/jackets_sm/extradimensional.webp",
+   "size": 13122,
+   "sha256": "a14673ff6e6cfbdd670eb8431b68bdde9355c3ced8a69d060a8d71045d6da868",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/extradimensional.webp"
+  },
+  {
+   "path": "assets/jackets_sm/factorder.webp",
+   "size": 13728,
+   "sha256": "7e297ae719c618d7193ca26455a2af05f07d8eedae3f0df0481990c70949065d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/factorder.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fadingsky.webp",
+   "size": 6434,
+   "sha256": "adf62fa1dd14f396092bbf9e525112a6d27ff3aa6d6abf6141cf26ccf03e1a4b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fadingsky.webp"
+  },
+  {
+   "path": "assets/jackets_sm/faintlight.webp",
+   "size": 6936,
+   "sha256": "162cbcd785333f95bed089ee34a4b72ccbc5022520b691fadf5efdd5af52dacb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/faintlight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fairytale.webp",
+   "size": 7338,
+   "sha256": "a3ec08f9fc4aba75d67e4686e31c0e63c7657a8fb7b70371990473793ad8f131",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fairytale.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fairytale_3.webp",
+   "size": 6404,
+   "sha256": "473356bf39ecc51031f03e9a94a4f2a3dae7121db08ceab037dbf4dea5e5e314",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fairytale_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fallensquare.webp",
+   "size": 5190,
+   "sha256": "6b4e16fdd3a724fee6c742d576409c681c31ed8a12331af97d9ac2675b8e600f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fallensquare.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fantasy.webp",
+   "size": 8696,
+   "sha256": "358a3720bcedbd5028af4566ccab87c6c7c2832e83c8cf7cd1f2fbac98a7bf1e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fantasy.webp"
+  },
+  {
+   "path": "assets/jackets_sm/farawaylight.webp",
+   "size": 11232,
+   "sha256": "d62b97f1a7fd71eb4a83ffb81fd4ebe2ef454e22f9cea76052a1a2fb00e45ac1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/farawaylight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fatality.webp",
+   "size": 13548,
+   "sha256": "ee34705044c7f205ebf540b34a2075aa7c5dc2d9a727bb59cfdf8c5358779ea0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fatality.webp"
+  },
+  {
+   "path": "assets/jackets_sm/feelssoright.webp",
+   "size": 5816,
+   "sha256": "ec00592e486afbf8db7d1166dc45d82ae49c5444f17ac0e4ec558b0f3d616651",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/feelssoright.webp"
+  },
+  {
+   "path": "assets/jackets_sm/felis.webp",
+   "size": 12598,
+   "sha256": "6e58f94a1f439c6e9276ba4601777087217cb283d693deedccbec3613e7eebeb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/felis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/felys.webp",
+   "size": 4818,
+   "sha256": "8cca786b8f43875b335c34e624d8e1171e75b6bee70e27445f08f67776f2a3ea",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/felys.webp"
+  },
+  {
+   "path": "assets/jackets_sm/filament.webp",
+   "size": 5370,
+   "sha256": "2b54368bdf08c26f9898203d47620d210308beba215188824ce1217203e5c799",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/filament.webp"
+  },
+  {
+   "path": "assets/jackets_sm/finalstep.webp",
+   "size": 7244,
+   "sha256": "b62ab03bc995a24a12f7ca00686cb51327debd2e491f4385d2f1f37b59b1ab4b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/finalstep.webp"
+  },
+  {
+   "path": "assets/jackets_sm/firstsnow.webp",
+   "size": 10566,
+   "sha256": "eaec3a6ff26983674f80a2a555ded81ef5fbae0ec8da30c7b77abf1291573fff",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/firstsnow.webp"
+  },
+  {
+   "path": "assets/jackets_sm/flashback.webp",
+   "size": 5878,
+   "sha256": "c16d0dd6f0a31c83d19259835dbf6880c65e029db73a8db7c1cc6be7e50d798e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/flashback.webp"
+  },
+  {
+   "path": "assets/jackets_sm/flexidefine.webp",
+   "size": 16342,
+   "sha256": "5d679b63ed78f19aeafa9d03e8c14b56c15b2472e0d037f53a6f7b736e46b99f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/flexidefine.webp"
+  },
+  {
+   "path": "assets/jackets_sm/floatingworld.webp",
+   "size": 11366,
+   "sha256": "b25a71cac288274726129a1e2340db1b29f4582bdc2a5f500ac3476f44e63646",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/floatingworld.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fluffyflash.webp",
+   "size": 11588,
+   "sha256": "ae997bbe103b4c23e7d428f2938bfc9640f1a492ada40d23e7668a7ca3ae1c4e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fluffyflash.webp"
+  },
+  {
+   "path": "assets/jackets_sm/flyburg.webp",
+   "size": 17938,
+   "sha256": "b0d11e190a7faaa40595cf2e79db34717ddd32838bfa81651acca39b3ecaccff",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/flyburg.webp"
+  },
+  {
+   "path": "assets/jackets_sm/fractureray.webp",
+   "size": 12870,
+   "sha256": "f9bb19e31803e9ddd81f4b5d95650416d283e697ff8e02dd4ce43b3114b472e1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/fractureray.webp"
+  },
+  {
+   "path": "assets/jackets_sm/freefall.webp",
+   "size": 10160,
+   "sha256": "eeda59105efe959d820e2ebde8e3418d1e68f0a26be0348eba196ee26694b43a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/freefall.webp"
+  },
+  {
+   "path": "assets/jackets_sm/freefall_3.webp",
+   "size": 11668,
+   "sha256": "afbc3b9cc99e210d29e086505c618bf7672f9a89409be58f7ad9ec03374178df",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/freefall_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/freemyself.webp",
+   "size": 11370,
+   "sha256": "012a11044e8c4f80e32a1ba58f41e07de3e59833e789d490aea3a9eaa76d2687",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/freemyself.webp"
+  },
+  {
+   "path": "assets/jackets_sm/furetemitai.webp",
+   "size": 15714,
+   "sha256": "62a33642e715066fdf9089ca81931191f19fa49b233eba8ec20ff0d14be510f7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/furetemitai.webp"
+  },
+  {
+   "path": "assets/jackets_sm/galacticlove.webp",
+   "size": 10762,
+   "sha256": "d5c704b403363da0be99ccdd4a7e620050a600f5b436fb3dccc2a98add7c8a5e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/galacticlove.webp"
+  },
+  {
+   "path": "assets/jackets_sm/galaxyfriends.webp",
+   "size": 13372,
+   "sha256": "e13545c53dda29dc70fe3ecf64ea96f60cac0df0d0a3587722a574dada6b7f5f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/galaxyfriends.webp"
+  },
+  {
+   "path": "assets/jackets_sm/garakuta.webp",
+   "size": 11812,
+   "sha256": "0efb380285d67a91b6d38a055b4c129b8e930382c3d8ea28f04139e7370cf95f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/garakuta.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gekka.webp",
+   "size": 7052,
+   "sha256": "ba8aa486944676f5e54cb1564d75efd1fb76459a89ff404bccabb7b97cef132b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gekka.webp"
+  },
+  {
+   "path": "assets/jackets_sm/genesis.webp",
+   "size": 5472,
+   "sha256": "02ca34770045d8dfb8dcc9367ad805d1bcb05a6a862fd3367c55ca5e01ea2d4f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/genesis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/genesischunithm.webp",
+   "size": 11974,
+   "sha256": "0907b77f6e94b9fc1170e12b4cac0dc248759561f8730c8ecbcb34de1a96d892",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/genesischunithm.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gengaozo.webp",
+   "size": 12524,
+   "sha256": "3227564b4134d767e7fac0ed516448a07f218e29d1e039f40717c10ee95bca8d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gengaozo.webp"
+  },
+  {
+   "path": "assets/jackets_sm/genocider.webp",
+   "size": 8768,
+   "sha256": "a59b84d5b992ce9732ee53bf882d10a8ec89636dd3a7c0823a8ec7fd1f065227",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/genocider.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gensounosatellite.webp",
+   "size": 5460,
+   "sha256": "33dd80108c7198401c468315f2a37522d9365f6e2d55d0ad51d829040395e23d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gensounosatellite.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gimmedablood.webp",
+   "size": 10014,
+   "sha256": "3481bba0df040d6cf92a83c33c6e904acdbdb5d44d0638f0c9bda083cf1b5bc3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gimmedablood.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gimmick.webp",
+   "size": 3024,
+   "sha256": "c12cfa6affd11c9a4990da960ba0a5aaae8ece444c4fff253fb67683cbd4ab7b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gimmick.webp"
+  },
+  {
+   "path": "assets/jackets_sm/givemeanightmare.webp",
+   "size": 14326,
+   "sha256": "8e315c88128b821277fc40ac153236316e068aceeb0abc17850196d71bc3b0f6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/givemeanightmare.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gloryroad.webp",
+   "size": 11274,
+   "sha256": "7ecbee215fe924b1ac33ade5c09ab688535cbc05fb399505205cfea6365fa1d8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gloryroad.webp"
+  },
+  {
+   "path": "assets/jackets_sm/glow.webp",
+   "size": 4398,
+   "sha256": "0b3af00a1af588e7ade720028293a9f5ea57cbedb3c6c001e3ac2207aae006b0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/glow.webp"
+  },
+  {
+   "path": "assets/jackets_sm/goldenslaughterer.webp",
+   "size": 10760,
+   "sha256": "810775e0205c22a4c73a325466169f8a7080576d57d56b659b42df126f8d9aa0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/goldenslaughterer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/goodbyemerry.webp",
+   "size": 7718,
+   "sha256": "2d461da3d9f5c48d8f9d5c1da37b53ad552f7deed6772e6ebcabc318aad4921c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/goodbyemerry.webp"
+  },
+  {
+   "path": "assets/jackets_sm/goodrage.webp",
+   "size": 13326,
+   "sha256": "3989065ab452a1f11197908d19c39a8699174556cb28032bea2edf73b689d821",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/goodrage.webp"
+  },
+  {
+   "path": "assets/jackets_sm/goodtek.webp",
+   "size": 7106,
+   "sha256": "d709adf1b23e3627e8d7933cae17022ba6f25e87186b0f063ec4bc40b15db43e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/goodtek.webp"
+  },
+  {
+   "path": "assets/jackets_sm/goodtek_3.webp",
+   "size": 13614,
+   "sha256": "0ca0a150ef993b541dd888f2381854cdbc7e6c6d89d7cc51dafc2619395fcf42",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/goodtek_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gothiveofra.webp",
+   "size": 11208,
+   "sha256": "98d3f0c15ddd02796d9c834937aa62c900489f61326eebcca0a26335800a5910",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gothiveofra.webp"
+  },
+  {
+   "path": "assets/jackets_sm/gou.webp",
+   "size": 14476,
+   "sha256": "5eec455a559ac2ec8be4fda8dafd1205131e2a996afcb9692dc5706ec5b8b71a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/gou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/grandspell.webp",
+   "size": 14732,
+   "sha256": "9ae0ef2a055e3a0996f3f2377d7c1c6d4bdeef7e8aae498cb5b64a2cf421036f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/grandspell.webp"
+  },
+  {
+   "path": "assets/jackets_sm/grievouslady.webp",
+   "size": 10320,
+   "sha256": "1ec4e12202552152712c70af8569db31136cd2e6fa68c392f63c9bef4e4e32c7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/grievouslady.webp"
+  },
+  {
+   "path": "assets/jackets_sm/grimheart.webp",
+   "size": 7484,
+   "sha256": "8a1af7fe56169a5683c1cfdad74be9d857d01e2d94ac1c65659de2d087f9b2f4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/grimheart.webp"
+  },
+  {
+   "path": "assets/jackets_sm/guardina.webp",
+   "size": 12442,
+   "sha256": "4067f3222a5debb076ec65ae0a6a906de4ff6fa16b9b7855a8c7632cdb53ef03",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/guardina.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hailstone.webp",
+   "size": 7968,
+   "sha256": "1703ab3cac2008444501dde3ad79e2b097e96cc8d4399cd5cc0a8384872ab4e1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hailstone.webp"
+  },
+  {
+   "path": "assets/jackets_sm/halcyon.webp",
+   "size": 7980,
+   "sha256": "672cf62d3832f5429e45c784542fba0b0516c254772cc4f113403de12a4c18fc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/halcyon.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hallofmirrors.webp",
+   "size": 10594,
+   "sha256": "f0067b5dd7544671d92bcb0dcd7ba6f2c5a0fd2d929d5f63091870660ab40c3e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hallofmirrors.webp"
+  },
+  {
+   "path": "assets/jackets_sm/harutopia.webp",
+   "size": 3636,
+   "sha256": "4e48262a237f378cc9f1426c693faea3a876253a90a11e7f39e061fe8c5f4f60",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/harutopia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hascome.webp",
+   "size": 8156,
+   "sha256": "cffb77775db8bfcb4928ef97b6f777473f1e812e8f6428a667c38679f15900ec",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hascome.webp"
+  },
+  {
+   "path": "assets/jackets_sm/headbonkache.webp",
+   "size": 15170,
+   "sha256": "3a1fc12ded831633903f76ace6c3a8ddcf9594025761acc5bf1f3b2642958e90",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/headbonkache.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hearditsaid.webp",
+   "size": 10136,
+   "sha256": "34b93816398e4c5870c613fa852646f46bd2c7718693aa0e73cd4ab480834cd7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hearditsaid.webp"
+  },
+  {
+   "path": "assets/jackets_sm/heartache.webp",
+   "size": 4018,
+   "sha256": "8586ba70b0b204710fe637e8cd4359a75ee890112589e3df533549cfa3ed773c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/heartache.webp"
+  },
+  {
+   "path": "assets/jackets_sm/heartjackin.webp",
+   "size": 9256,
+   "sha256": "8f1581eeeb580709204d96a97a8178aeca308e7a43c514cb414dfc278f764925",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/heartjackin.webp"
+  },
+  {
+   "path": "assets/jackets_sm/heavenlycaress.webp",
+   "size": 10288,
+   "sha256": "8ac5702c187b072d5c3d0b6c09858a5ce09d69c9bdfac96c562eee504b8b2ac6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/heavenlycaress.webp"
+  },
+  {
+   "path": "assets/jackets_sm/heavenlycaress_3.webp",
+   "size": 9566,
+   "sha256": "618efb6a8db386d05f912a6fc3a5e4ffec27617a0576adedd9918044fa390e18",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/heavenlycaress_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/heavensdoor.webp",
+   "size": 1880,
+   "sha256": "deefccceca3eb8eadde9ec5063960a2c4eb4f89897e9f5f490bef5f6a598cb3a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/heavensdoor.webp"
+  },
+  {
+   "path": "assets/jackets_sm/heavensdoor_3.webp",
+   "size": 10940,
+   "sha256": "5dce37783103f2a0a4f105cc8435d920850300eff428f9184e8bdc4ebb4ebc5d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/heavensdoor_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hellohell.webp",
+   "size": 10636,
+   "sha256": "eafb7f49df9b4d4aac42f2b302ccbad39f1380478041685c88fe6821f8a5bd01",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hellohell.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hiirogekka.webp",
+   "size": 5260,
+   "sha256": "dc53ae54ccab4c7dee91330c8424978ee53091ce45619bedad3964ceef94cd1f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hiirogekka.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hikari.webp",
+   "size": 8634,
+   "sha256": "3e0ac54aae155960a7d6712e0e69ce42f737281fbfc93ceef94c6a8eaed4975a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hikari.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hivemind.webp",
+   "size": 8320,
+   "sha256": "fea54b74ee358940dfa7effdd2d7af053d19888a961ba3e382f3812c4c442bae",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hivemind.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hotarubinoyuki.webp",
+   "size": 9168,
+   "sha256": "9d0fe1a060a2fdc275cfb02112092a20fa908e9f6f5f9baa234e224b36909415",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hotarubinoyuki.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hybris.webp",
+   "size": 11404,
+   "sha256": "6a3b2e1a7e5866928a12500133d04d112a0aa5304d1cfc447df1fce6c4d4c25f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hybris.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hypervision.webp",
+   "size": 9168,
+   "sha256": "0a1aa13953883cc303e56d15414408a14fb357cf25114e442466a17bc2b58e90",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hypervision.webp"
+  },
+  {
+   "path": "assets/jackets_sm/hypnotize.webp",
+   "size": 7118,
+   "sha256": "2bb02ecfbeff7bc1350193a590f12bcda7a49ed058ee029f3e3c7e945f354e5c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/hypnotize.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ichirin.webp",
+   "size": 3500,
+   "sha256": "972d361bad303b8518657b4bf17d0a8510f36239efcf3531620b6004cb49c1f0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ichirin.webp"
+  },
+  {
+   "path": "assets/jackets_sm/iconoclast.webp",
+   "size": 9500,
+   "sha256": "8019d2aae8b66e1399306f299a12aa7fc9f09cd4943b2e45e0fb7e200d85c09d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/iconoclast.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ifi.webp",
+   "size": 11158,
+   "sha256": "bac95e1a7699535df88eb3bbfe83f1be8dd3d0ab49b1e65e7138ae3c7b337372",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ifi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ignition.webp",
+   "size": 12334,
+   "sha256": "36e41bd430ceb74756b82cb5f66e8222167e7a4d655a2e2ed894f3863e0aad6c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ignition.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ignotus.webp",
+   "size": 5436,
+   "sha256": "2908cc23da967221ea9c5a983a8c26bbc390ae2292728c0fba47e84ff08055b6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ignotus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ignotus_3.webp",
+   "size": 8250,
+   "sha256": "2f23bb6ad1f2afad7fd1f922d20f81c66cc3ba810816cf3706c4866ff6bb5e99",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ignotus_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ii.webp",
+   "size": 5842,
+   "sha256": "3a2cd43b0d9e9c9e160bc9bba9ed8e6f2a259d1b17eaec7f657e860d13612077",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ii.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ii_0.webp",
+   "size": 5380,
+   "sha256": "7e2e157eec5c813607fd95da288461a215fb6542dd4b4129b801b6df1fdbec83",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ii_0.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ii_1.webp",
+   "size": 5414,
+   "sha256": "6665cc7e50d5f4b3d84adaefaa8217bdb413e985089f135b823a461f86f62c06",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ii_1.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ikazuchi.webp",
+   "size": 14924,
+   "sha256": "c2f2f108f1d44f3970b08191e2461218635af33efcf5ae319b6651beeb007f34",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ikazuchi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/impact.webp",
+   "size": 11454,
+   "sha256": "5750da0daef49b26d26799d93b3a71d818770ad7d72bdcd32f5cb013d28e15d0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/impact.webp"
+  },
+  {
+   "path": "assets/jackets_sm/impurebird.webp",
+   "size": 11050,
+   "sha256": "e4d54ed460910ef86a0a3b844ae40cca42bbbee0525180b22535b1dfbfec84e4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/impurebird.webp"
+  },
+  {
+   "path": "assets/jackets_sm/incarnator.webp",
+   "size": 8638,
+   "sha256": "07e9b6fa180a3ee7d5d0e3a38fd353650c06d1d3252452cea413e531ed9ec41b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/incarnator.webp"
+  },
+  {
+   "path": "assets/jackets_sm/incompleteone.webp",
+   "size": 9478,
+   "sha256": "e7a24933115ce8532602f7de593aa6e9b841c48a379acdb6cbc7e6ca285dc757",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/incompleteone.webp"
+  },
+  {
+   "path": "assets/jackets_sm/infinitedim.webp",
+   "size": 14588,
+   "sha256": "ba4b3c47a39414526968f4778949b9c8a05883924a22acc005f3b79aec6f4a11",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/infinitedim.webp"
+  },
+  {
+   "path": "assets/jackets_sm/infinitestrife.webp",
+   "size": 12340,
+   "sha256": "c4ce12ece9a0822166992fbc8479e5a91ef13616c4dbc6dca5562876e8297352",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/infinitestrife.webp"
+  },
+  {
+   "path": "assets/jackets_sm/infinity.webp",
+   "size": 6262,
+   "sha256": "8bc29aae9d3019075854a47f6954db0b5bcbd033ceab2c314acf14a725edbfb2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/infinity.webp"
+  },
+  {
+   "path": "assets/jackets_sm/infinityheaven.webp",
+   "size": 6200,
+   "sha256": "2e4cadca4b71810a18dbeb081948af4f3dd9617f1812765d771985a0c379cbfa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/infinityheaven.webp"
+  },
+  {
+   "path": "assets/jackets_sm/infinityheaven_3.webp",
+   "size": 7452,
+   "sha256": "ed5376a7fe0a20e72ccf6848824a25e5bcc9a2115d0e2471be2af91c4ffcf8ff",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/infinityheaven_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/init.webp",
+   "size": 7816,
+   "sha256": "51b657851fbe90ad5bee7767af8aa7034cf552859bf07c09bd631951970a3e52",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/init.webp"
+  },
+  {
+   "path": "assets/jackets_sm/inkarusi.webp",
+   "size": 10000,
+   "sha256": "97225dd076e0c1c06f11fa456d75f35e24e8852cafe1ea72a78d7537464e944c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/inkarusi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/inkarusi_3.webp",
+   "size": 7100,
+   "sha256": "d2aa6aa3183cd455a7481f90a666c5496ec98d05adcd0b9c2cf3df3fb0d99e57",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/inkarusi_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/innocence.webp",
+   "size": 10246,
+   "sha256": "24fd39f4905d31c1ac6be67806fb587189f1bf24715c451b557897e133a87138",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/innocence.webp"
+  },
+  {
+   "path": "assets/jackets_sm/internetoverdose.webp",
+   "size": 12080,
+   "sha256": "9d2d04dfc2d97e746b836a6c17605e39d17ef6eb6302de7f010a74e2ecc0fa4a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/internetoverdose.webp"
+  },
+  {
+   "path": "assets/jackets_sm/internetyamero.webp",
+   "size": 12602,
+   "sha256": "ee5efca327d567bcd6bdb60aa28cd0d2be8a60f7bc3f282f84503174d2e998b6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/internetyamero.webp"
+  },
+  {
+   "path": "assets/jackets_sm/invain.webp",
+   "size": 9246,
+   "sha256": "ceaec537916cebd377d49c8ec3e8f70c1c0753c34843952b810689e4920ef89a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/invain.webp"
+  },
+  {
+   "path": "assets/jackets_sm/invertedworld.webp",
+   "size": 8158,
+   "sha256": "699ebc02500e14e83e9fdc735bbc912fb7febf2fdd417d4edcd6098c9359b510",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/invertedworld.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ionostream.webp",
+   "size": 8874,
+   "sha256": "a83780bbd5b5137ee129908b1079698f38d14d482290de7ecb71d3121008c11b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ionostream.webp"
+  },
+  {
+   "path": "assets/jackets_sm/iwantyou.webp",
+   "size": 9540,
+   "sha256": "af625a217ca07a9ff1876bf5b866d02fdfd8c42c617c514af88ab29ae49abbdf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/iwantyou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/izana.webp",
+   "size": 11074,
+   "sha256": "105128968d9c5c6fa205a15ca0cfd709d501aeba33567a3320cc1eaabde34fa4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/izana.webp"
+  },
+  {
+   "path": "assets/jackets_sm/jingle.webp",
+   "size": 12576,
+   "sha256": "62b7b8deff92c1b3a475eda4e465394581f7c5d392da9ff3671759088d4f2530",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/jingle.webp"
+  },
+  {
+   "path": "assets/jackets_sm/journey.webp",
+   "size": 7224,
+   "sha256": "b699b6d23ecad705dc2510fea8ecc4f4a1f3be3d65010f2aa4c50baa35ed71b7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/journey.webp"
+  },
+  {
+   "path": "assets/jackets_sm/judgement.webp",
+   "size": 9044,
+   "sha256": "032658bb64b34d9f6bde4d035391b8c4d83a8fa0bca8f8d3561acad16cf93ea3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/judgement.webp"
+  },
+  {
+   "path": "assets/jackets_sm/jump.webp",
+   "size": 12054,
+   "sha256": "68a72d706619f62163e569607521fd73e2e8c9f35e70de0e6af961d991dda10a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/jump.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kamippoi.webp",
+   "size": 10504,
+   "sha256": "f5fa574f3184884fa6e55ae35acb89c395cbeec2b64b95817427a0e349b87e9e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kamippoi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kanagawa.webp",
+   "size": 9290,
+   "sha256": "9fdc45aeb830bb9de822896849fabc84e958d5d69ba9d73fbb9b655195d024d8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kanagawa.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kanagawa_3.webp",
+   "size": 10642,
+   "sha256": "da6f340ae715d4c0572565fedcd8a28024fc97c082ee19cecbd791317a4bf784",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kanagawa_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kissinglucifer.webp",
+   "size": 8528,
+   "sha256": "c7969b3f4876b7c204ee2d3995c0270f8081cf9c61541b7f0afba990b07a72f6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kissinglucifer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kokoro.webp",
+   "size": 9440,
+   "sha256": "68e2ffe7a6a20aba6ad440818711479526e40dcba78ce7b635219c061b80e9ca",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kokoro.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kyogenkigo.webp",
+   "size": 11414,
+   "sha256": "d637dc8d24dbf9f71d60e0def73f3acd6d7c4c92d19609404b584aa204a0d6d1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kyogenkigo.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kyogenkigo_3.webp",
+   "size": 12258,
+   "sha256": "07fde35f7f636634ae4f923547e47c3632e4c70812688abd3a81f42a39e1cf2d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kyogenkigo_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/kyorenromance.webp",
+   "size": 9442,
+   "sha256": "d9a7a34ffcfb6a45236faea6e1ff837d55ca461388c98fe14d32642d40405aeb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/kyorenromance.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ladymadestar.webp",
+   "size": 12412,
+   "sha256": "39c49a0bd016cfa2eaaf3db0b7a9464bf831aec893f457e52e9cc3a33aee42ed",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ladymadestar.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lamentrain.webp",
+   "size": 10122,
+   "sha256": "520b46664c50fb730a7804427307f5f57c766cb2bc44665c357a1c01f5c1c529",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lamentrain.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lamia.webp",
+   "size": 12116,
+   "sha256": "310903a866b479f82b4a4018d83104cdcc826759263742b3d06d47162d370998",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lamia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lapis.webp",
+   "size": 6786,
+   "sha256": "e631d1d03be8f0c55d95fcdd59273620c9ab07f6a41a1a8120ee4265c2fa922a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lapis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/laqryma.webp",
+   "size": 10206,
+   "sha256": "76e9a3b09f29d5d0f68072d6feee01eb03c96b9de335314d3e4dd3ccb3e321ca",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/laqryma.webp"
+  },
+  {
+   "path": "assets/jackets_sm/laqryma_3.webp",
+   "size": 13208,
+   "sha256": "17f7af65f4451ad9a7d24e9bfef39a48e6cc541858cab0b1c96b9d9b0d58b59b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/laqryma_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/last.webp",
+   "size": 10200,
+   "sha256": "1d2c1dde252d2736be6e99f8183aed769ccecfd5d62053fd77617a8ef7129249",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/last.webp"
+  },
+  {
+   "path": "assets/jackets_sm/last_3.webp",
+   "size": 9928,
+   "sha256": "ff0e90fe3b50a23b8375b1c000a439cded97632eb9bf7f160a2cc4db40e7179b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/last_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lastcelebration.webp",
+   "size": 12404,
+   "sha256": "f6a03262468efdc0e386a0a47929569a240cc3f92e88c86ebb757f2770482b0b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lastcelebration.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lastendconductor.webp",
+   "size": 11610,
+   "sha256": "ff2b91d2801dcd088305c08c55e8a30ddb087d1c1737075c06eded608190be54",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lastendconductor.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lasteternity.webp",
+   "size": 10134,
+   "sha256": "24544b9cbd2bfde3bb2832e4fce0f81cf508af2fe92df07a1e357739bcc3a23f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lasteternity.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lastgoodbye.webp",
+   "size": 2052,
+   "sha256": "2c86a1358771afb27fdafbdfb68f994e004db2358d8e43f1c10f3105739b7598",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lastgoodbye.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lavie.webp",
+   "size": 7066,
+   "sha256": "de374a405366cd3d2d120f2596bc7a5edf2621a6d13ae6d487280e697060def3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lavie.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lawlesspoint.webp",
+   "size": 10430,
+   "sha256": "9c30ed99f57b63b11b52f348ce47944c5cc7affaba65b65ae92a54f2b830f8ba",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lawlesspoint.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lazyaddiction.webp",
+   "size": 9704,
+   "sha256": "2dcdae6f61011a85ddea62d9bf31ce760fa078c23f4f0e40b7de464834773a11",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lazyaddiction.webp"
+  },
+  {
+   "path": "assets/jackets_sm/leaveallbehind.webp",
+   "size": 7528,
+   "sha256": "ac7fc7c3b0f5fae8c62f31c14e745be4eb8c132747cba8ae14b04b488f9673fc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/leaveallbehind.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lethaeus.webp",
+   "size": 8580,
+   "sha256": "4f13f31fe2a5e135c29a1137afff1016c646bf0094076b3f0b3daa7f145b88e6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lethaeus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lethalvoltage.webp",
+   "size": 8808,
+   "sha256": "5049076bc7b026281a0a6626f35d7d3c03457c98d7a3b42c617401796733d700",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lethalvoltage.webp"
+  },
+  {
+   "path": "assets/jackets_sm/letsrock.webp",
+   "size": 12462,
+   "sha256": "1ecc154f4f7238167fc684bcbf5769844fa9bcf744008ffdc3b8270349fcb2c7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/letsrock.webp"
+  },
+  {
+   "path": "assets/jackets_sm/letyoudivermx.webp",
+   "size": 10566,
+   "sha256": "db4e0b9c02ef322b9ebbfd4b3bd45812f5902f558f04c80f1a8db49482191bbf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/letyoudivermx.webp"
+  },
+  {
+   "path": "assets/jackets_sm/liar.webp",
+   "size": 6410,
+   "sha256": "f4606fe8b586a23b8ef5262d231ddade6ca9b95d38e8dce0c7191126ccd00dfb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/liar.webp"
+  },
+  {
+   "path": "assets/jackets_sm/libertas.webp",
+   "size": 9214,
+   "sha256": "f1b8cfd94dfff871f6db5aab04c92ed9f6dfbae34937c2f663c4baa2b668479f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/libertas.webp"
+  },
+  {
+   "path": "assets/jackets_sm/libertas_3.webp",
+   "size": 11042,
+   "sha256": "adb0092c10896e3fb5998418401d67e3a0b456a1744e67f3f7a6590ef23f4ab2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/libertas_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lifeispiano.webp",
+   "size": 3374,
+   "sha256": "06b493acfcc38882785a6552126e62eed82ddd5ceacc94928713be9d3ae8584d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lifeispiano.webp"
+  },
+  {
+   "path": "assets/jackets_sm/liftoff.webp",
+   "size": 6558,
+   "sha256": "d694494d38084a8f842c16dc2b22f74d5aef551d219812e54d2bd9b1bf2ac28c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/liftoff.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lightmyway.webp",
+   "size": 11412,
+   "sha256": "10db8d4a730252840bf459bb372c852afc3d23e8e5f2911a579dd38b67cdad87",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lightmyway.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lightningscrew.webp",
+   "size": 10456,
+   "sha256": "703ad4d0fc074dd786e070418aea552d925f440940a4f2040dd9c84fa3a4bfdc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lightningscrew.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lightsofmuse.webp",
+   "size": 6666,
+   "sha256": "dcac7be93b2863f7bf99db2eccdc7a2899ae4c1125e16711604bcb6d4f582c5f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lightsofmuse.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lilly.webp",
+   "size": 11358,
+   "sha256": "0aa7d8e25934909ec75dc5697faa28dd703e2c2fc8568ae88c50ce549f6fa429",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lilly.webp"
+  },
+  {
+   "path": "assets/jackets_sm/linearaccelerator.webp",
+   "size": 7618,
+   "sha256": "0453aa2c16927494a17074f20e2c4f20e3eb2ee9f2b8acf602fc49098a27e4f7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/linearaccelerator.webp"
+  },
+  {
+   "path": "assets/jackets_sm/livefastdieyoung.webp",
+   "size": 9864,
+   "sha256": "4abea58dadb8b1204903b3001571644c11d0ab59ee46a84d596ebf48a4873b4b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/livefastdieyoung.webp"
+  },
+  {
+   "path": "assets/jackets_sm/logos.webp",
+   "size": 13786,
+   "sha256": "246cdf77a7b470945e68073543287707ac5feaa67e9c3eda1c62e822779ce7d8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/logos.webp"
+  },
+  {
+   "path": "assets/jackets_sm/loschen.webp",
+   "size": 8938,
+   "sha256": "5978d1f5ba9d2a915b7e5bf608565340cbe8c851df1c6c46fb5c06e973e7ebe4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/loschen.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lostcivilization.webp",
+   "size": 13564,
+   "sha256": "06be1d38631784478cc8414390c51a02f1c99ead839f7950e2dc01d585091fd7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lostcivilization.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lostcivilization_3.webp",
+   "size": 11450,
+   "sha256": "07d216dcc7dc28d4390294f42eb8c9e0955b253699d64608f488bebdac3ffd99",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lostcivilization_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lostdesire.webp",
+   "size": 10930,
+   "sha256": "9aaf61839c41ea8c60884a6c8a70bbe270a80e874d2e8624c64427d90261caa6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lostdesire.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lostemotion.webp",
+   "size": 13666,
+   "sha256": "7bbf97331a37728d9ef5704a36a6281aa19cf40c073dc0c96e05682ad95952d6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lostemotion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lostintheabyss.webp",
+   "size": 6272,
+   "sha256": "82eccb9898c2650a9b49197f10fc8c8e0dc8f6a1c615b27a7cd1f9a13460f7eb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lostintheabyss.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lovelessdress.webp",
+   "size": 6976,
+   "sha256": "cf9d607f8905d72cf73649b75911bafe16c5d3e8052df54cf8c2185ddff5ef30",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lovelessdress.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lucidtraveler.webp",
+   "size": 9764,
+   "sha256": "28f05fc4ae22f5e67ca113e1da2c816ed4ec199b6864fe2fdc82fd22bb0790e8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lucidtraveler.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lucidtraveler_2.webp",
+   "size": 9764,
+   "sha256": "498729fd25aa2c983524d35beae3e6fbf2d697a5e7fc7ac9b8f02685fa70757c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lucidtraveler_2.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lucifer.webp",
+   "size": 6038,
+   "sha256": "a64fae4ee353836eb1fd8af47217b83cc28a4b5f42bdf836d8e2f0154c738bfc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lucifer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lumia.webp",
+   "size": 7366,
+   "sha256": "65db5303360f0b6fcbece5d177fce0d658bc74195a93d375015d00eaabed5505",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lumia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lumia_3.webp",
+   "size": 8486,
+   "sha256": "a9996b1ab2b253e9e07fa6a381c33a38a446e882b8c893779787db1cb90bf8d4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lumia_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/lunarossa.webp",
+   "size": 11768,
+   "sha256": "d4e8a9526dc6c327bdfe0f3839a49cbef47ff8b6c04f7cbbbb1ded3f82b42b05",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/lunarossa.webp"
+  },
+  {
+   "path": "assets/jackets_sm/macromod.webp",
+   "size": 11938,
+   "sha256": "04697e38a471ba16e34da323cda203880828e66cdf38a06a660b55080ba363c6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/macromod.webp"
+  },
+  {
+   "path": "assets/jackets_sm/magnolia.webp",
+   "size": 8824,
+   "sha256": "fcb921702fa62adffa3d7f724c8320c59e0e873bd3266d0e321f211f918b60c8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/magnolia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mahoroba.webp",
+   "size": 10104,
+   "sha256": "a50b7bd5dd2cc9f597a16a0ecc3e55d1f3795523f6f67d55a46b460dc97999d0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mahoroba.webp"
+  },
+  {
+   "path": "assets/jackets_sm/maliciousmischance.webp",
+   "size": 10658,
+   "sha256": "2455a42f3a50b6109f48bee9c83dd7309443275b334a23737dc0fc3ec2744e77",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/maliciousmischance.webp"
+  },
+  {
+   "path": "assets/jackets_sm/manicjeer.webp",
+   "size": 12828,
+   "sha256": "a7c09968f7e84df07e1316acc030bee4e7c208de56709245bdddbafa739c557d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/manicjeer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mantis.webp",
+   "size": 9502,
+   "sha256": "2644b37025d17cc919d420cf50e959a5b7c51c09b98d98a9eadffef7c8b99961",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mantis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/marenyx.webp",
+   "size": 13712,
+   "sha256": "7400b43710f6219c5ed899c99d9b79ef94e62133e0e69b973f2b7fd546f9fb5c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/marenyx.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mask.webp",
+   "size": 12586,
+   "sha256": "232fd039d6b1c2213582f2e54b8464a0e790af850792357e9434ad38b519b87b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mask.webp"
+  },
+  {
+   "path": "assets/jackets_sm/masqueradelegion.webp",
+   "size": 12562,
+   "sha256": "eebb037977fe13c609602f3e41ad7b8ed792e3e80da5b86ebc65f1927c506d59",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/masqueradelegion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/matenrou.webp",
+   "size": 8870,
+   "sha256": "39c2919cf3396cbc45e514bd0cd76d804c37178273556e03e9520101aa69b0ff",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/matenrou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/maxrage.webp",
+   "size": 10946,
+   "sha256": "e0d7f6d0ccfbc78a4af376420c6c6e7d445f2fa5f0ff327f0b9931c9e3f1f182",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/maxrage.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mazenine.webp",
+   "size": 13874,
+   "sha256": "115538beaac9bc3f23c4205c4c48a55252348a75ab48a11ad9918a84235c3175",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mazenine.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mazymetroplex.webp",
+   "size": 5606,
+   "sha256": "f3b9ad1736de06fec543e395b4dd93751bb9696186b52164f23bd9c29c9a37c6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mazymetroplex.webp"
+  },
+  {
+   "path": "assets/jackets_sm/medusa.webp",
+   "size": 11880,
+   "sha256": "d25116312ad20f4a942b89cccf01003c4ba60749336f8940865912d70bf7ed86",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/medusa.webp"
+  },
+  {
+   "path": "assets/jackets_sm/megalovania.webp",
+   "size": 3676,
+   "sha256": "a317e1839f7c995e5022e84bb428a628d8c8f8459995cb677b0012853a85f388",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/megalovania.webp"
+  },
+  {
+   "path": "assets/jackets_sm/megalovaniarmx.webp",
+   "size": 9216,
+   "sha256": "b09f69c9fd738a4eb8cd957e935d52233dc06132aaf6e2846b4130dff81e4537",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/megalovaniarmx.webp"
+  },
+  {
+   "path": "assets/jackets_sm/melodyoflove.webp",
+   "size": 10728,
+   "sha256": "e76531c98a1585fb6e07ac632b55cdd68be1f1f1165901314bf7b3a73527b1b2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/melodyoflove.webp"
+  },
+  {
+   "path": "assets/jackets_sm/meltyrhapsody.webp",
+   "size": 10788,
+   "sha256": "42fbe74f2c8b5ca44a7a69d3c2cf1304677f5a6c3d03be800337ebb35826a092",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/meltyrhapsody.webp"
+  },
+  {
+   "path": "assets/jackets_sm/memoryfactory.webp",
+   "size": 3438,
+   "sha256": "536a0b970b4b7912399913b58c03fd79d934eb97248f4eebfcb5b24f927c0ec8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/memoryfactory.webp"
+  },
+  {
+   "path": "assets/jackets_sm/memoryforest.webp",
+   "size": 9208,
+   "sha256": "3d0bc0de4ed0b5d318b5382a1899c42ee6774a346359e367eec415b1508989a7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/memoryforest.webp"
+  },
+  {
+   "path": "assets/jackets_sm/merlin.webp",
+   "size": 9518,
+   "sha256": "c6e9b1c19b81064dbdd29657fca56f87a4e4d41be7f1a1e9d1c50fe035114be5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/merlin.webp"
+  },
+  {
+   "path": "assets/jackets_sm/metallicpunisher.webp",
+   "size": 9684,
+   "sha256": "ad20f9c3f3eb518738f54c3d1f98bc257a8d699457c4bc26494fb5ca505a5eeb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/metallicpunisher.webp"
+  },
+  {
+   "path": "assets/jackets_sm/metamysteria.webp",
+   "size": 8892,
+   "sha256": "927d653dbc827c0e49731c36052c4e712cebaf858cf64cdf896679257c9cd9d9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/metamysteria.webp"
+  },
+  {
+   "path": "assets/jackets_sm/miles.webp",
+   "size": 9082,
+   "sha256": "ae7f4c70fabed4f886b63394de66bf1f9838ad18f1ed42e417aad25c0061105a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/miles.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mirinae.webp",
+   "size": 9010,
+   "sha256": "91659bc11cdecc1ad86340eac393edb4d5e03eb18ebcc3bc79a45e3bd011314c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mirinae.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mirrorrmx.webp",
+   "size": 9802,
+   "sha256": "dc08ad9e6f45b5ac41635c78a6b2a65575620f5bfbef811b99d40cce2322fe33",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mirrorrmx.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mirzam.webp",
+   "size": 11272,
+   "sha256": "6cad0f793ee2de1b7aedbe76bc2af7616133ade329605957cc6da94a886e1ab5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mirzam.webp"
+  },
+  {
+   "path": "assets/jackets_sm/missyou.webp",
+   "size": 7730,
+   "sha256": "34c21d44f5cfc5fb6f69d7224fd9ff7e9bf654386061bc3f12899896c2a928c7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/missyou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mod.webp",
+   "size": 11598,
+   "sha256": "cf6558de97bab8a7d3de2bdb4aef0abe33d55bdfcf463ec0267cb74085665baf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mod.webp"
+  },
+  {
+   "path": "assets/jackets_sm/modelista.webp",
+   "size": 8560,
+   "sha256": "1da6a29cd466c04a9295ec5803529f01d7cc392b46e8c13c8d1a2c50893e830e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/modelista.webp"
+  },
+  {
+   "path": "assets/jackets_sm/monochromeprincess.webp",
+   "size": 9256,
+   "sha256": "cae6bcf8916ca8ada7c2516107163c1506b9b40a48aabe96fd5ce19b2caae0b4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/monochromeprincess.webp"
+  },
+  {
+   "path": "assets/jackets_sm/moonheart.webp",
+   "size": 8168,
+   "sha256": "dd26bce1158acb333a7da97dfe2c49a6415ada996228694915747acc1788ef1b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/moonheart.webp"
+  },
+  {
+   "path": "assets/jackets_sm/moonheart_3.webp",
+   "size": 9020,
+   "sha256": "43bb159e404010fcb6dbe8289abf6dd29e50633da54cde7ca1d2a27fa6cade05",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/moonheart_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/moonlightofsandcastle.webp",
+   "size": 8848,
+   "sha256": "9fa74c67df780dbeb3b413f703fd00ad044f5a562a5101386346eba1251bb522",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/moonlightofsandcastle.webp"
+  },
+  {
+   "path": "assets/jackets_sm/morningloom.webp",
+   "size": 6822,
+   "sha256": "ba4acc94deb10d4237e60f3606121b928add0241f69154f404f0b8bf67c181e3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/morningloom.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mu.webp",
+   "size": 7700,
+   "sha256": "696e911aee05b7c2fb431db3f7e440942fe6819afecdd102b866057d12f44e66",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mu.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mukishitsu.webp",
+   "size": 10228,
+   "sha256": "a7c8102fe536ce6f1adfe42021592f239628d1dcede0ff29e570ed7968f49cb1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mukishitsu.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mvurbd.webp",
+   "size": 8608,
+   "sha256": "ddacc01e5c61f474790f41bda88b80ac64e1d0d71b04702c764b53664a8585e9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mvurbd.webp"
+  },
+  {
+   "path": "assets/jackets_sm/mylifeismine.webp",
+   "size": 8780,
+   "sha256": "f7dca5a34db6a1d0a179a3ec013932e9a6d288d42e385caf942600b8193d82d0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/mylifeismine.webp"
+  },
+  {
+   "path": "assets/jackets_sm/namelesspassion.webp",
+   "size": 11538,
+   "sha256": "26d3665b7ec1d6dfc354dc67785cc1f8a22e93f2afedfafffef003864183e73b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/namelesspassion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nekonote.webp",
+   "size": 6368,
+   "sha256": "e246bed15249ead29676f4c0c37c138f20312d3d71eecf3711ad041053014812",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nekonote.webp"
+  },
+  {
+   "path": "assets/jackets_sm/neokosmo.webp",
+   "size": 14490,
+   "sha256": "3efff64525fa17a09c08e22caab889dc62d41edc3d13a1e656d3f79ad99d7bc6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/neokosmo.webp"
+  },
+  {
+   "path": "assets/jackets_sm/neowings.webp",
+   "size": 10098,
+   "sha256": "63da2fbe533d7481bfe3b3ae4c86df6537dbb1c81559b71ceec84fbb2e812652",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/neowings.webp"
+  },
+  {
+   "path": "assets/jackets_sm/newyorkbackraise.webp",
+   "size": 11106,
+   "sha256": "adedc7adb6f9e110209881a8cf3faa9ffaafffd70410e7ac08ca00dfc454d9ea",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/newyorkbackraise.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nexttoyou.webp",
+   "size": 10592,
+   "sha256": "a36b6b96bc94e7c5a1c92480e26cc5e6a191467757c55155a1c0561d596f6c17",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nexttoyou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nexttoyou_3.webp",
+   "size": 11110,
+   "sha256": "87ce74f02ffe5fff199c59eca115c3fd71e2d20ffae16709faf9d579db749861",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nexttoyou_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nhelv.webp",
+   "size": 3286,
+   "sha256": "557efc1e05755a55041a8bfe844d71d93fc7a1ecd63bcdf71d0bf6ea28b3ce79",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nhelv.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nhelv_3.webp",
+   "size": 4762,
+   "sha256": "3b9748f52d49844a52a86bcba6ea58e0826c56afe4ac5186a142c70fd793b873",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nhelv_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nightmare.webp",
+   "size": 9288,
+   "sha256": "98aec60b76db1c1724b112808e2ce2f48a020dbd825df4b23c820c3af7050cb2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nightmare.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nirvluce.webp",
+   "size": 10714,
+   "sha256": "fd690357c3a6adda9eb4bd977fc902435d1d8d2cc067db8d0a750374ac37f186",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nirvluce.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nnglooms.webp",
+   "size": 6010,
+   "sha256": "c37f2eaa4b6efbff60f956b08edd8b2dbdcb1c8af4b92f544d642a4e6f7023f7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nnglooms.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nowayback.webp",
+   "size": 12886,
+   "sha256": "b7fdc8bf23cf7937279abe7e2405926a9f083d7d828b117de17a42569b6082cd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nowayback.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nulctrl.webp",
+   "size": 4278,
+   "sha256": "cb8beb1790f9165a43caaff2de22718af201544c943d3ba0587ba7f873d81d2e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nulctrl.webp"
+  },
+  {
+   "path": "assets/jackets_sm/nullapophenia.webp",
+   "size": 8986,
+   "sha256": "e25f62b4c49597c3c3ed1325d99b87a24f25e06253dbeb94757fe48e5efb4686",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/nullapophenia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/oblivia.webp",
+   "size": 11912,
+   "sha256": "f9074e18d7e1b9b5a4832763382fbb1143fa56fce42a59acc38d8b247ac61d15",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/oblivia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/oblivia_3.webp",
+   "size": 13116,
+   "sha256": "55a1238cdc9740cbbbb8a8d1118be7c47b54ce2b8d33f76fa0f6b6940cc125b2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/oblivia_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/oblivion.webp",
+   "size": 5470,
+   "sha256": "03de16546d95c865f5d805208d728d4773e0b8c72bb94aea79f7bbc251299d47",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/oblivion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/odysseia.webp",
+   "size": 4896,
+   "sha256": "79b59b47de0d845ce4a7a1ce6d450e34a0ed77b79dc2f2828f4784fe05da85c6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/odysseia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/oldschoolsalvage.webp",
+   "size": 12206,
+   "sha256": "2dba402b5e0af809c8f848b65f8829897b1d62003dc8e491a956cf778fa153cf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/oldschoolsalvage.webp"
+  },
+  {
+   "path": "assets/jackets_sm/omajinai.webp",
+   "size": 5794,
+   "sha256": "c6b3071c2e4f92d11b54a742a8b4ec98ff4f3abc8582fa5921a6ebb3206c3122",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/omajinai.webp"
+  },
+  {
+   "path": "assets/jackets_sm/omakeno.webp",
+   "size": 9498,
+   "sha256": "a0d700a8419321caca59995fe28e734253d91a8fa6f81835b2a318fc5cf26def",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/omakeno.webp"
+  },
+  {
+   "path": "assets/jackets_sm/omegafour.webp",
+   "size": 10320,
+   "sha256": "ebf171cdf48905a22283f63e745ef6072b7af310f9d37656bcf9c90c7bcdbaa5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/omegafour.webp"
+  },
+  {
+   "path": "assets/jackets_sm/onandon.webp",
+   "size": 8304,
+   "sha256": "45bcf2c4eec6b1e494bd6ca745ea98d68c1a2c778b747f78b36fc98fd190af3d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/onandon.webp"
+  },
+  {
+   "path": "assets/jackets_sm/onefr.webp",
+   "size": 7842,
+   "sha256": "97fdff882e98a234a7cceb1ba05489cfb250b1f1e29bc365d5b6f253d1bcb434",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/onefr.webp"
+  },
+  {
+   "path": "assets/jackets_sm/onelastdrive.webp",
+   "size": 9802,
+   "sha256": "f2434d9f7471ff0aca1b2e9d3cf1583f61586d01b2d62288c1d441ca9ff2037f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/onelastdrive.webp"
+  },
+  {
+   "path": "assets/jackets_sm/onestepcloser.webp",
+   "size": 7312,
+   "sha256": "d99913c86440d81e56f1beebce12b357a9f5ecb7060f77cf8bde3705ba03ca06",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/onestepcloser.webp"
+  },
+  {
+   "path": "assets/jackets_sm/opspectheme.webp",
+   "size": 8314,
+   "sha256": "ad0c86021621b40acbb6cf561b2a35666ff11e384cc98b5acb629aa0584b1f31",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/opspectheme.webp"
+  },
+  {
+   "path": "assets/jackets_sm/oracle.webp",
+   "size": 8672,
+   "sha256": "bcc2b3dc5b5d4b04506ac289be6722582cb07f54b9158ee1244246e2ffbd20d4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/oracle.webp"
+  },
+  {
+   "path": "assets/jackets_sm/oshamascramble.webp",
+   "size": 5024,
+   "sha256": "b5508ea82539f8943c69b8e2659ef25da908a3816ac4f770c6db5fd8642a5315",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/oshamascramble.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ouroboros.webp",
+   "size": 12112,
+   "sha256": "b1fbc8b1829cc25d6605140775dfbfdec50677eb10f7bf7729ce3ac48ed61007",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ouroboros.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ouverture.webp",
+   "size": 9710,
+   "sha256": "9503db377ed892c80782ec1a2aa2278e893c9f27b41c27b934f81884cffcdbd8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ouverture.webp"
+  },
+  {
+   "path": "assets/jackets_sm/overdrive.webp",
+   "size": 8844,
+   "sha256": "00030ebe0b52a979641ff16425aee2d22e651c58549d3085725c64ab43d43431",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/overdrive.webp"
+  },
+  {
+   "path": "assets/jackets_sm/override.webp",
+   "size": 8122,
+   "sha256": "20ee91b7c5ba4099dab5c61187ae36a997143080a14862fb0e0a41281bf7084f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/override.webp"
+  },
+  {
+   "path": "assets/jackets_sm/overwhelm.webp",
+   "size": 11280,
+   "sha256": "d57c525299ba366887a6a9042b26d2fc940f6a0683aed3b5aac2136c6518e543",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/overwhelm.webp"
+  },
+  {
+   "path": "assets/jackets_sm/paperwitch.webp",
+   "size": 10084,
+   "sha256": "311305d413a239833d5a320616df5cfa23937ca43dbf1c239bcb2826c3e946e3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/paperwitch.webp"
+  },
+  {
+   "path": "assets/jackets_sm/paradise.webp",
+   "size": 8818,
+   "sha256": "f860d3efb6d140762302e35100959ce75d89ce142701362959be196922593632",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/paradise.webp"
+  },
+  {
+   "path": "assets/jackets_sm/paradoxpalette.webp",
+   "size": 11390,
+   "sha256": "7cc6e8c5ac539d1d362098170d0fdc32baa5678e181f73089a2ce490265fd281",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/paradoxpalette.webp"
+  },
+  {
+   "path": "assets/jackets_sm/parallax.webp",
+   "size": 14490,
+   "sha256": "d055ea979e0a420f1a44d511ba10d62f099f7700dc8f42e3cfc39133f427efd4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/parallax.webp"
+  },
+  {
+   "path": "assets/jackets_sm/paranoidarc.webp",
+   "size": 12930,
+   "sha256": "408214e667d3215c740001625c2c5d69f8ace16d790d257863ffb122e347b257",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/paranoidarc.webp"
+  },
+  {
+   "path": "assets/jackets_sm/particle.webp",
+   "size": 5874,
+   "sha256": "cfcf65412f0033e39933970d8ad38f58f27af5d732b98a15bd839b484eb52d7b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/particle.webp"
+  },
+  {
+   "path": "assets/jackets_sm/particlearts.webp",
+   "size": 9912,
+   "sha256": "08969559788e9f7c19c74c7e6f8163ff40248d2fc71f88fc7b73027b3b4749fc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/particlearts.webp"
+  },
+  {
+   "path": "assets/jackets_sm/partyvinyl.webp",
+   "size": 10476,
+   "sha256": "01fa1cfc7d461d52836daadfd7e58184689a5c4b61e6c44baa5fee47ef9dc352",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/partyvinyl.webp"
+  },
+  {
+   "path": "assets/jackets_sm/partyvinyl_3.webp",
+   "size": 10832,
+   "sha256": "9a9945eb9f8e3e8c2ed471b22ae05293b118d31d74444af85de1174e9534c013",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/partyvinyl_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/pentiment.webp",
+   "size": 13770,
+   "sha256": "dc857593600d36bfe73f84d19bedf62b2b8059366943b8bc167e1bf5247cd222",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/pentiment.webp"
+  },
+  {
+   "path": "assets/jackets_sm/phantasia.webp",
+   "size": 8630,
+   "sha256": "a4a31e9e518668f750f92d729038aa752651045ee0b11b996f35dd8809e38ad4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/phantasia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/picopicotranslation.webp",
+   "size": 10274,
+   "sha256": "81dae7af8704e5a25a120fca5f121e4593698a3919779d63ed82eeb9385eee0d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/picopicotranslation.webp"
+  },
+  {
+   "path": "assets/jackets_sm/placebobattler.webp",
+   "size": 14104,
+   "sha256": "4d5c8851e10d75e1399afaa9fe27952993e2b72cbd82ed98717d5c2429c1e990",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/placebobattler.webp"
+  },
+  {
+   "path": "assets/jackets_sm/pragmatism.webp",
+   "size": 11848,
+   "sha256": "34f0a747eb053378390da67dfe4c49779b025ad2c3ce20084a5191581fa2522c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/pragmatism.webp"
+  },
+  {
+   "path": "assets/jackets_sm/pragmatism_3.webp",
+   "size": 10604,
+   "sha256": "97662892454a28164dafe1288c3f6347cfd8a015fe294e3d39a4705ef66051fe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/pragmatism_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/prayer.webp",
+   "size": 8224,
+   "sha256": "8efde3995dd55bf3ca7f704b22b4263a4ba1d565b602d2c4c9c4f5292a917a24",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/prayer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/primevaltexture.webp",
+   "size": 10038,
+   "sha256": "5838de4eca851c224cd988c10e3e8781d49f41e7af779d41ea7f8fcd131089b1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/primevaltexture.webp"
+  },
+  {
+   "path": "assets/jackets_sm/primitivelights.webp",
+   "size": 12320,
+   "sha256": "5c57f29f9ff1b9e5313bc71a49cfefa60b1681b96d9772d134939288c3a39777",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/primitivelights.webp"
+  },
+  {
+   "path": "assets/jackets_sm/prism.webp",
+   "size": 9178,
+   "sha256": "93595d4538566a1b3157f98db7e959f6811df9f41cbdeb3ac2223f3999d6d9e0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/prism.webp"
+  },
+  {
+   "path": "assets/jackets_sm/prism_0.webp",
+   "size": 8598,
+   "sha256": "702166992a7d8c8332867521d629e8d1d315657214e1ce57d794b92532bf59a7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/prism_0.webp"
+  },
+  {
+   "path": "assets/jackets_sm/prism_1.webp",
+   "size": 8196,
+   "sha256": "4352d361ce2e9fbce0b99f666ad47f87fa1e4473143a6b2a2e4d5ab4620c1a44",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/prism_1.webp"
+  },
+  {
+   "path": "assets/jackets_sm/protoflicker.webp",
+   "size": 9720,
+   "sha256": "6c722f50cbd51885e3019cb3b0c9193ccad28573147f42c29ce60c57b497e587",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/protoflicker.webp"
+  },
+  {
+   "path": "assets/jackets_sm/protoflicker_0.webp",
+   "size": 8950,
+   "sha256": "4a3fa03949f771d3a78dc4bf5976f7c5207df9b00acae65d42058c5550ed5cfa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/protoflicker_0.webp"
+  },
+  {
+   "path": "assets/jackets_sm/protoflicker_1.webp",
+   "size": 8950,
+   "sha256": "4a3fa03949f771d3a78dc4bf5976f7c5207df9b00acae65d42058c5550ed5cfa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/protoflicker_1.webp"
+  },
+  {
+   "path": "assets/jackets_sm/pupa.webp",
+   "size": 6436,
+   "sha256": "2cb4b12cc008f43346832ba28bdb2d1655ff6de915032a8a3808234f039ddcc3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/pupa.webp"
+  },
+  {
+   "path": "assets/jackets_sm/purgatorium.webp",
+   "size": 10264,
+   "sha256": "626be4a7d66becc4397050f9127f8242308cad2a35f0c7d710a1d74a5c7a53e9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/purgatorium.webp"
+  },
+  {
+   "path": "assets/jackets_sm/purgatorium_3.webp",
+   "size": 10250,
+   "sha256": "d689a8ce1b82a32f08f1209ff6134ed5f394d2420cde907458a510c9aa9712f3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/purgatorium_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/purpleverse.webp",
+   "size": 8344,
+   "sha256": "896cd1f7f75e16961aa49d2d6f5bc43718678c39d2ff3c3dd9fd2bc376a9582a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/purpleverse.webp"
+  },
+  {
+   "path": "assets/jackets_sm/purpleverse_3.webp",
+   "size": 8372,
+   "sha256": "75961d91932afcf4ea951823e955aadd2325bca6a551e115d51279005701762b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/purpleverse_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/qovat.webp",
+   "size": 10288,
+   "sha256": "75ef661fd3d31bcff7280e9c1a3522ba902e4d74665d69c8f7e3a403f30c6de3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/qovat.webp"
+  },
+  {
+   "path": "assets/jackets_sm/qualia.webp",
+   "size": 2718,
+   "sha256": "a3c95c1f74bb13e05b01c2f913b8fbbd0d4ebb67104ccd571ddb91586c2b62f4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/qualia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/qualia_3.webp",
+   "size": 5114,
+   "sha256": "8f401e76235858a509e408225d170a4ef2850ad3a07d376726404a4b0b9ed5a1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/qualia_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/quon.webp",
+   "size": 11346,
+   "sha256": "23ad784e9f95c06dd034c3a3a53624bbf869a90a2fdab6c02ba060b697c00b04",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/quon.webp"
+  },
+  {
+   "path": "assets/jackets_sm/quonwacca.webp",
+   "size": 9264,
+   "sha256": "2459a2c23117ecce1f2baae9e90d36c0153971b5d02fc40d92b7ed25b3b1b990",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/quonwacca.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rabbitintheblackroom.webp",
+   "size": 8868,
+   "sha256": "02c0303313485ff3fc30df54467f38cd90bfc47d8d14eaead14e2350ced10b63",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rabbitintheblackroom.webp"
+  },
+  {
+   "path": "assets/jackets_sm/radiant.webp",
+   "size": 9480,
+   "sha256": "973ac8b7e89f155442dbe69de6125e7c5fe3f7e4f19e3dc5629bee01d9ad0749",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/radiant.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rainofconflict.webp",
+   "size": 10022,
+   "sha256": "f81bbe2c41113319ceffe9f898d1c00e8fc1952ff47926494d80437913a55d5e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rainofconflict.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ran.webp",
+   "size": 10838,
+   "sha256": "821bc5730f364a66c0fb4f96e8f3a846714fc400bea6552584f1a427a9315db4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ran.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ravenspride.webp",
+   "size": 14818,
+   "sha256": "d22aede37a0d22821765c6107f1aa09af7b3788db9897d47fce40963ab8c0e80",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ravenspride.webp"
+  },
+  {
+   "path": "assets/jackets_sm/raysofremnant.webp",
+   "size": 12828,
+   "sha256": "ba57977e9fac58f5ea1b425bb24c787ee9ce3b9aac376dfd8f2a86d6670d5afc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/raysofremnant.webp"
+  },
+  {
+   "path": "assets/jackets_sm/reconstruction.webp",
+   "size": 10330,
+   "sha256": "522ca23431d7e7fe5f7d4a6c0e7ee56c4468cb877e062e1ffe5e87b0c6b7d6dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/reconstruction.webp"
+  },
+  {
+   "path": "assets/jackets_sm/redandblue.webp",
+   "size": 9020,
+   "sha256": "731ef617a255eafde735f8e38b322e9239fcedc8d0a8c0ebabc0c6033bf409ac",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/redandblue.webp"
+  },
+  {
+   "path": "assets/jackets_sm/redandblue_3.webp",
+   "size": 6610,
+   "sha256": "14c184faec9d2f84bed0bf2fbcc53049049f9c7ffdc71f4b4510b185a7dfe565",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/redandblue_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/redolentshape.webp",
+   "size": 12340,
+   "sha256": "f8edf4cff5ced4dfb6153bc584316a333888d9b57afa5f45bce6a397fbf1367c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/redolentshape.webp"
+  },
+  {
+   "path": "assets/jackets_sm/reinvent.webp",
+   "size": 6504,
+   "sha256": "6279a6c28ab09b7b14f9dbb8361ac75c230db77f80251bc341d98670dbb06f0f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/reinvent.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rekkaresonance.webp",
+   "size": 10350,
+   "sha256": "f1a6af697e6e9e7747496726a5fad86a85ada696ab0892d435649ed68e3d624b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rekkaresonance.webp"
+  },
+  {
+   "path": "assets/jackets_sm/relentless.webp",
+   "size": 8774,
+   "sha256": "745e496a46fa447c78a79e9a14296be00a18311e5d9b5ddb9aa29e48060e4a05",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/relentless.webp"
+  },
+  {
+   "path": "assets/jackets_sm/remindthesouls.webp",
+   "size": 8830,
+   "sha256": "7db4402e425be14ad30052bfe6da481ce7abdc17e16b5d7acd947a6f27ecd4dc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/remindthesouls.webp"
+  },
+  {
+   "path": "assets/jackets_sm/renegade.webp",
+   "size": 9426,
+   "sha256": "d6379840180277fe92446dc61c43e00b684a7adb12d5bb6dc92604919284d04a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/renegade.webp"
+  },
+  {
+   "path": "assets/jackets_sm/renegadeark.webp",
+   "size": 10432,
+   "sha256": "63fc1d6c7097c3bef090bb42db62c162c275bec589f066359b424209ffde8644",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/renegadeark.webp"
+  },
+  {
+   "path": "assets/jackets_sm/revixy.webp",
+   "size": 14286,
+   "sha256": "9f6c26daeca84759ff6a07256dc9680892878a89268fe0847d3f1eaa67f23317",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/revixy.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rgb.webp",
+   "size": 6964,
+   "sha256": "59d726c42ec1f32de19f21d3a0de48bef3ce600a52874f6f13fb688f3f01d3fa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rgb.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ringedgenesis.webp",
+   "size": 10592,
+   "sha256": "3a27ae62f4dc17bac0bb057bb7c919b3b07e1ab9fd6501e73b48468721ccc8d6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ringedgenesis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/riotsystem.webp",
+   "size": 10640,
+   "sha256": "cfdf4a58cd0a8fe5b0c44564e8cd63e021c041403b1c5f868a0e26f43eb955b1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/riotsystem.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rise.webp",
+   "size": 8038,
+   "sha256": "e3aa7dd8b04d637951be3cf62c03b3557e9e893ccbb6744b389beaa650ebc6a4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rise.webp"
+  },
+  {
+   "path": "assets/jackets_sm/riseoftheworld.webp",
+   "size": 11406,
+   "sha256": "0319493f59a4c7b735f5a99b0fe8a40592ad94b45b29a4298dc5a038de8c8e22",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/riseoftheworld.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rivenpilgrim.webp",
+   "size": 10326,
+   "sha256": "dc9718659967404eb9884c5b8a4f9faf4a287a0ac7bac94b76acc679eca30362",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rivenpilgrim.webp"
+  },
+  {
+   "path": "assets/jackets_sm/romancewars.webp",
+   "size": 10362,
+   "sha256": "f1f2b21b9294b841adf179fe10d7355b7049eb5a4c8a3743a7968914f263f6ed",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/romancewars.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rostpagegene.webp",
+   "size": 17076,
+   "sha256": "42459c6d19e3104972161e37970c0906bc1622280e3a2c9fdb16466e2e3ab2b9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rostpagegene.webp"
+  },
+  {
+   "path": "assets/jackets_sm/rugie.webp",
+   "size": 7418,
+   "sha256": "9dfaa6716aee476c420ed3882403b7d85c1b51c8ffa1e3e09e71e67d44caa817",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/rugie.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sacrifice.webp",
+   "size": 9934,
+   "sha256": "e0892d2f25e7db0ea09d0925f7faa5ddb999919823b84b4b97c4d4db3bda159f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sacrifice.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sacrosanct.webp",
+   "size": 12504,
+   "sha256": "9916428f8a34ce35b55b381bf0235779a9f98f86f1d58e396f480ed8141da7be",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sacrosanct.webp"
+  },
+  {
+   "path": "assets/jackets_sm/saikyostronger.webp",
+   "size": 11674,
+   "sha256": "44c31978ece51045d16053025b17df396376a8fa23d32ab8d9e0accbbacda6d4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/saikyostronger.webp"
+  },
+  {
+   "path": "assets/jackets_sm/saintorsinner.webp",
+   "size": 8190,
+   "sha256": "b785e23e77f739ac69a7e718cb7d09d4242e1d4ba89507b44d00f66cbc2fee30",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/saintorsinner.webp"
+  },
+  {
+   "path": "assets/jackets_sm/saintorsinner_3.webp",
+   "size": 9252,
+   "sha256": "10d57ac22055fcf3799215e1faf477c986dda0447e4532e309fc6925c705e363",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/saintorsinner_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sakurafubuki.webp",
+   "size": 7666,
+   "sha256": "8ac92741779fd10f612827db5d69ae658d19eed7ddb1c4409fefa868cdec73f0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sakurafubuki.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sanskia.webp",
+   "size": 8688,
+   "sha256": "fa603efb2002f2ed95e38bcc3c3875d672e80b2ecfe9d03703712392d1960d89",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sanskia.webp"
+  },
+  {
+   "path": "assets/jackets_sm/satisfaction.webp",
+   "size": 10482,
+   "sha256": "4e2e1929611c09683d8e9d87a47567320623c5ea8b9cc11384eed94f1b2138b8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/satisfaction.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sayonarahatsukoi.webp",
+   "size": 8454,
+   "sha256": "aa17f98c84c8a7ace6728cddab9a182999737b465cb40ab2fcb79effb0f09503",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sayonarahatsukoi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/scarletcage.webp",
+   "size": 11420,
+   "sha256": "273f5b1c36c1fb32933eaeafaa3f26d9caef16384912b7e5da000b3825e4f0db",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/scarletcage.webp"
+  },
+  {
+   "path": "assets/jackets_sm/scarletlance.webp",
+   "size": 11766,
+   "sha256": "5f6d80307735e61c9e453d68b71caa8c9f2ffa7084282d1c7fba7f7f7cc3697c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/scarletlance.webp"
+  },
+  {
+   "path": "assets/jackets_sm/scarletlunar.webp",
+   "size": 12226,
+   "sha256": "71d6a695c9603a9761a1d9f275bd18c5b61b7502e4a44898c9fb37c957497749",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/scarletlunar.webp"
+  },
+  {
+   "path": "assets/jackets_sm/schrago.webp",
+   "size": 5078,
+   "sha256": "b205e48f40c792eb05dcad83ca3808c9b3bb1244bab48da8f27763ad0d2a2937",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/schrago.webp"
+  },
+  {
+   "path": "assets/jackets_sm/seclusion.webp",
+   "size": 10948,
+   "sha256": "9dc37a1eb96ae747a6855cd9580b908486e31cc6c54c3a41fd77e04e125d25fc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/seclusion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/seethelights.webp",
+   "size": 12654,
+   "sha256": "1a7389b0f702db8d27a07dcd855eca2899c6760bd161691ab54f3d5178890244",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/seethelights.webp"
+  },
+  {
+   "path": "assets/jackets_sm/senkyou.webp",
+   "size": 11130,
+   "sha256": "3d676bf160e99fe3fc2ba785e9b5219edffa248273b58b5ab4b751eddd090627",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/senkyou.webp"
+  },
+  {
+   "path": "assets/jackets_sm/seventhsense.webp",
+   "size": 6798,
+   "sha256": "8037cdd676fda8f7218e199c574d9a690ee15b4fe215dcad0f4486aa9bbdafcd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/seventhsense.webp"
+  },
+  {
+   "path": "assets/jackets_sm/shadesoflight.webp",
+   "size": 7222,
+   "sha256": "66ee5707bb093a849add585b0de3416673b5b677bb9a3645c2bdb926357c0206",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/shadesoflight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/shadesoflight_3.webp",
+   "size": 7032,
+   "sha256": "62be32b8dd45b64675682b768ae53aa6e786f71fc16e691e5a4d7e513d631946",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/shadesoflight_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sheriruth.webp",
+   "size": 10670,
+   "sha256": "2139e624ce221c98e63c000ddf8fabbfe0fcf15da842c9b88e67aee054c9bc4b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sheriruth.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sheriruthrmx.webp",
+   "size": 7446,
+   "sha256": "9bffb24b5ac33c2d0f82048d963941e661b356c6f60b2678afa9dd2bc936c692",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sheriruthrmx.webp"
+  },
+  {
+   "path": "assets/jackets_sm/shinchoku.webp",
+   "size": 15234,
+   "sha256": "0602d06f2fdf5aae9a0a6777429659c9aa85945bd7274384e6965261795e79bc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/shinchoku.webp"
+  },
+  {
+   "path": "assets/jackets_sm/shinoukyoseki.webp",
+   "size": 9008,
+   "sha256": "86e1cba4ea47b046910c685a071153521ba23d6bb7934cdb02bd15514a569134",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/shinoukyoseki.webp"
+  },
+  {
+   "path": "assets/jackets_sm/shrink.webp",
+   "size": 9266,
+   "sha256": "a268b4ddbb9e47e9dedca368b0a30e1d3192cd3c40b046058408b1b78201b8c5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/shrink.webp"
+  },
+  {
+   "path": "assets/jackets_sm/signal.webp",
+   "size": 6198,
+   "sha256": "9cd651501236a00838cdef6b96ced96454d0168a57164e1b4587482b60a57f8d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/signal.webp"
+  },
+  {
+   "path": "assets/jackets_sm/signof.webp",
+   "size": 11654,
+   "sha256": "cd48965fc46432f91e02e3b1be0a3dae7eae23aaec6b62a1eb85205229af69a8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/signof.webp"
+  },
+  {
+   "path": "assets/jackets_sm/silentrush.webp",
+   "size": 11774,
+   "sha256": "bfcfbac638896bf5ab4f7e841062e060dd23d0dd42b3c7b56577d9779c01ce84",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/silentrush.webp"
+  },
+  {
+   "path": "assets/jackets_sm/singularity.webp",
+   "size": 9342,
+   "sha256": "dd8cf59401e2fae755b35f993b6007c7f626499449d1d66db91f71ecb97ef85a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/singularity.webp"
+  },
+  {
+   "path": "assets/jackets_sm/singularity_3.webp",
+   "size": 9378,
+   "sha256": "7161431589f65677c720853e46d1aea2a063feeed79b3953ac9e691218b3feec",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/singularity_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/smallcloud.webp",
+   "size": 11350,
+   "sha256": "b43ca7b7bda26054cd678385574c3b1420fc8b08234285bbd325978df8e1fa18",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/smallcloud.webp"
+  },
+  {
+   "path": "assets/jackets_sm/smallcloud_3.webp",
+   "size": 12602,
+   "sha256": "238f91ff88d8dc05d0270fc3821efda77d98e1fe4aeb152f9758100d93af0dfa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/smallcloud_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/snowwhite.webp",
+   "size": 7020,
+   "sha256": "bb513013bae17b667278724660bbba5625a28f9842e1000b527e10a609c7c299",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/snowwhite.webp"
+  },
+  {
+   "path": "assets/jackets_sm/solitarydream.webp",
+   "size": 10330,
+   "sha256": "6c30cee48742b33c86d9be9582f6b5cee6bedab035474a63ca1b4513a9c95e74",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/solitarydream.webp"
+  },
+  {
+   "path": "assets/jackets_sm/someday.webp",
+   "size": 5714,
+   "sha256": "6ceac1cd5f81bbfe723df601a01430fb0acccb7d93810800f3dcf830a7c617e7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/someday.webp"
+  },
+  {
+   "path": "assets/jackets_sm/somniomancer.webp",
+   "size": 7442,
+   "sha256": "ec55c06e51303519651a8e658adff2b76cd5e3f34b411f62862f9528bc518ab4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/somniomancer.webp"
+  },
+  {
+   "path": "assets/jackets_sm/soundwitch.webp",
+   "size": 11884,
+   "sha256": "58c768427fe5ced174646dd9f508371791be5ef9ea661ff372046aaac11a2cd8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/soundwitch.webp"
+  },
+  {
+   "path": "assets/jackets_sm/spearofjustice.webp",
+   "size": 3944,
+   "sha256": "16df92e087e6ebb91773b89cebd538d5a2a617ff15570329d387cf5d1138bf00",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/spearofjustice.webp"
+  },
+  {
+   "path": "assets/jackets_sm/specta.webp",
+   "size": 9446,
+   "sha256": "f6b337ba4129abdfa1cc3c937121a67dee2483da87fc4832f63b91d852e4e8f8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/specta.webp"
+  },
+  {
+   "path": "assets/jackets_sm/speedoflight.webp",
+   "size": 9470,
+   "sha256": "d0a846de918f5ba3060d249303875f64e024f38286b564f437835a9c83072336",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/speedoflight.webp"
+  },
+  {
+   "path": "assets/jackets_sm/spiderdance.webp",
+   "size": 3654,
+   "sha256": "e1c05c7d3f48e53a50266d12863cdae210ea64fe5db4a1bfd9f7a4a5d853fe48",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/spiderdance.webp"
+  },
+  {
+   "path": "assets/jackets_sm/spidersthread.webp",
+   "size": 9486,
+   "sha256": "000579e18c5de7b663e3daee084c038ffc75e94509b5ad77316311c29bdbb231",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/spidersthread.webp"
+  },
+  {
+   "path": "assets/jackets_sm/spiritdauntless.webp",
+   "size": 11800,
+   "sha256": "1703df1423d9c2ed0232106b67928877d180a501b2676006642d264d38402e71",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/spiritdauntless.webp"
+  },
+  {
+   "path": "assets/jackets_sm/stager.webp",
+   "size": 9424,
+   "sha256": "375bdaf8f108c414b0749fbf94472f747b5eb8478e593b57247a62cd0cad04cd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/stager.webp"
+  },
+  {
+   "path": "assets/jackets_sm/stargateextreme.webp",
+   "size": 7974,
+   "sha256": "eae63d92818200a5f7a55912805eadfbf807b5498d1cdd6263c2024851e3be4f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/stargateextreme.webp"
+  },
+  {
+   "path": "assets/jackets_sm/stasis.webp",
+   "size": 10992,
+   "sha256": "998f28f376de2537492619aef81754893800bb6b91a2ff1879842547c0b47230",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/stasis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/stasis_0.webp",
+   "size": 10906,
+   "sha256": "ec1737fb9324d53aace413a5802c09733d81bd442f07401b96ff486003e8dff2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/stasis_0.webp"
+  },
+  {
+   "path": "assets/jackets_sm/stasis_1.webp",
+   "size": 11056,
+   "sha256": "741aaa4142eebb48497d428377c568a60567ab9cdbb7fed4be02ff6d1c188996",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/stasis_1.webp"
+  },
+  {
+   "path": "assets/jackets_sm/straightintolights.webp",
+   "size": 10070,
+   "sha256": "4cc5d83cf3c6040bc87ac49e5473a86b44e335bc977f59f8c23646aceb848ec6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/straightintolights.webp"
+  },
+  {
+   "path": "assets/jackets_sm/stratoliner.webp",
+   "size": 6736,
+   "sha256": "e99ea4d6beaa92a04fe1a1dfd4933173daff0bd98374c2507035f1b14f334507",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/stratoliner.webp"
+  },
+  {
+   "path": "assets/jackets_sm/strongholds.webp",
+   "size": 9850,
+   "sha256": "612f8f4ed546b267aae733036791427a7264ba523cd03c6d16696e346afb4de9",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/strongholds.webp"
+  },
+  {
+   "path": "assets/jackets_sm/subsphere.webp",
+   "size": 14828,
+   "sha256": "f24065807f12bf01089331e13e9ed38e93ec35399d310f122ec97fcc7539bcef",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/subsphere.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sucromania.webp",
+   "size": 12034,
+   "sha256": "ad1b325708aaa967873188b1bb531516687a71f618683a17672375e2725c3438",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sucromania.webp"
+  },
+  {
+   "path": "assets/jackets_sm/sulfur.webp",
+   "size": 9866,
+   "sha256": "93b4c1e24629294b143c56c7d99316d618a17d39616bb2e9235d853b13dd3f92",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/sulfur.webp"
+  },
+  {
+   "path": "assets/jackets_sm/summerfireworks.webp",
+   "size": 10358,
+   "sha256": "857bcbe93dfbc106f205ae997d7288c329b6cb83d0ced9bb736e11c116b3d3f3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/summerfireworks.webp"
+  },
+  {
+   "path": "assets/jackets_sm/suomi.webp",
+   "size": 13546,
+   "sha256": "2d44315bdf8cf5696fa4f75df42dd46c66e8020aa59661ac5ab7c97ec7204b57",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/suomi.webp"
+  },
+  {
+   "path": "assets/jackets_sm/superambulance.webp",
+   "size": 13442,
+   "sha256": "2c87774914dbc40c63e376dc1990903b083b5cab0c6edd95060ab1629407888b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/superambulance.webp"
+  },
+  {
+   "path": "assets/jackets_sm/supernova.webp",
+   "size": 5002,
+   "sha256": "bbdbbe5116b61d4b21f5a54f36e56f1115f3f584d7614826f2accfc9c0120ae4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/supernova.webp"
+  },
+  {
+   "path": "assets/jackets_sm/surrender.webp",
+   "size": 8550,
+   "sha256": "229d54d3495b1a81c2581027d34f30218f7c39289a19c7bb99c3561477228641",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/surrender.webp"
+  },
+  {
+   "path": "assets/jackets_sm/swansong.webp",
+   "size": 11600,
+   "sha256": "64096e7619c352f5a1362b0db6446e90bb9ef9f122b5b39e45b5c6db845ecb93",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/swansong.webp"
+  },
+  {
+   "path": "assets/jackets_sm/synthesis.webp",
+   "size": 12906,
+   "sha256": "56cecc701f23a83fa7efc5555d979a14ecefdcc9079db6474d98e80386d04e9a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/synthesis.webp"
+  },
+  {
+   "path": "assets/jackets_sm/syriana.webp",
+   "size": 9374,
+   "sha256": "ad31024357647748b1416f090a89a6a16d323c759c286fb6994dfb8e8dc6e515",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/syriana.webp"
+  },
+  {
+   "path": "assets/jackets_sm/syro.webp",
+   "size": 7354,
+   "sha256": "c32a0cd1b779a9bc94128fdcc67463264e87e9c6c8e5e606eabd8156e6460520",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/syro.webp"
+  },
+  {
+   "path": "assets/jackets_sm/syuten.webp",
+   "size": 7390,
+   "sha256": "e159e8548ec808ab82350ed88f8b159193ab03115401814ef1a22cdab1a7a33c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/syuten.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tabootears.webp",
+   "size": 13192,
+   "sha256": "9ad06db53b7a8aed43c7a1e64694e5ed042fa59cece7576c3f65b24957e9c5b8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tabootears.webp"
+  },
+  {
+   "path": "assets/jackets_sm/take.webp",
+   "size": 11442,
+   "sha256": "30a76e8b510d179665986c15d9f14f399ad7b4e11549d1b1b837e06f9b5df8ca",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/take.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tasogare.webp",
+   "size": 6974,
+   "sha256": "f9c612df67f8a2f68255b8012158415d2444626f5660b9ea0916de605224ac22",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tasogare.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tau.webp",
+   "size": 6796,
+   "sha256": "f33985d8e5d76ff18a0eee41fdb26dcd6b78e02837d79fd4f0570868f514db33",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tau.webp"
+  },
+  {
+   "path": "assets/jackets_sm/technicolour.webp",
+   "size": 8300,
+   "sha256": "aaf19b236ce3ade4f10dc5b6d2026b4c0b7eee6c1a495b8ea73ba7e684c5fbec",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/technicolour.webp"
+  },
+  {
+   "path": "assets/jackets_sm/telepathy.webp",
+   "size": 14472,
+   "sha256": "6880dcffb1c6eb9ab2cd57fe5e2f1e93a1d0bb1b3edd4115550a73e85bbbe9c5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/telepathy.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tempestissimo.webp",
+   "size": 9916,
+   "sha256": "e6c95c8f57cf4fe248d32078fb70654d4414f96dc0ebb5a4e9aa337d9b00280c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tempestissimo.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tempestissimo_3.webp",
+   "size": 9948,
+   "sha256": "c6bed35027b488cfda3b3c6c1b1f16a54fdc74f43dbd5254af9b1e2d215891a8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tempestissimo_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/temptation.webp",
+   "size": 7378,
+   "sha256": "3536fb9bd934fcf5c97a93660c43a91bd508c4f8944b569a1119ffbd7e5b59e4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/temptation.webp"
+  },
+  {
+   "path": "assets/jackets_sm/temptationgc.webp",
+   "size": 13696,
+   "sha256": "7effa893119288496e703991654bacf6bd5d163cbf2d82c0a62c3c5be39ad2d1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/temptationgc.webp"
+  },
+  {
+   "path": "assets/jackets_sm/teravolt.webp",
+   "size": 11960,
+   "sha256": "b3b31190a11418808f151737b96e5b64ba62dde2bec0796da2ab8fa56d148bd5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/teravolt.webp"
+  },
+  {
+   "path": "assets/jackets_sm/teriqma.webp",
+   "size": 10852,
+   "sha256": "2b721daeaa62da40ace92bf8922d26b43cc143f2d1bf97a2045b68ff75ef41b8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/teriqma.webp"
+  },
+  {
+   "path": "assets/jackets_sm/testify.webp",
+   "size": 11464,
+   "sha256": "084cd8a907ce5718e5b1170170d9f3b24f9a6ee1e49070b3509710250508706c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/testify.webp"
+  },
+  {
+   "path": "assets/jackets_sm/theformula.webp",
+   "size": 13542,
+   "sha256": "d198f6797e17d30dc56f16e51765fc33035f2c0b153f743a90d1f2d3ad174925",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/theformula.webp"
+  },
+  {
+   "path": "assets/jackets_sm/themessage.webp",
+   "size": 11800,
+   "sha256": "77072bed5efc8bedf0da73c7a609509a1bfc570fdcc03b9f7316f33c4da3bd68",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/themessage.webp"
+  },
+  {
+   "path": "assets/jackets_sm/theraft.webp",
+   "size": 7334,
+   "sha256": "c5afe149a4a72876bdded29cd8878898c1f57aca289e325c2c051fcaa4d33815",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/theraft.webp"
+  },
+  {
+   "path": "assets/jackets_sm/thesurvivor.webp",
+   "size": 5102,
+   "sha256": "0e974f88ff4426ba44f913901868f1c64f9a6ae848362ef922b52c72e35e6d4f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/thesurvivor.webp"
+  },
+  {
+   "path": "assets/jackets_sm/theultimacy.webp",
+   "size": 10238,
+   "sha256": "d75dfdf8982c25bf8f59bf5335b7642c06c5f6365d75018baf4d946fbd4c86c2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/theultimacy.webp"
+  },
+  {
+   "path": "assets/jackets_sm/thirdavenue.webp",
+   "size": 9088,
+   "sha256": "d4d594fd33b2d81e0c419f6d94c241dd4f44060e7eb5c70a0070d8caebb42f25",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/thirdavenue.webp"
+  },
+  {
+   "path": "assets/jackets_sm/thirdsun.webp",
+   "size": 5018,
+   "sha256": "28eb288ecd26b2ccaac6974120b9d70f608543932c442455b411a4de50b8a87c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/thirdsun.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tictactoe.webp",
+   "size": 8282,
+   "sha256": "21c9c224b4653abf42af5bfbc2e8a65c5ed9cad329369bea377a9c1f53bbe8f4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tictactoe.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tiemedowngently.webp",
+   "size": 9752,
+   "sha256": "bc3da20bb9db05594d6f119ee765918e26e03771446424282b375a8c86e0a61b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tiemedowngently.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tiferet.webp",
+   "size": 8760,
+   "sha256": "fac1c58680d1b218365abbb373b48a69770bdcf805ef2c749f49cdcadd7fd14a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tiferet.webp"
+  },
+  {
+   "path": "assets/jackets_sm/toaliceliddell.webp",
+   "size": 8792,
+   "sha256": "8f5e344cc7a7dc3955dbec55122f8556d7cbba5f1e27589ab320300416be748c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/toaliceliddell.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tothefurthestdream.webp",
+   "size": 10358,
+   "sha256": "99a56a5b8dd7ba5fed937aa7969fc83bd5fb6ab3afc618ebe60c38009e7431d7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tothefurthestdream.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tothefurthestdream_0.webp",
+   "size": 10376,
+   "sha256": "22493520b163f3d76a0ffc84791253aae66b16f852f8f3d6850a835e1e840fde",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tothefurthestdream_0.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tothefurthestdream_1.webp",
+   "size": 10288,
+   "sha256": "42ee986ff6ccf45604273e88868bf93472c3863f1f0f69980a1aacf5529b7eb0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tothefurthestdream_1.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tothemilkyway.webp",
+   "size": 11328,
+   "sha256": "ad02a5cdf59d29481439cbade4ac0adc2abf0d0255586e48d958a108b4d848d6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tothemilkyway.webp"
+  },
+  {
+   "path": "assets/jackets_sm/transientspace.webp",
+   "size": 8372,
+   "sha256": "59edbb63e43244d2ef657e023b9bc8a222604d3c54b51620fa70da5b23be075f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/transientspace.webp"
+  },
+  {
+   "path": "assets/jackets_sm/trapcrow.webp",
+   "size": 3402,
+   "sha256": "a63586e331a0ed8977f04c31c4409815e28df2e24be5c2d424f6dec97e0bec26",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/trapcrow.webp"
+  },
+  {
+   "path": "assets/jackets_sm/trappola.webp",
+   "size": 13894,
+   "sha256": "5279a873e14e09b4c1df2f517d31e4040d79bcb8b67bf4c7d2271493122643ec",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/trappola.webp"
+  },
+  {
+   "path": "assets/jackets_sm/trappola_3.webp",
+   "size": 12386,
+   "sha256": "d57c0c6a1edd87bb515e35478693c38898ba9e9ab712bc0822203267d15957aa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/trappola_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/trickmaster.webp",
+   "size": 10154,
+   "sha256": "43a8534d3429507823d96800a512f21ca2691367f9f641d18ccb1f6180f76197",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/trickmaster.webp"
+  },
+  {
+   "path": "assets/jackets_sm/trpno.webp",
+   "size": 4238,
+   "sha256": "10e1296b767a9984f4d28b5cb1412f5b4785b1071f2fc6cb685ad9f44476ca90",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/trpno.webp"
+  },
+  {
+   "path": "assets/jackets_sm/trrricksters.webp",
+   "size": 11056,
+   "sha256": "cff98b4fd55460cf0f401e0322a4a757177fda0affc9fc912a9e88f9c4b6c0dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/trrricksters.webp"
+  },
+  {
+   "path": "assets/jackets_sm/tsukinimurakumo.webp",
+   "size": 12746,
+   "sha256": "f9e1d8d3091bbb0b673d7e179357f751279fb05e612c7850f035ae82f3d65565",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/tsukinimurakumo.webp"
+  },
+  {
+   "path": "assets/jackets_sm/turbocharger.webp",
+   "size": 13332,
+   "sha256": "51576e426f39948baf8e49b83f0726942cfa90fb1d1ab43dde7cd46007485131",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/turbocharger.webp"
+  },
+  {
+   "path": "assets/jackets_sm/uad.webp",
+   "size": 4602,
+   "sha256": "f9d28856ce2cc25a36c02ca8c9e262ab16fe2f1de8e03d1dbcdf10ef9fecb7db",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/uad.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ultimatetaste.webp",
+   "size": 9996,
+   "sha256": "a773183cb24fb29a21b0c3f58f1b1c719ebf6af7d1b6f6c902d05f4cd9a61e63",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ultimatetaste.webp"
+  },
+  {
+   "path": "assets/jackets_sm/ultradiaxon.webp",
+   "size": 12698,
+   "sha256": "1c8f24ab3e31c362f60a07e6d65a0171e1903517116e156630a1be38b8d6f52a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/ultradiaxon.webp"
+  },
+  {
+   "path": "assets/jackets_sm/un.webp",
+   "size": 11468,
+   "sha256": "b8626dfe71f1927c5f3ab9d48c00140ef6a8f23175fea202ddd6987f3b00fbbc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/un.webp"
+  },
+  {
+   "path": "assets/jackets_sm/undefined.webp",
+   "size": 11580,
+   "sha256": "ab64da864c392c1fd4f52c6dfdd36e06eacd41ca75e32e33240e325de043991f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/undefined.webp"
+  },
+  {
+   "path": "assets/jackets_sm/undyingmacula.webp",
+   "size": 13198,
+   "sha256": "600bb0f5d60bfcc4c87c916b47945bb3c8599f98548b0e9ac1c6392b93b9f196",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/undyingmacula.webp"
+  },
+  {
+   "path": "assets/jackets_sm/unknownlevels.webp",
+   "size": 12106,
+   "sha256": "fc3319f7ec3bfcf2ed0e41cb12be4eaff888f54128175e3a31473b8358b8ca3b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/unknownlevels.webp"
+  },
+  {
+   "path": "assets/jackets_sm/unknownnum.webp",
+   "size": 9378,
+   "sha256": "6edde10e97bf0b9207886ca952b513e8544c34ad3847b126026c4862cb8bf337",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/unknownnum.webp"
+  },
+  {
+   "path": "assets/jackets_sm/usedtobe.webp",
+   "size": 7536,
+   "sha256": "be2dfdc44524b1c221a48464dd506e4a2491efdc5825ca66f7ee520bef784042",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/usedtobe.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vainspire.webp",
+   "size": 9808,
+   "sha256": "11571e9c4b2a29954ada6bd93d1da765d27e8796944171b0fa24c575ab59583e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vainspire.webp"
+  },
+  {
+   "path": "assets/jackets_sm/valhallazero.webp",
+   "size": 10002,
+   "sha256": "2c41ffb0bb9fc1579f271dd25011e7ac30af785cd382aa5f68855d4c9148478b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/valhallazero.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vallista.webp",
+   "size": 5342,
+   "sha256": "65dab5403b2833f2d70d0c87878bd1114f0763c4ba1b414e56ccb172a68dcdc8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vallista.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vandalism.webp",
+   "size": 13212,
+   "sha256": "e0592d2b31cdb7abf800717df750272f0b752bbea21548020716e2ca416096bf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vandalism.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vector.webp",
+   "size": 5308,
+   "sha256": "56aae8d319ac48b90cd3fed21d6a83aae3c61b284b5f30b148cead76254d99ab",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vector.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vexaria.webp",
+   "size": 6468,
+   "sha256": "ef852fddf95dc7adad6d2d4cb46cf1c74ed78e5ebaba134bd670830a8ff10e92",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vexaria.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vexaria_3.webp",
+   "size": 6592,
+   "sha256": "622af7d12dd8faa28bafeef768a1c8832023bac77cde6fcb9083c6f1dd51a81e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vexaria_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/viciousheroism.webp",
+   "size": 9678,
+   "sha256": "f7167f8d16530e4fc8627cfec0f692de8a6b3889f14736ebdf0747d5c452d4f7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/viciousheroism.webp"
+  },
+  {
+   "path": "assets/jackets_sm/viciousheroism_3.webp",
+   "size": 11830,
+   "sha256": "500907c69a07212b61632136ac80c6b11e9c3af4a3fe9e5313398c395a4e8caa",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/viciousheroism_3.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vindication.webp",
+   "size": 11886,
+   "sha256": "d45ee2e5081575117e9e44d0106e335864ebd4f51831635f7e64a2e500a09c22",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vindication.webp"
+  },
+  {
+   "path": "assets/jackets_sm/violaillyria.webp",
+   "size": 9612,
+   "sha256": "e1ac3e36934db8127f73b107242bf5e1e92eb8fd9184d1f3578fa8bf03289b8a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/violaillyria.webp"
+  },
+  {
+   "path": "assets/jackets_sm/virtus.webp",
+   "size": 10572,
+   "sha256": "bdcb89a9c38e3cc92996a2f35f9a29fc0475e67356bf544925083422eda994f1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/virtus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vividtheory.webp",
+   "size": 9774,
+   "sha256": "44edfca77e74ef968d6c2c650a20fa12ef738f7e295af40ffe162b7d2613bb79",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vividtheory.webp"
+  },
+  {
+   "path": "assets/jackets_sm/viyella.webp",
+   "size": 6470,
+   "sha256": "e51059d9a3660af70535cd701aefc2dcb1642bc002022f657cb178637b334c01",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/viyella.webp"
+  },
+  {
+   "path": "assets/jackets_sm/viyellastears.webp",
+   "size": 10960,
+   "sha256": "28522520ab93341495f97c8ddb9badd8ce72881e3980a6c5f0b386d1334b526f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/viyellastears.webp"
+  },
+  {
+   "path": "assets/jackets_sm/voyagetofuture.webp",
+   "size": 10960,
+   "sha256": "4c18079dac07578b0352c834f97cd8c8bb76454d5b083bb2b480b81311eb128a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/voyagetofuture.webp"
+  },
+  {
+   "path": "assets/jackets_sm/vulcanus.webp",
+   "size": 10926,
+   "sha256": "5bf721730fe7400f4c66c9d19de32f1708f29c319b587439ef3375446a0f734d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/vulcanus.webp"
+  },
+  {
+   "path": "assets/jackets_sm/waitfordawn.webp",
+   "size": 11192,
+   "sha256": "17818e125eb805056d1645268b007313e69a1358c1ed92ec84792908c944a0d3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/waitfordawn.webp"
+  },
+  {
+   "path": "assets/jackets_sm/waltzforlorelei.webp",
+   "size": 10048,
+   "sha256": "daa02e0300e5c3381b2934a2b73d1c73c7971dcff878eb7ee46c820c9f6952fe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/waltzforlorelei.webp"
+  },
+  {
+   "path": "assets/jackets_sm/welcomequeen.webp",
+   "size": 12626,
+   "sha256": "7a3a2f27005bcbb640c6865381fe8b6b047ee28f25507f45fdeaaa398a566293",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/welcomequeen.webp"
+  },
+  {
+   "path": "assets/jackets_sm/wereallgonnadie.webp",
+   "size": 6542,
+   "sha256": "42e59b4e1d3f2fc593646ad2c226b8bef42358a4e4b8fc593b23dc6b4dbda825",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/wereallgonnadie.webp"
+  },
+  {
+   "path": "assets/jackets_sm/wishuponasnow.webp",
+   "size": 8868,
+   "sha256": "798131e5ffc1107784641ceac558bda13b9033f4c56a85b6fce592a4539b6c06",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/wishuponasnow.webp"
+  },
+  {
+   "path": "assets/jackets_sm/withu.webp",
+   "size": 9220,
+   "sha256": "beeb22447027eff14acf21771d1f8f29edaab43ec775e96a99c685e80b291137",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/withu.webp"
+  },
+  {
+   "path": "assets/jackets_sm/wontbackdown.webp",
+   "size": 11772,
+   "sha256": "ef5cbe019b6e6dd47ec8cf20995a2156388cca1aa67728367d7fd629f9bfe9c6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/wontbackdown.webp"
+  },
+  {
+   "path": "assets/jackets_sm/worldender.webp",
+   "size": 8832,
+   "sha256": "c8a342c1176ac980bf2e2f4388a8ebe9b13e150587b35a28559b676a7395ae9c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/worldender.webp"
+  },
+  {
+   "path": "assets/jackets_sm/worldexecuteme.webp",
+   "size": 6764,
+   "sha256": "fa3a18ef2cf5dd3bcd32331ac93ad8302f1445b95b8e54dd391c977bd3c3fbdd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/worldexecuteme.webp"
+  },
+  {
+   "path": "assets/jackets_sm/worldfragments.webp",
+   "size": 8114,
+   "sha256": "3879663872612d4c2a08952171dec44b6e00f45c5b8fd62d79738b26f7c3f7de",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/worldfragments.webp"
+  },
+  {
+   "path": "assets/jackets_sm/worldvanquisher.webp",
+   "size": 12258,
+   "sha256": "83611f19591caa60697597ceb135b9e5efa77a3fd7aea4293b6c92f66292e49b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/worldvanquisher.webp"
+  },
+  {
+   "path": "assets/jackets_sm/xanatos.webp",
+   "size": 11772,
+   "sha256": "0d421b707d5df46798b53470ac2d2ccfbc26873a269e533fcb51e8cd3e7e15cc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/xanatos.webp"
+  },
+  {
+   "path": "assets/jackets_sm/xeraphinite.webp",
+   "size": 8622,
+   "sha256": "7cf685ee26a941f48631147f0a5e0b193936db0e3887552f5c0fe4987cc3eb08",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/xeraphinite.webp"
+  },
+  {
+   "path": "assets/jackets_sm/xterfusion.webp",
+   "size": 11474,
+   "sha256": "a6a32135381c98d0f9d2f6b78ec21d754eaf18477115ad5fe5532325e3784d8a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/xterfusion.webp"
+  },
+  {
+   "path": "assets/jackets_sm/xtreme.webp",
+   "size": 15468,
+   "sha256": "b64eb38ee1fc372648836d8e10536412025d0265940bd8ebdd003c6950d3a68a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/xtreme.webp"
+  },
+  {
+   "path": "assets/jackets_sm/xxium.webp",
+   "size": 7320,
+   "sha256": "dfb9006f976afeef60f7643bcb029c0ed3bed95617bc07efaf9b2d824c6a86da",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/xxium.webp"
+  },
+  {
+   "path": "assets/jackets_sm/yomibitoshirazu.webp",
+   "size": 12492,
+   "sha256": "4a59c1f08807e1a842e4e071e28eea27697ce1e8c8d195f436e96f61b115cd81",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/yomibitoshirazu.webp"
+  },
+  {
+   "path": "assets/jackets_sm/yourbestnightmare.webp",
+   "size": 3574,
+   "sha256": "fd78316a69db66ce1411d94e1061f8af20d86c3acf3d1ab645ee83fefbbd74a6",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/yourbestnightmare.webp"
+  },
+  {
+   "path": "assets/jackets_sm/yourvoiceso.webp",
+   "size": 6438,
+   "sha256": "d05aa3a35ed4a4e4c492db32a89dd289261779a1b4853b2da0caf5719daf07f8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/yourvoiceso.webp"
+  },
+  {
+   "path": "assets/jackets_sm/yozakurafubuki.webp",
+   "size": 12420,
+   "sha256": "04e39f9d70e2129a7ec7109c54d883a8b522b6b6decd006a649bb3f3130f6d82",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/yozakurafubuki.webp"
+  },
+  {
+   "path": "assets/jackets_sm/zephyrlast.webp",
+   "size": 13726,
+   "sha256": "048001d6eca13a4cf65e6cf4a859ebf0170da3a2a9a86d99876e8773efacb33d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/zephyrlast.webp"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_0.png",
+   "size": 22418,
+   "sha256": "2108026ae401531ce52c16310f7d0e858c5db2c5129bcdb13ba27331b541d281",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_0_hidden.png",
+   "size": 15879,
+   "sha256": "a9ef50ff6440adf7d9ac9a7a51ebd9ab1bce5c1ccd725c26e0f1ee6754c69182",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0_hidden.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_0_locked.png",
+   "size": 18736,
+   "sha256": "d4574ff79581a284b50927258140176d2d867ad40f02e95c2ae3d573fd124bd1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_0_selected.png",
+   "size": 22874,
+   "sha256": "91555fa7f12c626f61520c153aca476070d7631039301a2b78c2b3c7fe758fd1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_1.png",
+   "size": 22086,
+   "sha256": "aa0b1f5a6c69a8e103aeab01dc835062bf69eeab4ada389616ce3d111e662677",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_1.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_1_hidden.png",
+   "size": 15020,
+   "sha256": "9688ebc55dddaf3b66e62073c63aab211f70208fe403140f1898ca625af6a084",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_1_hidden.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_1_locked.png",
+   "size": 18254,
+   "sha256": "9c6d25b25ce063e2641aa14915b8242d52a07bea5940e5dc80aeda0b8a3e3dac",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_1_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_1_selected.png",
+   "size": 22663,
+   "sha256": "28c6ba5bbb06b3e5246c73b40e90416b4288ab0b38fa1db66e5462b86923919e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_1_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_2.png",
+   "size": 21227,
+   "sha256": "6e495addaadb8e45b4bc5b090c2cbf40894adf82fc0dc8411fc0a49726979cfe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_2.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_2_hidden.png",
+   "size": 15020,
+   "sha256": "9688ebc55dddaf3b66e62073c63aab211f70208fe403140f1898ca625af6a084",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_2_hidden.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_2_locked.png",
+   "size": 17758,
+   "sha256": "b6a0ea21b4852f144da927ab8a8e0b2fd815f9a3b80fc98aad5873cb758ce379",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_2_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_2_selected.png",
+   "size": 21936,
+   "sha256": "2b72d0b296e433e4c48a70c24449a0709336c87ab2b34d85468ebc957f2728cf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_2_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1.png",
+   "size": 27547,
+   "sha256": "1e23f253eafc1d4604e529bbf2e94d03bd25868a8d812799508c0b920a21697e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1_locked.png",
+   "size": 20163,
+   "sha256": "fd72a4ed25b2279367b5b34274f2281e27b85634e3ae35c178cd24126fffb9dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1_locked_visible.png",
+   "size": 25223,
+   "sha256": "3f03db9ccabfae3a2ba00449eb04354c7e88be7d2df351b887522012363b3807",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1_locked_visible.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1_selected.png",
+   "size": 28524,
+   "sha256": "97af604ce07e123e2636203848220fed05d53e655485814dbb35c1c936573b91",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1hidden.png",
+   "size": 25356,
+   "sha256": "99c059aa1e34239098f67131246151c731a9ce18b1072bb986247e733d020817",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1hidden.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1hidden_locked.png",
+   "size": 20163,
+   "sha256": "fd72a4ed25b2279367b5b34274f2281e27b85634e3ae35c178cd24126fffb9dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1hidden_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1hidden_locked_visible.png",
+   "size": 23220,
+   "sha256": "7f28a708b4f5e238a7dacbd9426d533f14b777ef3d48298d8189d95142cbd0dd",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1hidden_locked_visible.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3-1hidden_selected.png",
+   "size": 26440,
+   "sha256": "a58afa008aa18c96238fc17aee8c5f7a2473bc640673539874586698b4c9f22a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3-1hidden_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3.png",
+   "size": 31260,
+   "sha256": "7809cca8c67cea8d972c087f6130f725ceb4a67d09e033097bcdeb6aa565b4e7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3_locked.png",
+   "size": 26027,
+   "sha256": "ae8449776cd6dffa895ef0d2d1203e0d62b33d98ae511a49ac8ba0ae4df4c658",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3_locked_visible.png",
+   "size": 34172,
+   "sha256": "6b5d4174e3d33fea626d75b83ff8982a48ce5a453c5c73bc57ccd4971711bae2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3_locked_visible.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_3_selected.png",
+   "size": 31141,
+   "sha256": "78754ec04e9fe3e5b0c86a5d66f2a6d466d106c70cce3b266ed0bd27770fe1e8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_3_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_4.png",
+   "size": 36369,
+   "sha256": "8b88c9688e48f2588c1cd489006b4372d007400ae287bed51b62af6d5a4893eb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_4.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_4_hidden.png",
+   "size": 21354,
+   "sha256": "71577542bd491182a61b31d8b7f2d1624d95d3aa39a2b74d2b505a76fc792708",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_4_hidden.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_4_locked.png",
+   "size": 25003,
+   "sha256": "3084b2d2c2adb862dbe67a3cecbd89e881fd285efbd46ad161e8ff7b6f709071",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_4_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_4_selected.png",
+   "size": 37358,
+   "sha256": "2e52bbf00fffa7e2876a732e8adf6ea2be3739a2dad4820d477a27b9e8c4cbb5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_4_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-arcaea-btn-pressed.png",
+   "size": 16229,
+   "sha256": "7f2240c3c18279863f49f9cdce2c8f6e6464d7f344c37e86ea2f22061207bebe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-arcaea-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-arcaea-btn.png",
+   "size": 14473,
+   "sha256": "89209893a428b853d70b389f8964a578dca313c88a36f53cd5cde935691324c4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-arcaea-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-bar-accent.png",
+   "size": 1003,
+   "sha256": "eaa916b88e275da7199c0117803fab0cdc7226587c8167737ee24cab92227e7c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-bar-accent.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-btn-backing.png",
+   "size": 3393,
+   "sha256": "4601102ea2203653e85d5f2152c9d44e6d2231e8e292b7aeb8d81846eb47ddb5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-btn-backing.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-byd-dark-bar.png",
+   "size": 57525,
+   "sha256": "28d81448846dff13bef36484b4ea99ced2fd36dbe6ecaa1add6af4a1569e2bcf",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-byd-dark-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-byd-light-bar.png",
+   "size": 57509,
+   "sha256": "09cebd655ee49f657d7fbe3dde4cdf713dbc591d7509bf444ca03d4aa2467c4e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-byd-light-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-collab-btn-pressed.png",
+   "size": 12072,
+   "sha256": "3ade0266e1aa19c7204e856cf9f4a92b24c82c51951d7213508956f25200d91d",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-collab-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-collab-btn.png",
+   "size": 12490,
+   "sha256": "b88bc957ae4345e96991e57776b907bcdcc3c31361f3d600f46ece00d284309c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-collab-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-colorless-bar.png",
+   "size": 58439,
+   "sha256": "854f7330a769c345dae8111b2911eba2ca906d93082a468e9187ec7191caeb98",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-colorless-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-conflict-bar.png",
+   "size": 57964,
+   "sha256": "c7b570b73b7e9a513850026008bdc6eee2d4634a74b1bed7975298d47134a32f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-conflict-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-dark-lephon-bar.png",
+   "size": 16376,
+   "sha256": "e2b7fd2616c976001cc9576a82e76ce1dcdec0e43911257cb758c9501965f552",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-dark-lephon-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-extra-details.png",
+   "size": 6276,
+   "sha256": "bbb6944b30d50d234d312b37aaaf2b431abfb90df4f3df34fb93a6ee3e60f562",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-extra-details.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-f2p-diamond.png",
+   "size": 412,
+   "sha256": "2878c5170b0b0a7f4bf7c04c397af0cdbfd678902778ea3ca334876a36e704a0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-f2p-diamond.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-f2p-glow.png",
+   "size": 3707,
+   "sha256": "d04319c4164a3a27a62d9a301abe0ca618cc05afb248c768e201a56b3601c693",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-f2p-glow.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-lephon-bar.png",
+   "size": 57482,
+   "sha256": "10cae7833b2a798b5f860ff4e4af19bdc86164a5b4cab031eebd48a21e105433",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-lephon-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-light-bar.png",
+   "size": 45536,
+   "sha256": "2e5e2f878094b64e8fbe86c8f7a05d284d60bdbb1c6176e8bc3a8b503261a456",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-light-bar.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-mainstory-1-btn-pressed.png",
+   "size": 13469,
+   "sha256": "c81eac6e71b76cdc3274f2400d1e901ac09eb27961165b61236d3d0dcea155e4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-mainstory-1-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-mainstory-1-btn.png",
+   "size": 13638,
+   "sha256": "34f339b9b9c23281c0b256192ec4f52feb85fb253d96a43e2638fb5a0450066c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-mainstory-1-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-mainstory-2-btn-pressed.png",
+   "size": 15351,
+   "sha256": "7fa1d845bdb23574a8d9e499b00e5887360a5acf46a8c203d529b2c3c2fb99e3",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-mainstory-2-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-mainstory-2-btn.png",
+   "size": 13265,
+   "sha256": "1769f42ec67df9d929df42ee4c6393c11a9d67f38b963a5c77b41f070bf4a559",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-mainstory-2-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-new.png",
+   "size": 4246,
+   "sha256": "ac9110abb93d0c2b67382486556ed91ec184fcbbae924e0b302ffde790c481c7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-new.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-scroll-accent.png",
+   "size": 1426,
+   "sha256": "c448c2edf44003433fff6ed21ff67fe84724ad358d6ed3211b10eb7c710ab5eb",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-scroll-accent.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-scroll-area.png",
+   "size": 122,
+   "sha256": "3b5750d50e33da713c63014e53ddd73aa3e5d5d0d509067cbcc165a53fe55203",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-scroll-area.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-sidestory-btn-pressed.png",
+   "size": 15290,
+   "sha256": "b2405e2a0afc980a17b74082cdfb97a079b6a11cc23ff550504bdcd01593b7e2",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-sidestory-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-sidestory-btn.png",
+   "size": 15814,
+   "sha256": "d459e120aa441b36b36d528d4a4414a021de725606ac1e2ba03fb6c95b0f12c0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-sidestory-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-tray-btn-open-pressed.png",
+   "size": 17965,
+   "sha256": "f47cbc4d667573c923a7273a4942fae70aab07ceb5d50e7efa2b4c0923f33c20",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-tray-btn-open-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-tray-btn-open.png",
+   "size": 17505,
+   "sha256": "808bff46abb8b516602a8668eaaa40663dd6daafd3e0ddcb8701836bcfbe5a78",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-tray-btn-open.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-tray-btn-pressed.png",
+   "size": 17975,
+   "sha256": "d61045e6998e85a14bd22c6059fde1135b8861a40330f6f354b2677dcac6d7da",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-tray-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-tray-btn.png",
+   "size": 17500,
+   "sha256": "71275f4ae8b1c0f03255b4cbb69715153028c635d75570c0bc06c7c33540dcf8",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-tray-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-variety-btn-pressed.png",
+   "size": 26124,
+   "sha256": "cfc7f416c5b33445af3307b552813c5650d6221b9f98788d8cd6285c142f2e1f",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-variety-btn-pressed.png"
+  },
+  {
+   "path": "assets/img/layouts/ps-variety-btn.png",
+   "size": 25074,
+   "sha256": "ede4e3204ec6a30da27fcf7763ede1aa7151cd56a50762ea42a3c4f8bc793900",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/ps-variety-btn.png"
+  },
+  {
+   "path": "assets/img/layouts/scorelist_bg.png",
+   "size": 246662,
+   "sha256": "44e6126c5f61d4f810425f678a8de7b5f46252246134a10884fb99fd11933ed7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/scorelist_bg.png"
+  },
+  {
+   "path": "assets/img/layouts/scorelist_header.png",
+   "size": 5933,
+   "sha256": "100d91626e83a247a3f960513d7c319e3ba36b1c7dbceed14806aff4484139a4",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/scorelist_header.png"
+  },
+  {
+   "path": "assets/img/layouts/song_currentpack.png",
+   "size": 56695,
+   "sha256": "bfc657cdcf7cab49d33efc35cc322f42b9fbfa347523a1c7afcce5649da2ca84",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_currentpack.png"
+  },
+  {
+   "path": "assets/img/layouts/song_currentpack_restriction.png",
+   "size": 57198,
+   "sha256": "6e347cc48b89ddf347c8b2e21a2e8a7d2a6b18380d5576877aaa2d1accfedc44",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_currentpack_restriction.png"
+  },
+  {
+   "path": "assets/img/layouts/song_currentpack_restriction_wide.png",
+   "size": 57275,
+   "sha256": "dfffc0d2415086d83349ddec6f08c2910aa2b21a284c0f048ad32cbf932ddc2a",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_currentpack_restriction_wide.png"
+  },
+  {
+   "path": "assets/img/layouts/song_currentpack_selected.png",
+   "size": 62781,
+   "sha256": "8a7914db4ef1f795f729f1df21e8932bddd498a05033439c647fdb90bc600a85",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_currentpack_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/song_score_tab-byd.png",
+   "size": 97724,
+   "sha256": "3e11f039adb12a9ca29eb37a932a5c7d6ca410c13db119574dba433427b553a5",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_score_tab-byd.png"
+  },
+  {
+   "path": "assets/img/layouts/song_score_tab.png",
+   "size": 80073,
+   "sha256": "4f9b984ba64966734034b66ff9618d7637101f68dd3758f3cb79ef9adda10916",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_score_tab.png"
+  },
+  {
+   "path": "assets/img/layouts/song_score_tab_locked-byd.png",
+   "size": 89868,
+   "sha256": "ca3d224cccbc1ff24dd1151a4ba603aba45b2acbde1d9a5aefc3aa2b53044062",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_score_tab_locked-byd.png"
+  },
+  {
+   "path": "assets/img/layouts/song_score_tab_locked.png",
+   "size": 71876,
+   "sha256": "8f1038e548ab778a5b0e044b4552c8eeeb68abf03ca321391d0b3f5fc0388664",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/song_score_tab_locked.png"
+  },
+  {
+   "path": "assets/img/layouts/songfilter-search-bar.png",
+   "size": 9773,
+   "sha256": "26c49d670d6b5ffd157c2346977cefe73ca921b39264fc2b53b84ff3c1d3e694",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/songfilter-search-bar.png"
+  },
+  {
+   "path": "assets/fonts/Exo-Light.ttf",
+   "size": 98124,
+   "sha256": "b1138df5062cba4e8a7cfccbee37273ee96bb590c12018c1a5f5171178044f80",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/fonts/Exo-Light.ttf"
+  },
+  {
+   "path": "assets/fonts/Exo-Medium.ttf",
+   "size": 98136,
+   "sha256": "b4c492f06c86346abc454994745598fa37a972254fdfe2de421f4710a76039c1",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/fonts/Exo-Medium.ttf"
+  },
+  {
+   "path": "assets/fonts/Exo-Regular.ttf",
+   "size": 93848,
+   "sha256": "6a7a662364dea261a98511a3e974a12fbcd55c99105950425a2cd84b78b41075",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/fonts/Exo-Regular.ttf"
+  },
+  {
+   "path": "assets/fonts/Exo-SemiBold.ttf",
+   "size": 96740,
+   "sha256": "d97a2e537fa675e7bf1f0d50d370378f52a9a2629dd2f065ce67bbc58c88b338",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/fonts/Exo-SemiBold.ttf"
+  },
+  {
+   "path": "assets/tables/Arcaea万能查分表7.3.1-模板.xlsx",
+   "size": 197785,
+   "sha256": "8c0e392311c199f8f12a31eeb9fbe11970175d7eef49fb6c4c170c643252200e",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/tables/Arcaea万能查分表7.3.1-模板.xlsx"
+  }
+ ]
+}

@@ -4,7 +4,7 @@
 """
 
 APP_NAME = 'Arcaea OFFLINE pro'
-APP_VERSION = '1.0.1'
+APP_VERSION = '1.0.2'
 APP_REPO = 'Distant-Sky/Arcaea-OFFLINE-pro'
 
 # ---------------------------------------------------------------
@@ -32,6 +32,9 @@ MANIFEST_URLS = [
 # 启动器（exe）最新版页面与 API
 RELEASE_PAGE = 'https://github.com/%s/releases/latest' % APP_REPO
 RELEASE_API = 'https://api.github.com/repos/%s/releases/latest' % APP_REPO
+# 列出全部 release：预发布版会被 /latest 跳过，所以自己挑版本号最大的那个
+RELEASE_LIST_API = ('https://api.github.com/repos/%s/releases?per_page=20'
+                    % APP_REPO)
 
 # 网络超时（秒）
 NET_TIMEOUT = 6

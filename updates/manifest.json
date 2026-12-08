@@ -1,25 +1,26 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.0.1",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.1",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.1/ArcaeaOFFLINEpro.exe",
+  "version": "1.0.2",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.2",
+  "download": "",
   "sha256": "",
-  "notes": "测试版，用于验证增量更新机制。本次加入 Particle Arts 的曲目数据与封面（PST 3.5 / PRS 6.0 / FTR 8.8）。"
+  "codeChanged": false,
+  "notes": "只更新曲目数据与封面（Particle Arts），程序本身未改动，老版本会自动增量下载。"
  },
  "assets": {
   "gameVersion": "6.0.0",
-  "updatedAt": 1796749000
+  "updatedAt": 1796749164
  },
  "files": [
   {
    "path": "data/songs.json",
-   "size": 388639,
-   "sha256": "b2d3dcba012cf19701a7e6f3aeee7ec312094f7359539bb3580258ed757435df",
+   "size": 434027,
+   "sha256": "8457e384429b2161beefe52d3ac5f637a05c940b693b376d3428fca786f43f3e",
    "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/data/songs.json"
   },
   {

@@ -7,13 +7,13 @@
  "exe": {
   "version": "1.0.1",
   "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.1",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.1/%E6%9F%A5%E5%88%86%E7%AB%99.exe",
-  "sha256": "ff19f363e023125ceea46d2eef2cbd2c0357e008e6a3c422921b9f98a579b74a",
-  "notes": "测试版：验证增量更新机制（含 Particle Arts）"
+  "download": "",
+  "sha256": "",
+  "notes": "测试版，用于验证增量更新机制。本次加入 Particle Arts 的曲目数据与封面（PST 3.5 / PRS 6.0 / FTR 8.8）。"
  },
  "assets": {
   "gameVersion": "6.0.0",
-  "updatedAt": 1796748819
+  "updatedAt": 1796749000
  },
  "files": [
   {

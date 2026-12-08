@@ -1,0 +1,172 @@
+"""生成 updaters/manifest.json —— 增量更新清单。
+
+新增歌曲后，维护者只需：
+    1. 更新 data/songs.json（跑 export_songs.py）
+    2. 把新封面放进 assets/jackets_sm/
+    3. 运行：python tools/make_manifest.py --game-version 6.0.0
+    4. 提交 updates/manifest.json 和变化的数据/封面到仓库
+
+用户端下次启动就会只下载新增的那几个文件。
+
+清单里的 url 默认按 GitHub raw 拼出；改仓库时同步改 tools/app_config.py。
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+
+try:
+    from . import app_config
+except ImportError:
+    import app_config
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+OUT_DIR = os.path.join(ROOT, 'updates')
+OUT_FILE = os.path.join(OUT_DIR, 'manifest.json')
+
+# 参与增量更新的文件（相对仓库根目录）
+# 只放「会随版本变化、用户需要更新」的东西：
+#   曲目库、卡片缩略图、UI 素材、查分表模板
+INCLUDE_DIRS = [
+    'assets/jackets_sm',
+    'assets/img/layouts',
+    'assets/fonts',
+    'assets/tables',
+]
+INCLUDE_FILES = [
+    'data/songs.json',
+]
+
+RAW_BASE = 'https://raw.githubusercontent.com/%s/main/' % app_config.APP_REPO
+
+
+def sha256_of(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def collect():
+    items = []
+    for rel in INCLUDE_FILES:
+        full = os.path.join(ROOT, rel.replace('/', os.sep))
+        if os.path.isfile(full):
+            items.append((rel, full))
+    for d in INCLUDE_DIRS:
+        base = os.path.join(ROOT, d.replace('/', os.sep))
+        if not os.path.isdir(base):
+            continue
+        for name in sorted(os.listdir(base)):
+            full = os.path.join(base, name)
+            if not os.path.isfile(full):
+                continue
+            if name.startswith('.'):
+                continue
+            rel = d + '/' + name
+            items.append((rel, full))
+    return items
+
+
+def main():
+    ap = argparse.ArgumentParser(description='生成增量更新清单')
+    ap.add_argument('--game-version', default='',
+                    help='曲目数据对应的游戏版本，如 6.0.0')
+    ap.add_argument('--notes', default='', help='本次更新说明')
+    ap.add_argument('--bump', default='',
+                    help='同时把启动器版本改成这个值（会写 app_config.py）')
+    ap.add_argument('--exe', default='',
+                    help='新版本 exe 的下载直链（GitHub Release 资产地址）')
+    ap.add_argument('--exe-sha256', default='',
+                    help='新版本 exe 的 SHA256（留空则自动从本地 dist 算）')
+    a = ap.parse_args()
+
+    if a.bump:
+        p = os.path.join(HERE, 'app_config.py')
+        txt = open(p, encoding='utf-8').read()
+        import re
+        new = re.sub(r"APP_VERSION = '[^']*'",
+                     "APP_VERSION = '%s'" % a.bump, txt, count=1)
+        if new != txt:
+            open(p, 'w', encoding='utf-8').write(new)
+            print('启动器版本 → %s' % a.bump)
+
+    items = collect()
+    if not items:
+        print('没有可打包的文件，检查 INCLUDE_DIRS/INCLUDE_FILES')
+        return 1
+
+    files = []
+    total = 0
+    for rel, full in items:
+        size = os.path.getsize(full)
+        total += size
+        files.append({
+            'path': rel,
+            'size': size,
+            'sha256': sha256_of(full),
+            'url': RAW_BASE + rel,
+        })
+
+    # 读当前版本
+    ver = app_config.APP_VERSION
+    game_ver = a.game_version
+    if not game_ver:
+        songs = os.path.join(ROOT, 'data', 'songs.json')
+        if os.path.isfile(songs):
+            try:
+                d = json.load(open(songs, encoding='utf-8'))
+                game_ver = (d.get('meta') or {}).get('gameVersion') or ''
+            except Exception:
+                pass
+
+    exe_url = a.exe or ('https://github.com/%s/releases/tag/v%s'
+                        % (app_config.APP_REPO, ver))
+    # 优先用显式给定的哈希；否则从本地 dist 下的 exe 现算，
+    # 这样发布时清单里的校验值一定和实际发布的文件一致
+    exe_sha = a.exe_sha256
+    if not exe_sha:
+        local_exe = os.path.join(ROOT, 'dist', '查分站.exe')
+        if os.path.isfile(local_exe):
+            exe_sha = sha256_of(local_exe)
+            print('  本地 exe 哈希：%s…' % exe_sha[:16])
+
+    manifest = {
+        'app': {
+            'name': app_config.APP_NAME,
+            'version': ver,
+            'repo': app_config.APP_REPO,
+        },
+        'exe': {
+            'version': ver,
+            'url': exe_url,
+            # download 是 exe 的直链，用于自动整包升级
+            'download': a.exe or '',
+            'sha256': exe_sha,
+            'notes': a.notes,
+        },
+        'assets': {
+            'gameVersion': game_ver,
+            'updatedAt': int(time.time()),
+        },
+        'files': files,
+    }
+
+    os.makedirs(OUT_DIR, exist_ok=True)
+    with open(OUT_FILE, 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=1)
+
+    print('清单已生成：%s' % OUT_FILE)
+    print('  启动器版本 : %s' % ver)
+    print('  曲目版本   : %s' % (game_ver or '(未知)'))
+    print('  文件数     : %d' % len(files))
+    print('  总大小     : %.1f MB' % (total / 1024 / 1024))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

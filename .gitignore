@@ -1,0 +1,45 @@
+# ========== 玩家成绩数据（绝不入库）==========
+# 任何人的个人存档、查分表导出、官方接口抓取结果
+data/players/*
+!data/players/demo.json
+# 数据备份
+*.bak
+*.bak2
+*.old
+
+# ========== 游戏原始素材（体积大 + 版权，不入库）==========
+# 卡片缩略图 jackets_sm 会入库；下面是原始大图
+assets/jackets/
+assets/img/world/
+assets/css/
+assets/js/
+
+# ========== 打包产物 ==========
+dist/
+build/
+*.spec
+__pycache__/
+*.pyc
+*.pyo
+
+# ========== 开发/调试残留 ==========
+_shots/
+_edgeprof/
+_*.log
+_*.py
+_*.json
+
+# ========== 更新清单的签名与临时文件 ==========
+updates/*.tmp
+updates/*.part
+
+# ========== 编辑器 / 系统 ==========
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========== 本地配置 ==========
+.env
+config.local.json

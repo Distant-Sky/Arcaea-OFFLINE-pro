@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcaea 查分台 · B50 / 统计 / 推荐</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<canvas id="fx"></canvas>
+<div id="bg" class="bg"></div>
+<div class="bg-glow"></div>
+<div class="bg-veil"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">ARCAEA</span>
+    <span class="brand-sub">查分台</span>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-view="b50">Best 50</button>
+    <button class="tab" data-view="level">按等级查询</button>
+    <button class="tab" data-view="diff">按难度查询</button>
+    <button class="tab" data-view="reco">推荐游玩</button>
+    <button class="tab" data-view="stats">账号总览</button>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="btn ghost" id="btn-load">载入成绩</button>
+    <a class="btn ghost" id="btn-table-dl" href="assets/tables/Arcaea%E4%B8%87%E8%83%BD%E6%9F%A5%E5%88%86%E8%A1%A87.3.1-%E6%A8%A1%E6%9D%BF.xlsx" download title="下载万能查分表模板（7.3.1，曲目数据完整、不含任何个人成绩）">查分表模板</a>
+    <button class="btn ghost" id="btn-demo" title="载入程序生成的示例数据（30% MAX / 30% PM / 20% 准度99% / 20% 未游玩）">示例数据</button>
+  </div>
+</header>
+
+<!-- 玩家概览条 -->
+<section class="playerbar" id="playerbar">
+  <div class="pb-avatar" id="pb-avatar">?</div>
+  <div class="pb-main">
+    <div class="pb-name"><span id="pb-name">未载入数据</span><span id="pb-slot" class="pb-slot"></span><span id="demo-badge" class="hidden" title="程序生成的虚拟成绩，不代表任何真实玩家">示例数据</span></div>
+    <div class="pb-ptt">
+      <span class="pb-ptt-label">Potential</span>
+      <span class="pb-ptt-value" id="pb-ptt">0.00</span>
+      <span class="pb-ptt-bonus" id="pb-ptt-bonus"></span>
+    </div>
+  </div>
+  <div class="pb-stats">
+    <div class="pb-stat"><span id="pb-count">0</span><label>已游玩谱面</label></div>
+    <div class="pb-stat"><span id="pb-pm">0</span><label>PM（PURE 满）</label></div>
+    <div class="pb-stat"><span id="pb-max">0</span><label>MAX（零扣分）</label></div>
+    <div class="pb-stat"><span id="pb-avg">0</span><label>平均准度</label></div>
+  </div>
+</section>
+
+<main id="main">
+
+  <!-- ===== Best 50 ===== -->
+  <section class="view active" id="view-b50">
+    <div class="b50-head">
+      <h2>Best 50</h2>
+      <div class="b50-legend">
+        <span class="b50-hint" id="b50-hint"></span>
+      </div>
+    </div>
+    <div class="b50-grid" id="b50-grid"></div>
+  </section>
+
+  <!-- ===== 按等级查询 ===== -->
+  <section class="view" id="view-level">
+    <div class="level-head">
+      <h2>按等级查询</h2>
+      <div class="level-chips" id="level-chips"></div>
+      <div class="level-extra">
+        <label class="chk"><input type="checkbox" id="level-unplayed"> 只看未游玩 / 未满</label>
+        <input class="search" id="level-search" placeholder="搜索曲名 / 曲师">
+        <div class="sortbox" id="level-sort">
+          <span class="sort-label">排序</span>
+          <button class="sortbtn active" data-sort="ptt">PTT <i class="dir desc"></i></button>
+          <button class="sortbtn" data-sort="loss">失分 <i class="dir desc"></i></button>
+          <button class="sortbtn" data-sort="score">分数 <i class="dir desc"></i></button>
+          <button class="sortbtn" data-sort="const">定数 <i class="dir desc"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="level-summary" id="level-summary"></div>
+    <div class="cards" id="level-cards"></div>
+  </section>
+
+  <!-- ===== 按难度查询 ===== -->
+  <section class="view" id="view-diff">
+    <div class="level-head">
+      <h2>按难度查询</h2>
+      <div class="level-chips" id="diff-chips"></div>
+      <div class="level-extra">
+        <label class="chk"><input type="checkbox" id="diff-unplayed"> 只看未游玩 / 未满</label>
+        <input class="search" id="diff-search" placeholder="搜索曲名 / 曲师">
+        <div class="sortbox" id="diff-sort">
+          <span class="sort-label">排序</span>
+          <button class="sortbtn active" data-sort="ptt">PTT <i class="dir desc"></i></button>
+          <button class="sortbtn" data-sort="loss">失分 <i class="dir desc"></i></button>
+          <button class="sortbtn" data-sort="score">分数 <i class="dir desc"></i></button>
+          <button class="sortbtn" data-sort="const">定数 <i class="dir desc"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="level-summary" id="diff-summary"></div>
+    <div class="cards" id="diff-cards"></div>
+  </section>
+
+  <!-- ===== 推荐游玩 ===== -->
+  <section class="view" id="view-reco">
+    <div class="reco-head">
+      <h2>推荐游玩</h2>
+      <div class="reco-tabs" id="reco-tabs">
+        <button class="rtab active" data-mode="ptt">提升 PTT</button>
+        <button class="rtab" data-mode="loss">压低失分</button>
+      </div>
+      <p class="reco-hint" id="reco-hint"></p>
+    </div>
+    <div class="cards" id="reco-cards"></div>
+  </section>
+
+  <!-- ===== 账号总览 ===== -->
+  <section class="view" id="view-stats">
+    <div class="stats-grid">
+      <div class="panel"><h3>PTT 构成</h3><div class="ptt-diagram" id="ptt-diagram"></div></div>
+      <div class="panel"><h3>等级成绩分布</h3><div class="lv-bars" id="lv-bars"></div></div>
+      <div class="panel"><h3>评级分布</h3><div class="grade-bars" id="grade-bars"></div></div>
+      <div class="panel"><h3>各难度统计</h3><div class="table-wrap"><table class="mini-table" id="diff-table"></table></div></div>
+      <div class="panel wide"><h3>达标(理论值)进度</h3><div class="progress-list" id="progress-list"></div></div>
+      <div class="panel wide" id="anomaly-panel">
+        <h3>服务器物量异常 <small id="anomaly-count"></small></h3>
+        <p class="panel-note">
+          部分谱面在服务器上记录的物量比谱面实际物量多，多出来的 NOTE 永远打不到。
+          它们<b>只影响失分计算</b>，不影响准度与正常游玩。
+        </p>
+        <div class="table-wrap"><table class="mini-table" id="anomaly-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- 载入弹窗：三种数据来源 -->
+<div class="modal" id="modal">
+  <div class="modal-card modal-wide">
+    <h3>载入成绩</h3>
+    <p class="modal-desc">选一种方式，载入后可直接查看 B50、等级查询与推荐。</p>
+
+    <div class="src-tabs" id="src-tabs">
+      <button class="src-tab active" data-src="online">官方账号</button>
+      <button class="src-tab" data-src="yurisaki">yurisaki</button>
+      <button class="src-tab" data-src="table">万能查分表</button>
+      <button class="src-tab" data-src="st3">st3 存档</button>
+      <button class="src-tab" data-src="cache">本地缓存</button>
+    </div>
+
+    <!-- ① 官方渠道 -->
+    <div class="src-pane active" id="pane-online">
+      <div class="server-tabs" id="server-tabs">
+        <button class="server-tab active" data-server="global">国际服</button>
+        <button class="server-tab" data-server="cn">国服</button>
+      </div>
+      <div class="src-note" id="online-state">正在检测…</div>
+
+      <!-- 国服专用：TapTap 扫码登录（只在选中「国服」时显示） -->
+      <div class="qr-box hidden" id="qr-box">
+        <div class="qr-head">国服用 TapTap 扫码登录</div>
+        <p class="qr-desc">
+          点击下方按钮弹出登录窗口，用手机 <b>TapTap App</b> 扫码即可。
+          登录全程在官方页面完成，<b>本站不会接触你的账号密码</b>。
+        </p>
+        <div class="qr-stage" id="qr-stage">
+          <button class="btn" id="btn-qq-login">打开 TapTap 扫码登录</button>
+        </div>
+        <div class="qr-status" id="qr-status"></div>
+      </div>
+
+      <ol class="src-steps" id="online-steps">
+        <li>在<b>本机浏览器</b>登录 <a href="https://arcaea.lowiro.com/zh" target="_blank" rel="noopener" id="online-login-link">arcaea.lowiro.com</a>，并确认已开通 <b>Arcaea Online</b>。</li>
+        <li>本站用本地辅助脚本读取该登录态（Cookie 只在内存中使用，不写盘、不外传）。</li>
+        <li>点击下方按钮，由辅助脚本拉取全部难度成绩并写回数据文件。</li>
+      </ol>
+      <div class="src-cmd" id="online-cmd">
+        <code id="online-cmd-text">python tools/fetch_official_scores.py &amp;&amp; python tools/build_official_player.py</code>
+        <button class="btn tiny" id="btn-copy-cmd">复制命令</button>
+      </div>
+      <p class="src-hint">
+        浏览器出于安全限制，网页本身无法直接读取其他站点的 Cookie，也不能替你登录官方站；
+        因此官方渠道需要这一步本地脚本。完成后点「重新检测」即可。
+      </p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="btn-recheck-online">重新检测</button>
+        <button class="btn" id="btn-use-online">使用官方数据</button>
+      </div>
+    </div>
+
+    <!-- ② yurisaki 第三方导出（推荐国际服使用，无需 Arcaea Online） -->
+    <div class="src-pane" id="pane-yurisaki">
+      <ol class="src-steps">
+        <li>对 <b>yurisaki bot</b> 私聊发送 <code>/a export</code>，按它的提示完成账号归属验证。</li>
+        <li>验证通过后会给你一串<b>网页后缀</b>，把后缀填到下面，点「获取数据」。</li>
+        <li>会自动下载一个 zip（含 all_scores.csv），本站直接读取其中的成绩。</li>
+      </ol>
+      <div class="qy-row">
+        <input class="qy-input" id="ys-suffix" type="text" spellcheck="false"
+               placeholder="粘贴网页后缀，例如 Xk7pQ2">
+        <button class="btn" id="btn-ys-fetch">获取数据</button>
+      </div>
+      <div class="qr-status" id="ys-status"></div>
+      <p class="src-hint">
+        也可以直接点下面的按钮选择已经下载好的 zip / csv 文件。
+        这份导出<b>不需要 Arcaea Online</b>，且 FTR / BYD / ETR 成绩完整。
+      </p>
+      <div class="src-actions">
+        <button class="btn ghost" id="btn-ys-file">选择本地 zip / csv</button>
+      </div>
+    </div>
+
+    <!-- ③ 万能查分表 -->
+    <div class="src-pane" id="pane-table">
+      <p class="src-note">
+        支持 <b>7.3.0 及以后</b>的万能查分表（.xlsx / .xls）。读取第一个工作表：
+        A=歌曲ID、B=曲目、D=等级列、F=难度、G=定数、H=分数（-1 表示 MAX）。
+        也可以直接拖入 <b>.csv</b>（表头含 score/分数）。
+      </p>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" multiple accept=".xlsx,.xls,.csv,.json">
+        <span>点击选择文件，或把文件拖到这里</span>
+      </div>
+      <p class="src-hint">
+        没有查分表？<a id="table-dl-link" class="dl-link" href="assets/tables/Arcaea%E4%B8%87%E8%83%BD%E6%9F%A5%E5%88%86%E8%A1%A87.3.1-%E6%A8%A1%E6%9D%BF.xlsx" download>下载万能查分表模板 7.3.1（不含个人成绩）</a>
+        <span id="table-dl-missing" class="src-warn hidden">（模板文件缺失，请运行 tools/make_table_template.py 生成）</span>
+      </p>
+    </div>
+
+    <!-- ③ st3 / 存档 -->
+    <div class="src-pane" id="pane-st3">
+      <p class="src-note">
+        支持 Arcaea 存档解析结果：<b>.csv</b>（表头含 idx / ratingClass / score）或 <b>JSON</b>。
+        原始的 st3 存档是加密+去重编码的二进制，浏览器内无法直接解析，
+        请先用存档解析工具导出成上述格式，再拖进来。
+      </p>
+      <div class="dropzone" id="dropzone2">
+        <input type="file" id="file-input2" multiple accept=".csv,.json,.st3">
+        <span>点击选择 .csv / .json（.st3 请先解析）</span>
+      </div>
+      <div class="src-cmd">
+        <code>unranked / ArcaeaScoreParser → 导出 csv</code>
+        <button class="btn tiny" id="btn-copy-st3">复制</button>
+      </div>
+    </div>
+
+    <div class="src-pane" id="pane-cache">
+      <div class="src-note" id="cache-state">正在检查本地缓存…</div>
+      <p class="src-note" style="margin-top:8px">
+        本站按<b>账号来源分槽保存</b>：国际服、国服各存一份，切换时互不覆盖。
+        数据保存在<b>你的浏览器本地</b>（localStorage），不会离开这台电脑。
+      </p>
+      <div class="src-actions">
+        <button class="btn ghost" id="btn-clear-cache">清除本地缓存</button>
+      </div>
+    </div>
+
+    <div class="modal-status" id="modal-status"></div>
+    <div class="modal-actions">
+      <button class="btn" id="btn-close-modal">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 谱面详情弹窗 -->
+<div class="modal detail-modal" id="detail-modal">
+  <div class="modal-card detail-card" id="detail-card"></div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

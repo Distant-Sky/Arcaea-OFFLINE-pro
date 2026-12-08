@@ -1,0 +1,691 @@
+#!/usr/bin/env python3
+"""一键启动：准备好数据 + 起本地服务 + 打开浏览器。
+
+做哪些事（按顺序，任一步失败都不会挡住宅服务）：
+  1. 检查 Python 依赖
+  2. 曲目库 data/songs.json —— 不存在就运行 export_songs.py
+  3. 示例数据 data/players/demo.json —— 不存在就运行 make_demo_data.py
+  4. 官方数据 data/players/official.json
+       · 已存在且不算太旧 → 直接用
+       · 不存在 / 过期 / --fetch → 抓官方接口再转换
+       · 抓取失败（没登录、没网）→ 跳过，不影响网站使用
+  5. 异常物量 data/players/srv_notes_cache.json —— 有缓存就写回 songs.json
+  6. 启动静态服务并打开浏览器
+
+用法：
+    python start.py                  正常启动
+    python start.py --fetch           强制重新抓官方数据
+    python start.py --port 8080       换端口
+    python start.py --no-browser      不自动开浏览器
+    python start.py --data-only       只准备数据，不起服务
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+def _resolve_root():
+    """定位内置资源根目录。
+
+    * 未打包：脚本所在目录
+    * PyInstaller 单文件：资源被解包到 sys._MEIPASS
+    """
+    meipass = getattr(sys, '_MEIPASS', None)
+    if meipass and os.path.isdir(os.path.join(meipass, 'data')):
+        return meipass
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def _overlay_root():
+    """外部数据目录（exe 旁边），用于增量更新。
+
+    程序优先读这里，没有再退回内置资源。这样新增歌曲的数据和封面
+    只需下载变化的部分，exe 本身永远不用改。
+    没有这个目录时返回 None，保持原来的单文件行为。
+    """
+    base = os.path.dirname(os.path.abspath(
+        sys.executable if getattr(sys, 'frozen', False) else __file__))
+    cand = os.path.join(base, 'data_extra')
+    return cand if os.path.isdir(cand) else None
+
+
+HERE = _resolve_root()          # 内置资源根（只读也能用）
+ROOT = HERE
+OVERLAY = _overlay_root()       # 外部增量数据根（可为 None）
+TOOLS = os.path.join(HERE, 'tools')                 # 查分表网站/tools/
+DATA = os.path.join(ROOT, 'data')
+PLAYERS = os.path.join(DATA, 'players')
+SONGS = os.path.join(DATA, 'songs.json')
+DEMO = os.path.join(PLAYERS, 'demo.json')
+OFFICIAL = os.path.join(PLAYERS, 'official.json')
+OFFICIAL_CN = os.path.join(PLAYERS, 'official_cn.json')
+CACHE = os.path.join(PLAYERS, 'srv_notes_cache.json')
+
+
+def data_path(*parts):
+    """按「外部增量目录 → 内置资源」的顺序找数据文件。
+
+    返回第一个真实存在的路径；都不存在时返回内置路径（方便调用方报错）。
+    """
+    rel = os.path.join(*parts)
+    if OVERLAY:
+        p = os.path.join(OVERLAY, rel)
+        if os.path.exists(p):
+            return p
+    return os.path.join(ROOT, rel)
+
+# 官方数据超过这个天数就考虑重新抓（只提示，不强制）
+OFFICIAL_MAX_AGE_DAYS = 14
+
+# 国内镜像源：默认走清华，可用 PIP_INDEX_URL 覆盖
+TSINGHUA = 'https://pypi.tuna.tsinghua.edu.cn/simple'
+ALIYUN = 'https://mirrors.aliyun.com/pypi/simple/'
+
+# 需要装的三方包（模块名 -> pip 名）
+REQUIRED = {
+    'requests': 'requests',
+    'openpyxl': 'openpyxl',
+}
+
+
+def log(msg):
+    """打印日志。打包成 exe 后控制台可能是 GBK，遇到打不出的字符就降级，不能崩。"""
+    try:
+        print(msg, flush=True)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, 'encoding', None) or 'ascii'
+        safe = str(msg).encode(enc, 'replace').decode(enc, 'replace')
+        try:
+            print(safe, flush=True)
+        except Exception:
+            pass
+
+
+def pip_install(pkg, prefer=TSINGHUA):
+    """用镜像安装单包，失败自动换备用源。返回 (成功?, 输出末尾)"""
+    mirrors = [os.environ.get('PIP_INDEX_URL'), prefer, ALIYUN,
+               'https://pypi.org/simple']
+    seen = []
+    for idx in mirrors:
+        if not idx or idx in seen:
+            continue
+        seen.append(idx)
+        log(f'      pip install {pkg}  ← {idx}')
+        cmd = [sys.executable, '-m', 'pip', 'install', '--disable-pip-version-check',
+               '-i', idx, '--trusted-host',
+               idx.split('//', 1)[-1].split('/', 1)[0], pkg]
+        try:
+            p = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8',
+                               errors='replace', timeout=300)
+            if p.returncode == 0:
+                return True, ''
+        except Exception as e:
+            log(f'      失败: {e}')
+    return False, '所有镜像源均失败'
+
+
+def ensure_deps():
+    """检查并自动安装缺失的三方包。"""
+    missing = []
+    for mod, pkg in REQUIRED.items():
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(pkg)
+    if not missing:
+        log('    ✓ 依赖齐全')
+        return True
+    log(f'    缺少: {", ".join(missing)}（自动安装，走清华镜像）')
+    ok_all = True
+    for pkg in missing:
+        ok, err = pip_install(pkg)
+        if ok:
+            log(f'      ✓ {pkg} 安装完成')
+        else:
+            log(f'      ✗ {pkg} 安装失败：{err}')
+            ok_all = False
+    return ok_all
+
+
+def _python_works(path):
+    """确认这个路径是「真的 Python」，不是微软商店的 0 字节占位符。
+
+    Windows 上从未装过 Python 的机器，WindowsApps 里有一个 python.exe，
+    但它是 0 字节存根，执行会以 9009 失败、什么都不输出。
+    shutil.which() 会把它当成「找到 python」，所以必须真跑一次验证。
+    """
+    if not path or not os.path.isfile(path):
+        return False
+    try:
+        if os.path.getsize(path) == 0:       # 商店占位符
+            return False
+    except OSError:
+        return False
+    try:
+        p = subprocess.run([path, '-c', 'import sys;print(sys.version_info[0])'],
+                           capture_output=True, text=True, timeout=10)
+        return p.returncode == 0 and p.stdout.strip().isdigit()
+    except Exception:
+        return False
+
+
+def python_exe():
+    """返回可以用来跑普通 Python 脚本的解释器路径。
+
+    打包成 exe 后 sys.executable 是 exe 自己，不能拿它去执行 .py 脚本。
+    优先用内置的（打包时 PyInstaller 会带上完整运行时，但直接调用受限），
+    其次找系统里真正可用的 python，都失败就返回 None。
+    """
+    if not getattr(sys, 'frozen', False):
+        return sys.executable
+
+    # 允许用户通过环境变量指定
+    for key in ('DSH_PYTHON', 'PYTHON_EXE', 'PYTHON'):
+        cand = os.environ.get(key)
+        if _python_works(cand):
+            return cand
+
+    # 常见安装位置（PATH 里可能只有商店占位符，这里直接找真货）
+    local = os.environ.get('LOCALAPPDATA') or ''
+    prog = os.environ.get('ProgramFiles') or r'C:\Program Files'
+    cands = []
+    if local:
+        base = os.path.join(local, 'Programs', 'Python')
+        if os.path.isdir(base):
+            for name in sorted(os.listdir(base), reverse=True):
+                cands.append(os.path.join(base, name, 'python.exe'))
+    for root in ('Python313', 'Python312', 'Python311', 'Python310'):
+        cands.append(os.path.join(prog, root, 'python.exe'))
+        cands.append(os.path.join(local, 'Programs', 'Python', root, 'python.exe'))
+    for root in ('C:\\Python313', 'C:\\Python312', 'C:\\Python311',
+                 'D:\\anaconda', 'C:\\anaconda', 'C:\\ProgramData\\anaconda3'):
+        cands.append(os.path.join(root, 'python.exe'))
+
+    # 最后才信任 PATH（并验证不是占位符）
+    for name in ('python.exe', 'python3.exe', 'python'):
+        found = shutil.which(name)
+        if found:
+            cands.append(found)
+
+    for c in cands:
+        if _python_works(c):
+            return c
+    return None
+
+
+def run_tool(script, *args, timeout=600):
+    """运行 tools 下的脚本，返回 (成功?, 输出末尾)。
+
+    小白的电脑通常没有装 Python —— exe 里自带的 Python 又不能直接拿去
+    当解释器执行 .py（sys.executable 是 exe 本身）。所以这里改成
+    「在当前进程里 import 并调用脚本的 main()」，完全不依赖系统 Python。
+    只有进程内执行失败时，才退回用外部解释器的子进程方式。
+    """
+    path = os.path.join(TOOLS, script)
+    if not os.path.exists(path):
+        return False, '脚本不存在: ' + script
+
+    # ---- 首选：进程内执行 ----
+    ok, out = _run_in_process(script, *args)
+    if ok is not None:
+        return ok, out
+
+    # ---- 兜底：找得到真 Python 才用子进程 ----
+    py = python_exe()
+    if py is None:
+        return False, ('没有可用的 Python 解释器，且进程内执行 %s 失败' % script)
+    env = dict(os.environ, PYTHONIOENCODING='utf-8')
+    try:
+        p = subprocess.run([py, path, *args], cwd=TOOLS,
+                           capture_output=True, text=True, encoding='utf-8',
+                           errors='replace', timeout=timeout, env=env)
+    except subprocess.TimeoutExpired:
+        return False, '超时（%ds）' % timeout
+    except Exception as e:
+        return False, '启动失败：%s' % e
+    out = (p.stdout or '') + (p.stderr or '')
+    tail = '\n'.join(out.strip().splitlines()[-4:])
+    return p.returncode == 0, tail
+
+
+def _run_in_process(script, *args):
+    """在同一个进程里调用 tools/<script> 的 main()。
+
+    返回 (成功?, 输出尾部)；如果这个脚本没法在进程内跑，返回 (None, '')，
+    让调用方退回子进程方式。
+    """
+    import contextlib
+    import importlib
+    import io
+    import types
+
+    mod_name = os.path.splitext(script)[0]
+    if not mod_name.isidentifier():
+        return None, ''
+
+    # 打包后 sys.path 里有 _MEIPASS，tools 脚本也在里面（flat 布局）。
+    # 但脚本用 __file__ 推 ROOT，打包后这些模块的 __file__ 可能是 None
+    # 或指向不存在的位置，导致 CACHE/SONGS 之类的路径拼错 → FileNotFoundError。
+    # 这里先确保 tools 目录可导入，并在导入后把 __file__ 修正成真实路径。
+    script_path = os.path.join(TOOLS, script)
+    if not os.path.exists(script_path):
+        return None, ''
+    if TOOLS not in sys.path:
+        sys.path.insert(0, TOOLS)
+
+    saved_argv = sys.argv
+    buf = io.StringIO()
+    try:
+        mod = importlib.import_module(mod_name)
+        # 关键修正：让脚本里的 os.path.abspath(__file__) 得到真实位置
+        try:
+            mod.__file__ = os.path.abspath(script_path)
+        except Exception:
+            pass
+        # 有些脚本在 import 期就算好了 HERE/ROOT/CACHE，这里再纠正一遍
+        for attr, value in (('HERE', os.path.abspath(TOOLS)),
+                            ('ROOT', os.path.abspath(ROOT))):
+            if hasattr(mod, attr):
+                try:
+                    setattr(mod, attr, value)
+                except Exception:
+                    pass
+        if hasattr(mod, 'CACHE'):
+            try:
+                mod.CACHE = os.path.join(ROOT, 'data', 'players',
+                                         'srv_notes_cache.json')
+            except Exception:
+                pass
+        # 有些脚本用 argparse 读 argv：伪造一份
+        sys.argv = [script] + [str(a) for a in args]
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+            rc = mod.main()
+        ok = (rc == 0) if isinstance(rc, int) else True
+        text = buf.getvalue()
+        tail = '\n'.join(text.strip().splitlines()[-4:])
+        return ok, tail
+    except SystemExit as e:                       # argparse 正常退出
+        rc = e.code if isinstance(e.code, int) else 0
+        text = buf.getvalue()
+        return rc == 0, '\n'.join(text.strip().splitlines()[-4:])
+    except Exception as e:
+        text = buf.getvalue()
+        tail = '\n'.join(text.strip().splitlines()[-3:])
+        msg = ('%s: %s' % (type(e).__name__, e)).strip()
+        return False, (tail + '\n' + msg).strip()
+    finally:
+        sys.argv = saved_argv
+
+
+def step_check_python():
+    log('[1/7] 检查运行环境')
+    if sys.version_info < (3, 8):
+        log('    ✗ Python 版本过低：%s（需要 3.8+）' % sys.version.split()[0])
+        return False
+    log('    ✓ Python %s' % sys.version.split()[0])
+    ok = ensure_deps()
+    if not ok:
+        log('    ! 部分依赖缺失，相关功能（抓官方数据 / 读查分表）可能不可用')
+        log('      可手动安装：pip install -i %s requests openpyxl' % TSINGHUA)
+    return True
+
+
+def step_songs():
+    log('[2/7] 曲目库 data/songs.json')
+    if os.path.exists(SONGS):
+        try:
+            d = json.load(open(SONGS, encoding='utf-8'))
+            n = len(d.get('songs', []))
+            c = sum(len(s.get('diff', [])) for s in d.get('songs', []))
+            log('    ✓ 已存在：%d 首曲目 / %d 个谱面' % (n, c))
+            return True
+        except Exception as e:
+            log('    ! 文件损坏（%s），尝试重建' % e)
+    ok, tail = run_tool('export_songs.py')
+    if ok:
+        log('    ✓ 已由 export_songs.py 生成')
+        log('      ' + tail.replace('\n', '\n      '))
+    else:
+        log('    ✗ 生成失败：')
+        log('      ' + tail.replace('\n', '\n      '))
+        log('      提示：重建曲目库需要游戏的 songlist.json 与 parsedconstant.csv，')
+        log('            把它们放到本程序目录旁边后重试；')
+        log('            通常不需要重建 —— exe 里已自带曲目库。')
+    return ok
+
+
+def step_demo():
+    log('[3/7] 示例数据 data/players/demo.json')
+    if os.path.exists(DEMO):
+        try:
+            d = json.load(open(DEMO, encoding='utf-8'))
+            log('    ✓ 已存在：%d 条成绩' % d['meta']['scored'])
+            return True
+        except Exception as e:
+            log('    ! 文件损坏（%s），重新生成' % e)
+    ok, tail = run_tool('make_demo_data.py')
+    if ok:
+        log('    ✓ 已生成')
+        log('      ' + tail.replace('\n', '\n      '))
+    else:
+        log('    ✗ 生成失败：')
+        log('      ' + tail.replace('\n', '\n      '))
+    return ok
+
+
+def step_official(force):
+    log('[4/7] 官方数据（国际服 / 国服）')
+    servs = [('global', OFFICIAL, '国际服'), ('cn', OFFICIAL_CN, '国服')]
+    for key, path, label in servs:
+        name = os.path.basename(path)
+        if os.path.exists(path) and not force:
+            age = (time.time() - os.path.getmtime(path)) / 86400
+            try:
+                d = json.load(open(path, encoding='utf-8'))
+                n = len(d.get('scores', []))
+            except Exception:
+                n = -1
+            if n > 0:
+                log('    ✓ %s：%s 有 %d 条成绩，%.1f 天前更新' % (label, name, n, age))
+                if age > OFFICIAL_MAX_AGE_DAYS:
+                    log('        （偏旧，可用 --fetch 重新抓取）')
+                continue
+            log('    ! %s 文件内容异常，重新抓取' % label)
+
+        if not force:
+            log('    · %s：没有数据文件，尝试抓取（需要已登录的 cookie）…' % label)
+        else:
+            log('    · %s：强制重新抓取…' % label)
+        ok, tail = run_tool('fetch_official_scores.py', '--server', key, timeout=900)
+        if not ok:
+            log('      × %s 抓取跳过：未登录或接口不可用' % label)
+            log('        ' + tail.splitlines()[-1] if tail else '')
+            continue
+        ok2, tail2 = run_tool('build_official_player.py', '--server', key)
+        if ok2:
+            log('      ✓ %s 官方数据已就绪' % label)
+        else:
+            log('      × %s 转换失败：' % label)
+            log('        ' + (tail2 or '').replace('\n', '\n        '))
+    return True
+
+
+def step_anomaly():
+    log('[5/7] 异常物量 → 写回 songs.json')
+    if not os.path.exists(CACHE):
+        log('    · 无扫描缓存，跳过（异常物量只在跑过 scan_srv_notes.py 后才有数据）')
+        return True
+    try:
+        c = json.load(open(CACHE, encoding='utf-8'))
+        anom = sum(1 for v in c.values() if v and v > 0)
+    except Exception as e:
+        log('    ! 缓存读取失败：%s' % e)
+        return False
+    ok, tail = run_tool('scan_srv_notes.py', '--apply', timeout=180)
+    if ok:
+        log('    ✓ 已写回（缓存 %d 张，其中异常 %d 张）' % (len(c), anom))
+    else:
+        # 不能只打 tail —— 出错时可能是空的，小白看到「写回失败：」后面什么都没有会更懵
+        detail = (tail or '').strip()
+        log('    ! 写回失败（不影响使用，只是异常物量标记没更新）')
+        if detail:
+            for line in detail.splitlines()[-3:]:
+                log('      ' + line)
+        else:
+            log('      没有拿到错误详情')
+    return ok
+
+
+def port_free(port):
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(('127.0.0.1', port))
+            return True
+        except OSError:
+            return False
+
+
+def step_serve(port, open_browser):
+    log('[7/7] 启动本地服务')
+    serve = os.path.join(TOOLS, 'serve.py')
+    if not os.path.exists(serve):
+        log('    ✗ 找不到 tools/serve.py')
+        return 1
+    if not port_free(port):
+        for p in range(port + 1, port + 21):
+            if port_free(p):
+                log('    ! 端口 %d 已被占用，改用 %d' % (port, p))
+                port = p
+                break
+        else:
+            log('    ✗ 端口 %d~%d 全被占用，请用 --port 指定' % (port, port + 20))
+            return 1
+    url = 'http://127.0.0.1:%d/' % port
+    log('    ✓ %s' % url)
+    log('    按 Ctrl+C 停止\n')
+
+    # 自检放在独立线程：服务本身必须在「主线程」跑。
+    # 之前把服务放子线程、主线程 join，服务线程一有小异常整个进程就退，
+    # 表现就是「网站打开后一两秒就断」。
+    import threading
+    import urllib.request
+    import webbrowser
+
+    def health_check():
+        """等服务起来后做一次自检，并告诉用户结果。"""
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            try:
+                with urllib.request.urlopen(url, timeout=2) as r:
+                    if r.status == 200:
+                        log('    ✓ 服务自检通过' + ('，浏览器即将打开' if open_browser else ''))
+                        if open_browser:
+                            try:
+                                webbrowser.open(url)
+                            except Exception:
+                                log('    ! 无法自动打开浏览器，请手动访问上面的地址')
+                        return
+            except Exception:
+                time.sleep(0.3)
+        log('    ! 自检没连上，但服务仍在运行')
+        log('      如果浏览器打不开，请手动访问：%s' % url)
+        log('      仍不行的话：换浏览器、或关掉代理软件后再试')
+
+    threading.Thread(target=health_check, daemon=True).start()
+
+    # 服务在主线程常驻（serve.main 内部是 serve_forever）
+    try:
+        sys.path.insert(0, TOOLS)
+        import serve as serve_mod
+        serve_mod.PORT = port
+        serve_mod.main()
+        return 0
+    except KeyboardInterrupt:
+        log('\n已停止')
+        return 0
+    except OSError as e:
+        log('    ✗ 服务启动失败：%s' % e)
+        log('      端口可能被占用，试试：查分站.exe --port 8080')
+        return 1
+    except Exception as e:
+        log('    ✗ 服务异常退出：%s: %s' % (type(e).__name__, e))
+        return 1
+
+
+def step_update(auto, do_restart=True):
+    """检查更新。
+
+    策略（整包优先）：
+      * 启动器有新版 → 下载整包自动替换 exe，并删除 data_extra
+        （新 exe 自带当时的完整资源，增量目录就成了冗余）
+      * 只有资源有变化 → 只下载变化的部分进 data_extra，exe 不动
+    返回 True 表示已安排重启，调用方应立即退出。
+    """
+    log('[6/7] 检查更新')
+    try:
+        sys.path.insert(0, TOOLS)
+        import updater
+        import exe_upgrade
+    except Exception as e:
+        log('    ! 更新模块不可用（%s），跳过' % e)
+        return False
+
+    log('    · 正在连接更新服务器…')
+    r = updater.check_updates()
+    if not r.get('ok'):
+        log('    · 暂时连不上更新服务器（不影响使用）')
+        first = (r.get('error') or '').splitlines()
+        if first:
+            log('      ' + first[0][:100])
+        return False
+
+    remote = r.get('remote_version') or '?'
+    log('    · 当前版本 %s，最新版本 %s' % (r['local_version'], remote))
+    if r.get('game_version'):
+        log('    · 曲目数据版本 %s' % r['game_version'])
+
+    need_exe = r.get('exe_newer')
+    pending = r.get('pending') or []
+
+    if not need_exe and not pending:
+        log('    ✓ 已是最新（%d 个资源文件已核对）' % r.get('uptodate', 0))
+        return False
+
+    ov = exe_upgrade.overlay_dir()
+    has_overlay = os.path.isdir(ov)
+
+    # ---------- 情况一：整包升级 ----------
+    if need_exe:
+        dl = r.get('exe_download') or ''
+        log('    ↑ 发现新版本 %s' % remote)
+        if r.get('exe_notes'):
+            log('      %s' % r['exe_notes'])
+
+        if not dl:
+            log('    ! 清单里没有提供整包下载地址')
+            log('      请手动下载：%s' % r.get('exe_url'))
+            return False
+
+        if exe_upgrade.current_exe() is None:
+            log('    · 当前是源码运行模式，不自动替换；请手动下载新版本')
+            log('      %s' % r.get('exe_url'))
+            return False
+
+        dest = os.path.join(exe_upgrade.exe_dir(), '_new_version.exe.pending')
+        log('    · 正在下载新版本（约 20MB，请稍候）…')
+
+        def progress(done, total):
+            pct = int(done * 100 / total) if total else 0
+            bar = '#' * (pct // 5) + '.' * (20 - pct // 5)
+            sys.stdout.write('\r      [%s] %3d%%  %.1f/%.1f MB'
+                             % (bar, pct, done / 1048576, total / 1048576))
+            sys.stdout.flush()
+
+        ok, info = exe_upgrade.download_exe(
+            dl, dest, r.get('exe_sha256') or '', on_progress=progress)
+        sys.stdout.write('\n')
+        if not ok:
+            log('    ! 下载失败：%s' % info)
+            log('      可以稍后重试，或手动下载：%s' % r.get('exe_url'))
+            return False
+
+        log('    ✓ 下载完成，正在替换…')
+        if has_overlay:
+            log('      新版本已自带最新资源，将同时清理增量目录')
+        if not do_restart:
+            log('    · 已按参数在下载后停止（--update-only）')
+            log('      新版本文件：%s' % dest)
+            return False
+
+        started, msg = exe_upgrade.apply_exe_update(dest)
+        if started:
+            log('    ✓ 即将重启到新版本，本窗口会关闭')
+            log('      你的成绩与配置保存在浏览器里，不受影响')
+            if has_overlay:
+                n = exe_upgrade.cleanup_overlay()
+                log('      已清理增量目录（%d 个文件）' % n)
+            return True
+        log('    ! 自动替换失败：%s' % msg)
+        log('      请手动下载：%s' % r.get('exe_url'))
+        return False
+
+    # ---------- 情况二：只更新资源 ----------
+    total = sum(int(p.get('size') or 0) for p in pending)
+    log('    ↑ 有 %d 个资源需要更新（约 %.1f MB）'
+        % (len(pending), total / 1024 / 1024))
+    for p in pending[:5]:
+        log('      · %s（%s）' % (p['path'], p.get('reason')))
+    if len(pending) > 5:
+        log('      … 还有 %d 个' % (len(pending) - 5))
+
+    log('      正在下载…')
+
+    def on_file(path, status):
+        if status == 'fail':
+            log('      ! 失败：%s' % path)
+
+    ok, fails = updater.apply_updates(r, on_file=on_file)
+    if ok:
+        log('    ✓ 已更新 %d 个文件到增量目录' % ok)
+        log('      %s' % updater.overlay_dir())
+        log('      新内容已在本次生效')
+    if fails:
+        log('    ! %d 个文件下载失败，下次启动会自动重试' % len(fails))
+        for path, msg in fails[:3]:
+            log('      · %s：%s' % (path, msg))
+    return False
+
+
+def start_serve(port, open_browser):
+    """[7/7] 启动服务（拆出来，方便上面控制顺序）。"""
+    return step_serve(port, open_browser)
+
+
+def main():
+    ap = argparse.ArgumentParser(description='一键启动 Arcaea 查分站')
+    ap.add_argument('--port', type=int, default=8000)
+    ap.add_argument('--fetch', action='store_true', help='强制重新抓取官方数据')
+    ap.add_argument('--no-browser', action='store_true', help='不自动打开浏览器')
+    ap.add_argument('--data-only', action='store_true', help='只准备数据，不启动服务')
+    ap.add_argument('--no-update', action='store_true', help='跳过更新检查')
+    ap.add_argument('--update-only', action='store_true',
+                    help='只下载更新，替换完不自动重启')
+    a = ap.parse_args()
+
+    os.makedirs(PLAYERS, exist_ok=True)
+    log('=' * 56)
+    log(' Arcaea OFFLINE pro 启动器')
+    log('=' * 56)
+
+    step_check_python()
+    step_songs()
+    step_demo()
+    step_official(a.fetch)
+    step_anomaly()
+
+    if a.no_update:
+        log('[6/7] 检查更新')
+        log('    · 已按参数跳过（--no-update）')
+    else:
+        will_restart = step_update(auto=True, do_restart=not a.update_only)
+        if will_restart:
+            # 替换脚本会等本进程退出，这里尽快结束
+            log('\n正在退出，稍后会自动启动新版本…')
+            return 0
+
+    if a.data_only:
+        log('\n数据准备完成（--data-only，未启动服务）')
+        return 0
+    return start_serve(a.port, not a.no_browser)
+
+
+if __name__ == '__main__':
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(0)

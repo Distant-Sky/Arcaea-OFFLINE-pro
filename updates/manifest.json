@@ -8,12 +8,12 @@
   "version": "1.0.0",
   "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.0",
   "download": "",
-  "sha256": "0430273fae312ef6c9fcd29c973e0b41f2866099559a83d946bdc7423b10ed29",
-  "notes": "首个版本：B50 / 等级查询 / 难度查询 / 推荐游玩 / 多渠道导入"
+  "sha256": "1443e7731798496deb5f54772e09323ed3d6671e5d7e9b274110272ddad97689",
+  "notes": "首个版本"
  },
  "assets": {
   "gameVersion": "6.0.0",
-  "updatedAt": 1796748060
+  "updatedAt": 1796748470
  },
  "files": [
   {

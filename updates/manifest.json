@@ -9,17 +9,17 @@
   "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.0",
   "download": "",
   "sha256": "1443e7731798496deb5f54772e09323ed3d6671e5d7e9b274110272ddad97689",
-  "notes": "首个版本"
+  "notes": "测试：加回 Particle Arts"
  },
  "assets": {
   "gameVersion": "6.0.0",
-  "updatedAt": 1796748470
+  "updatedAt": 1796748572
  },
  "files": [
   {
    "path": "data/songs.json",
-   "size": 433575,
-   "sha256": "2a4fcfd215555a60a29bd4ede22de2d3f19f3cea5c9499dee460e6792bab7d59",
+   "size": 388639,
+   "sha256": "b2d3dcba012cf19701a7e6f3aeee7ec312094f7359539bb3580258ed757435df",
    "url": "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/data/songs.json"
   },
   {
@@ -2565,6 +2565,12 @@
    "size": 5874,
    "sha256": "cfcf65412f0033e39933970d8ad38f58f27af5d732b98a15bd839b484eb52d7b",
    "url": "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/particle.webp"
+  },
+  {
+   "path": "assets/jackets_sm/particlearts.webp",
+   "size": 9912,
+   "sha256": "08969559788e9f7c19c74c7e6f8163ff40248d2fc71f88fc7b73027b3b4749fc",
+   "url": "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/particlearts.webp"
   },
   {
    "path": "assets/jackets_sm/partyvinyl.webp",

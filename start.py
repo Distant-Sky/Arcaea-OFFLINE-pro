@@ -531,16 +531,25 @@ def step_serve(port, open_browser):
     import webbrowser
 
     def health_check():
-        """等服务起来后做一次自检，并告诉用户结果。"""
-        deadline = time.time() + 10
+        """等服务起来后做一次自检，并告诉用户结果。
+
+        注意：必须绕开系统代理。很多人开着代理软件（Clash/v2ray 等），
+        urllib 会把这个对 127.0.0.1 的请求也塞给代理，代理返回 502，
+        于是自检「失败」——浏览器也就不再自动打开了。
+        本机请求不该走代理，这里显式禁用。
+        """
+        # 空 ProxyHandler = 不走任何代理
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        deadline = time.time() + 15
         while time.time() < deadline:
             try:
-                with urllib.request.urlopen(url, timeout=2) as r:
+                with opener.open(url, timeout=2) as r:
                     if r.status == 200:
                         log('    ✓ 服务自检通过' + ('，浏览器即将打开' if open_browser else ''))
                         if open_browser:
                             try:
                                 webbrowser.open(url)
+                                log('    → %s' % url)
                             except Exception:
                                 log('    ! 无法自动打开浏览器，请手动访问上面的地址')
                         return
@@ -549,6 +558,13 @@ def step_serve(port, open_browser):
         log('    ! 自检没连上，但服务仍在运行')
         log('      如果浏览器打不开，请手动访问：%s' % url)
         log('      仍不行的话：换浏览器、或关掉代理软件后再试')
+        # 自检失败也别忘了用户：照样尝试打开浏览器，
+        # 打不开只是没反应，比「什么都不做」强
+        if open_browser:
+            try:
+                webbrowser.open(url)
+            except Exception:
+                pass
 
     threading.Thread(target=health_check, daemon=True).start()
 

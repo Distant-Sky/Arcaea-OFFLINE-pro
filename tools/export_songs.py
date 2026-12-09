@@ -199,6 +199,20 @@ def main():
         json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
     print(f'曲目 {len(out_songs)} 首 -> {dst} ({os.path.getsize(dst) // 1024} KB)')
     print(f'缺定数谱面 {missing} 个')
+
+    # ★ 把服务器额外物量补回去。
+    #   songlist.json 里没有这个信息（它是 scan_srv_notes.py 扫官方榜单得到的），
+    #   而本脚本每次都是彻底重新生成 songs.json——不补这一步，导出一次
+    #   就会把全部异常物量抹掉，界面上「物量异常+N」和总览清单整块消失。
+    try:
+        sys.path.insert(0, HERE)
+        from scan_srv_notes import apply_cache
+        n_srv = apply_cache()
+        print(f'异常物量 {n_srv} 个谱面（来自 srv_notes_cache.json）')
+    except Exception as e:
+        print(f'（未能补回异常物量：{type(e).__name__}: {e}）')
+        print('  如需要请单独运行：python tools/scan_srv_notes.py --apply')
+
     return 0
 
 

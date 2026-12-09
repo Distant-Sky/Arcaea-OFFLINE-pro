@@ -1,14 +1,14 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.0.5",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.5",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.5/ArcaeaOFFLINEpro.exe",
-  "sha256": "aac94878b8073ca11e2f784cedc221e5d0cf3c71201f8366b628a6ae34e30af5",
+  "version": "1.0.6",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.6",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.6/ArcaeaOFFLINEpro.exe",
+  "sha256": "55bb1aeda424dc6f3a51953551db3e5939bdc79ee3a1f514cac906c237b5d758",
   "codeChanged": true,
   "notes": "修复国服成绩抓取（CSRF 令牌、双 sid、400 认证判定）、成绩保存到 exe 旁边、抓取完成自动回主页；加回 Testify"
  },
@@ -4231,8 +4231,8 @@
   },
   {
    "path": "data/songs.json",
-   "size": 386532,
-   "sha256": "424b55b4c7b264aacfaefea9afe4e2086839465c8f38327ab97f3bde91ce154c",
+   "size": 434155,
+   "sha256": "e0f03c632d74833fb22e99c28c0d6aa19eb96571ef73e2ac335b70c4dd4bf5a5",
    "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/data/songs.json"
   }
  ]

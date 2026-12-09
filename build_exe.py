@@ -5,7 +5,7 @@
     python build_exe.py
 
 产物：
-    dist/查分站.exe
+    dist/ArcaeaOFFLINEpro.exe
 
 说明：
   * 打包进去的只是「启动器」——网页、data、tools 都是数据文件，会一起打进去。
@@ -21,7 +21,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, 'dist')
 BUILD = os.path.join(HERE, 'build')
-NAME = '查分站'
+NAME = 'ArcaeaOFFLINEpro'
 
 # 需要一并打包的「数据」路径（相对本目录）
 ADD_DATA = [
@@ -40,7 +40,6 @@ TOOLS_ALLOW = [
     'serve.py',
     'export_songs.py',
     'make_demo_data.py',
-    'scan_srv_notes.py',
     'fetch_official_scores.py',
     'build_official_player.py',
     'lowiro_cookies.py',      # 被 fetch_official_scores 依赖
@@ -49,6 +48,9 @@ TOOLS_ALLOW = [
     'updater.py',
     'exe_upgrade.py',
 ]
+# 不打包 scan_srv_notes.py：
+#   它要联网逐张扫排行榜，只在开发者机器上跑一次；
+#   结果已经写进 data/songs.json 的 srvExtra 字段随包分发，用户端不需要它。
 # assets 下要打包的子目录
 #   jackets_sm : 569 张曲封缩略图（14.6MB，网页必需）
 #   img/layouts: 难度按钮等 UI 素材（2MB，网页必需）
@@ -156,7 +158,7 @@ def build_asset_args(sep):
 
 def main():
     print('=' * 56)
-    print(' 打包 Arcaea 查分站为 exe')
+    print(' 打包 Arcaea OFFLINE pro 为 exe')
     print('=' * 56)
 
     # 清理旧产物

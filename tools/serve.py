@@ -18,6 +18,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import urllib.parse
 import urllib.request
 import http.server
@@ -66,22 +68,291 @@ def resolve_asset(rel):
     return None
 
 
-def run_tool(name, *args, timeout=900):
-    """执行 tools 下的脚本，返回 (ok, 输出末尾)。"""
+# ---------------------------------------------------------------
+# 异步抓取任务
+#   抓取要串几十上百次请求，同步等待会让浏览器的 fetch 先超时，
+#   网页那边就误以为「本地服务没启动」。改成后台线程跑 + 轮询进度。
+# ---------------------------------------------------------------
+_JOBS = {}
+_JOBS_LOCK = threading.Lock()
+_JOB_SEQ = 0
+
+
+def _start_fetch_job(server, args, extra_env):
+    """启动一个后台抓取任务，立刻返回任务信息。"""
+    global _JOB_SEQ
+    with _JOBS_LOCK:
+        _JOB_SEQ += 1
+        jid = 'job%d' % _JOB_SEQ
+        job = {
+            'id': jid,
+            'state': 'running',      # running / done / failed
+            'stage': 'fetch',
+            'server': server,        # 页面刷新后靠它决定进度条挂哪个栏
+            'log': '',
+            'error': '',
+            'progress': None,        # {done, total, note}
+            'started': time.time(),
+        }
+        _JOBS[jid] = job
+        # 只保留最近 20 个，避免无限增长
+        for k in list(_JOBS)[:-20]:
+            _JOBS.pop(k, None)
+
+    def worker():
+        saved = dict(os.environ)
+        try:
+            os.environ.update(extra_env)
+            # 服务进程没有控制台，不能卡在「是否提权」的 input() 上
+            os.environ['ARCACA_CN_NO_ASK'] = '1'
+            ok1, tail1 = run_tool('fetch_official_scores.py', *args, timeout=600, job=job)
+            if not ok1:
+                job['state'] = 'failed'
+                job['stage'] = 'fetch'
+                job['log'] = tail1
+                lines = (tail1 or '').strip().splitlines()
+                job['error'] = lines[-1] if lines else '抓取失败'
+                return
+            job['stage'] = 'build'
+            job['progress'] = None
+            job['log'] = '正在整理成绩数据…'
+            ok2, tail2 = run_tool('build_official_player.py', *args, timeout=180,
+                                  job=job)
+            if not ok2:
+                job['state'] = 'failed'
+                job['stage'] = 'build'
+                job['log'] = tail2
+                lines = (tail2 or '').strip().splitlines()
+                job['error'] = lines[-1] if lines else '转换失败'
+                return
+            job['state'] = 'done'
+            job['stage'] = 'done'
+            job['log'] = (tail1 or '')[-800:]
+        except Exception as e:
+            job['state'] = 'failed'
+            job['error'] = '%s: %s' % (type(e).__name__, e)
+        finally:
+            os.environ.clear()
+            os.environ.update(saved)
+
+    threading.Thread(target=worker, daemon=True, name='fetch-%s' % jid).start()
+    return job
+
+
+class LoginError(Exception):
+    """国际服登录失败（凭据不对、账号没开通 Online 等），消息可直接展示给用户。"""
+
+
+def lowiro_login(account, password, timeout=25):
+    """用 Arcaea Online 的账号密码登录，返回可直接用于抓取的 Cookie 串。
+
+    走的是官网前端自己在用的接口：
+        POST https://webapi.lowiro.com/auth/login
+        body {"email": <账号>, "password": <密码>}
+    账号可以填邮箱、用户名或用户 ID，接口本身都认。
+
+    成功时服务端通过 Set-Cookie 下发会话（sid），本站只需要那个值。
+    密码用完即弃：不写盘、不进日志、不留在任何变量之外。
+    """
+    if not account or not password:
+        raise LoginError('请把账号和密码都填上')
+
+    payload = json.dumps({'email': account, 'password': password}).encode('utf-8')
+    req = urllib.request.Request(
+        'https://webapi.lowiro.com/auth/login',
+        data=payload, method='POST',
+        headers={
+            'User-Agent': UA,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Origin': 'https://arcaea.lowiro.com',
+            'Referer': 'https://arcaea.lowiro.com/zh/login',
+        })
+
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            raw_cookies = r.headers.get_all('Set-Cookie') or []
+            body = r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:
+        raw = ''
+        try:
+            raw = e.read().decode('utf-8', 'replace')
+        except Exception:
+            pass
+        if e.code in (401, 403):
+            # 官方对「账号或密码不对」也回 403 + error_code 104
+            raise LoginError(_aol_error_text(_error_code_of(raw) or 104))
+        if e.code == 429:
+            raise LoginError('尝试太频繁，请等一会儿再试。')
+        raise LoginError(f'官方登录接口返回 HTTP {e.code}，请稍后再试。（{raw[:80]}）')
+    except Exception as e:
+        raise LoginError(f'连不上官方登录接口：{type(e).__name__}') from e
+
+    # 从 Set-Cookie 里挑出会话 cookie（通常叫 sid）
+    jar = {}
+    for line in raw_cookies:
+        first = line.split(';', 1)[0]
+        if '=' not in first:
+            continue
+        k, v = first.split('=', 1)
+        k, v = k.strip(), v.strip()
+        if k and v:
+            jar[k] = v
+    if not jar:
+        raise LoginError('登录请求成功，但官方没有下发会话 cookie。'
+                         '请改用「在浏览器打开官网」登录后再抓取。')
+
+    cookie = '; '.join(f'{k}={v}' for k, v in jar.items())
+
+    # 立刻验一下：账号是否已开通 Arcaea Online。
+    # 只查 /user/me 不够 —— 没开通 Online 的账号也能读到自己资料，
+    # 必须直接打成绩接口，才看得出「有没有权限看成绩」。
+    _check_aol_access(cookie, timeout)
+    return cookie
+
+
+def _check_aol_access(cookie, timeout=25):
+    """确认这个会话真能读成绩。没有 Arcaea Online 的账号会被官方拒绝。
+
+    失败时抛 LoginError，消息直接给用户看。
+    """
+    url = ('https://webapi.lowiro.com/webapi/score/song/me/all?'
+           'difficulty=2&page=1&sort=date&term=')
+    try:
+        req = urllib.request.Request(url, headers={
+            'Cookie': cookie, 'User-Agent': UA,
+            'Accept': 'application/json',
+            'Referer': 'https://arcaea.lowiro.com/zh/profile/scores',
+            'Origin': 'https://arcaea.lowiro.com'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode('utf-8', 'replace'))
+    except urllib.error.HTTPError as e:
+        body = ''
+        try:
+            body = e.read().decode('utf-8', 'replace')
+        except Exception:
+            pass
+        if e.code in (401, 403):
+            raise LoginError(
+                '这个账号没有开通 Arcaea Online，无法读取成绩。')
+        # 400 也要看具体错误码：未登录是 203、无 Online 是 1401
+        code = _error_code_of(body)
+        raise LoginError(_aol_error_text(code, e.code))
+    except LoginError:
+        raise
+    except Exception as e:
+        raise LoginError(f'验证成绩读取权限失败：{type(e).__name__}') from e
+
+    # 官方有时回 200 但 success=false
+    if not isinstance(d, dict):
+        raise LoginError('官方返回的数据格式不对，请稍后再试。')
+    if d.get('success') is False:
+        raise LoginError(_aol_error_text(d.get('error_code'), None))
+    val = d.get('value')
+    if val is None:
+        raise LoginError('官方没有返回成绩数据。'
+                         '多半是这个账号没有开通 Arcaea Online。')
+
+
+# 官方错误码 -> 能直接给用户看的话
+_AOL_ERRORS = {
+    1401: ('这个账号没有开通 Arcaea Online，读不到成绩。\n'
+           '需要先在 arcaea.lowiro.com 购买/开通 Arcaea Online；\n'
+           '或者改用「yurisaki 导出」这个免费的第三方方式导入。'),
+    203: ('登录状态无效或已过期。请重新登录一次。'),
+    104: ('账号或密码不正确。账号可填邮箱、用户名或用户 ID。'),
+}
+
+
+def _error_code_of(body_text):
+    """从错误响应体里取出 error_code，取不到就返回 None。"""
+    try:
+        d = json.loads(body_text)
+    except Exception:
+        return None
+    if isinstance(d, dict):
+        v = d.get('error_code')
+        if v is None:
+            err = d.get('error')
+            if isinstance(err, dict):
+                v = err.get('message')
+        try:
+            return int(v) if v is not None else None
+        except Exception:
+            return None
+    return None
+
+
+def _aol_error_text(code, http_code=None):
+    """把官方错误码翻成人话，并给出可执行的下一步。"""
+    if code in _AOL_ERRORS:
+        msg = _AOL_ERRORS[code]
+        if code == 1401:
+            msg += f'（错误码 {code}）'
+        return msg
+    if code is None:
+        if http_code:
+            return (f'读取成绩被拒绝（HTTP {http_code}）。\n'
+                    '可能是账号没有开通 Arcaea Online，也可能只是官方接口临时出错，\n'
+                    '可以稍后重试，或改用「yurisaki 导出」导入。')
+        return ('读取不到成绩数据。\n'
+                '请确认账号已开通 Arcaea Online，或改用「yurisaki 导出」导入。')
+    return (f'读取成绩失败（错误码 {code}）。\n'
+            '如果账号没有开通 Arcaea Online，请先开通；\n'
+            '也可以改用「yurisaki 导出」这个免费的第三方方式导入。')
+
+
+def run_tool(name, *args, timeout=900, job=None):
+    """执行 tools 下的脚本，返回 (ok, 输出末尾)。
+
+    job 给了就边跑边把输出读进 job['log']，并解析 @@PROGRESS@@ 行
+    更新 job['progress']，网页就能看到实时进度而不是干等。
+    """
     path = os.path.join(TOOLS, name)
     if not os.path.isfile(path):
         return False, f'脚本不存在: {name}'
     env = dict(os.environ, PYTHONIOENCODING='utf-8')
     try:
-        p = subprocess.run([sys.executable, path, *args], cwd=TOOLS,
-                           capture_output=True, text=True, encoding='utf-8',
-                           errors='replace', timeout=timeout, env=env)
-        tail = (p.stdout or '')[-1500:] + (p.stderr or '')[-600:]
-        return p.returncode == 0, tail
-    except subprocess.TimeoutExpired:
-        return False, '超时'
+        p = subprocess.Popen([sys.executable, path, *args], cwd=TOOLS,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             text=True, encoding='utf-8', errors='replace',
+                             env=env, bufsize=1)
     except Exception as e:
         return False, str(e)
+
+    lines = []
+    deadline = time.time() + timeout
+    try:
+        for line in p.stdout:
+            lines.append(line)
+            if len(lines) > 400:
+                del lines[:200]
+            if job is not None:
+                s = line.rstrip('\n')
+                if s.startswith('@@PROGRESS@@'):
+                    try:
+                        job['progress'] = json.loads(s[len('@@PROGRESS@@'):])
+                    except Exception:
+                        pass
+                elif s.strip():
+                    job['log'] = s.strip()[:200]
+                    # 普通日志也算一种进度：至少让用户看到程序在动
+                    if not job.get('progress'):
+                        job['progress'] = {'phase': s.strip()[:100]}
+            if time.time() > deadline:
+                p.kill()
+                return False, '超时'
+        p.wait(timeout=max(1, int(deadline - time.time())))
+    except Exception as e:
+        try:
+            p.kill()
+        except Exception:
+            pass
+        return False, str(e)
+
+    text = ''.join(lines)
+    tail = text[-1500:]
+    return p.returncode == 0, tail
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -124,6 +395,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == '/__local/ping':
             return self._json(200, {'ok': True, 'port': PORT})
+
+        # 抓取任务进度查询：/__local/job?id=job1
+        if self.path.startswith('/__local/job'):
+            q = urllib.parse.urlsplit(self.path).query
+            jid = (urllib.parse.parse_qs(q).get('id') or [''])[0]
+            with _JOBS_LOCK:
+                job = _JOBS.get(jid)
+                if not jid:
+                    # 没给 id：返回最近一个还在跑的任务
+                    # （页面刷新后靠它重新接上进度）
+                    running = [j for j in _JOBS.values() if j['state'] == 'running']
+                    job = running[-1] if running else None
+                snap = dict(job) if job else None
+            if not snap:
+                return self._json(404, {'ok': False, 'error': '任务不存在'})
+            snap['ok'] = True
+            snap['elapsed'] = round(time.time() - snap['started'], 1)
+            return self._json(200, snap)
 
         # 静态资源：本增量目录（data_extra）里有的优先用外部的
         if OVERLAY:
@@ -205,25 +494,44 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if mac:
             extra_env['XD_MACKEY'] = mac
 
-        old = dict(os.environ)
-        try:
-            os.environ.update(extra_env)
-            ok1, tail1 = run_tool('fetch_official_scores.py', *args)
-            if not ok1:
-                msg = (tail1 or '').strip().splitlines()
-                return self._json(500, {'ok': False, 'stage': 'fetch',
-                                        'error': msg[-1] if msg else '抓取失败',
-                                        'log': tail1})
-            ok2, tail2 = run_tool('build_official_player.py', *args)
-            if not ok2:
-                msg = (tail2 or '').strip().splitlines()
-                return self._json(500, {'ok': False, 'stage': 'build',
-                                        'error': msg[-1] if msg else '转换失败',
-                                        'log': tail2})
-            return self._json(200, {'ok': True, 'stage': 'done', 'log': tail1[-400:]})
-        finally:
-            os.environ.clear()
-            os.environ.update(old)
+        # 国际服：网页填了邮箱/用户名 + 密码，由本地服务代登录换出会话 cookie。
+        # 密码只在这次请求里用一次、立刻丢弃，不落盘、不写日志。
+        if server == 'global':
+            email = (body.get('email') or body.get('username') or '').strip()
+            password = body.get('password') or ''
+            if email or password:
+                if not email or not password:
+                    return self._json(400, {
+                        'ok': False, 'stage': 'login',
+                        'error': '请把账号和密码都填上'})
+                try:
+                    cookie = lowiro_login(email, password)
+                except LoginError as e:
+                    return self._json(401, {'ok': False, 'stage': 'login',
+                                            'error': str(e)})
+                if not cookie:
+                    return self._json(500, {'ok': False, 'stage': 'login',
+                                            'error': '登录成功但没拿到会话，请改用浏览器登录'})
+                extra_env['LOWIRO_COOKIE'] = cookie
+
+        # ★ 改成异步任务：抓取要翻几十上百页，同步等待会让浏览器
+        #   fetch 超时（表现为「本地服务未启动」的假象）。
+        #   这里立刻返回 job id，网页轮询 /__local/job 取进度。
+        job = _start_fetch_job(server, args, extra_env)
+        return self._json(202, {'ok': True, 'async': True, 'job': job['id'],
+                                'stage': 'started'})
+
+
+class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    """每个请求一个线程。
+
+    必须用多线程：抓取任务在后台跑的同时，网页要不停轮询
+    /__local/job 拿进度。单线程服务器（socketserver.TCPServer）
+    同一时刻只能处理一个请求，轮询就会被卡住直到超时，
+    页面于是报「进度查询中断」，看起来像是任务挂了。
+    """
+    daemon_threads = True
+    allow_reuse_address = True
 
 
 def main():
@@ -232,7 +540,7 @@ def main():
     # 否则刚关掉又启动时会报「端口已被占用」
     socketserver.TCPServer.daemon_threads = True
     try:
-        httpd = socketserver.TCPServer(('127.0.0.1', PORT), Handler)
+        httpd = ThreadingServer(('127.0.0.1', PORT), Handler)
     except OSError as e:
         print(f'端口 {PORT} 启动失败：{e}')
         print('可能是端口被占用，试试换一个：\n  查分站.exe --port 8080')

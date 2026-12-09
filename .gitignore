@@ -43,3 +43,5 @@ desktop.ini
 # ========== 鏈湴閰嶇疆 ==========
 .env
 config.local.json
+# 版本化清单（发版脚本生成，不单独入库）
+updates/manifest-*.json

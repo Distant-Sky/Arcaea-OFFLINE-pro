@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    Arcaea 查分台 — 视觉层
    全部素材取自游戏：world 背景 / songselect 难度 UI / Exo 字体
    ============================================================ */
@@ -598,7 +598,11 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 .qr-desc { font-size: 12.5px; line-height: 1.8; color: var(--ink-dim); margin: 0 0 12px; }
 .qr-desc b { color: var(--ink); font-weight: 500; }
 .qr-stage { margin-bottom: 10px; }
-.qr-status { font-size: 12px; line-height: 1.7; color: var(--ink-faint); min-height: 18px; }
+.qr-status {
+  font-size: 12px; line-height: 1.7; color: var(--ink-faint); min-height: 18px;
+  /* 多行的错误提示（例如「没开通 AOL，可以改用 yurisaki」）要保留换行 */
+  white-space: pre-line;
+}
 .qr-status.ok { color: #8be3b0; }
 .qr-status.bad { color: #ff8b8b; }
 .qr-status.warn { color: #ffb45e; }
@@ -724,3 +728,54 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   .tabs { order: 3; width: 100%; overflow-x: auto; }
   .cards, .b50-grid { grid-template-columns: 1fr; }
 }
+/* ---------------- 数据源进度条 ----------------
+   给耗时较长的源（官方 aol 抓取/加载、yurisaki 下载）用。
+   st3 与万能查分表是本地瞬时解析，不出现这条。 */
+.fs-progress {
+  margin: 6px 0 12px;
+  animation: fsProgressIn .18s ease;
+}
+@keyframes fsProgressIn { from { opacity: 0; } to { opacity: 1; } }
+.fs-progress-bar {
+  height: 4px; border-radius: 2px;
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+.fs-progress-inner {
+  height: 100%; width: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #f0a8cc, #c58cf0);
+  transition: width .25s ease;
+}
+.fs-progress-text {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* ---------------- 国际服账号登录表单 ---------------- */
+.aol-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.aol-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  outline: none;
+  transition: border-color .15s, background .15s;
+}
+.aol-input::placeholder { color: var(--ink-faint); }
+.aol-input:focus {
+  border-color: rgba(240, 168, 204, .65);
+  background: rgba(255, 255, 255, .08);
+}
+.aol-input:disabled { opacity: .5; }

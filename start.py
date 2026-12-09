@@ -9,7 +9,7 @@
        · 已存在且不算太旧 → 直接用
        · 不存在 / 过期 / --fetch → 抓官方接口再转换
        · 抓取失败（没登录、没网）→ 跳过，不影响网站使用
-  5. 异常物量 data/players/srv_notes_cache.json —— 有缓存就写回 songs.json
+  5. 异常物量 —— 已内置于 data/songs.json（打包时带入，运行时只读）
   6. 启动静态服务并打开浏览器
 
 用法：
@@ -228,8 +228,8 @@ def run_tool(script, *args, timeout=600):
     if not os.path.exists(path):
         return False, '脚本不存在: ' + script
 
-    # ---- 首选：进程内执行 ----
-    ok, out = _run_in_process(script, *args)
+    # ---- 首选：进程内执行（带超时，卡住也能放弃）----
+    ok, out = _run_in_process(script, *args, timeout=timeout)
     if ok is not None:
         return ok, out
 
@@ -251,15 +251,23 @@ def run_tool(script, *args, timeout=600):
     return p.returncode == 0, tail
 
 
-def _run_in_process(script, *args):
+def _run_in_process(script, *args, timeout=None):
     """在同一个进程里调用 tools/<script> 的 main()。
 
     返回 (成功?, 输出尾部)；如果这个脚本没法在进程内跑，返回 (None, '')，
     让调用方退回子进程方式。
+
+    ★ timeout 的坑：
+      进程内执行没法像子进程那样 kill，一旦 main() 里卡在
+      网络等待/input()，整个启动流程就停在这里，超时参数形同虚设。
+      所以这里把 main() 放到守护线程里跑，主线程最多等 timeout 秒：
+        超时就返回失败，线程留着自己超时结束（daemon，不阻止退出）。
+      对「抓取官方数据」这类会联网的脚本尤其重要。
     """
     import contextlib
     import importlib
     import io
+    import threading
     import types
 
     mod_name = os.path.splitext(script)[0]
@@ -301,8 +309,40 @@ def _run_in_process(script, *args):
                 pass
         # 有些脚本用 argparse 读 argv：伪造一份
         sys.argv = [script] + [str(a) for a in args]
-        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-            rc = mod.main()
+
+        # ---- 在守护线程里跑，主线程限时等待 ----
+        box = {'rc': None, 'error': None}
+
+        def _worker():
+            try:
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                    box['rc'] = mod.main()
+            except SystemExit as e:
+                box['rc'] = e.code if isinstance(e.code, int) else 0
+            except BaseException as e:            # 线程里异常不会传到主线程
+                box['error'] = e
+
+        th = threading.Thread(target=_worker, daemon=True,
+                              name='tool-%s' % mod_name)
+        th.start()
+        th.join(timeout)
+
+        if th.is_alive():
+            # 卡住了：不等它，直接放弃。守护线程会随进程退出被丢弃。
+            # 注意不能直接读 buf —— 那个线程可能还在往里写，
+            # 用一小段独立输出保证本条消息能发出去。
+            msg = '超时（%ds），已放弃' % timeout if timeout else '超时，已放弃'
+            try:
+                text = buf.getvalue()
+                tail = '\n'.join([ln for ln in text.strip().splitlines()[-3:] if ln])
+            except Exception:
+                tail = ''
+            return False, ((tail + '\n') if tail else '') + msg
+
+        if box['error'] is not None:
+            raise box['error']
+
+        rc = box['rc']
         ok = (rc == 0) if isinstance(rc, int) else True
         text = buf.getvalue()
         tail = '\n'.join(text.strip().splitlines()[-4:])
@@ -377,11 +417,22 @@ def step_demo():
 
 
 def step_official(force):
+    """官方数据检查。
+
+    ★ 启动阶段绝不主动联网抓取。
+      抓取要登录态（读 cookie / 扫码 / 可能需要 UAC），一旦网络或登录
+      出问题就会把整个启动流程卡住（曾经卡 15 分钟以上）。
+      所以这里只做三件事：
+        1. 有数据 → 显示条数和新鲜度
+        2. 没有数据 → 给一句提示，让用户需要时自己去「更新成绩」抓
+        3. --fetch 显式要求时，才真的去抓
+    """
     log('[4/7] 官方数据（国际服 / 国服）')
     servs = [('global', OFFICIAL, '国际服'), ('cn', OFFICIAL_CN, '国服')]
+    missing = []
     for key, path, label in servs:
         name = os.path.basename(path)
-        if os.path.exists(path) and not force:
+        if os.path.exists(path):
             age = (time.time() - os.path.getmtime(path)) / 86400
             try:
                 d = json.load(open(path, encoding='utf-8'))
@@ -389,54 +440,57 @@ def step_official(force):
             except Exception:
                 n = -1
             if n > 0:
-                log('    ✓ %s：%s 有 %d 条成绩，%.1f 天前更新' % (label, name, n, age))
+                log('    ✓ %s：%s 有 %d 条成绩，%.1f 天前更新'
+                    % (label, name, n, age))
                 if age > OFFICIAL_MAX_AGE_DAYS:
                     log('        （偏旧，可用 --fetch 重新抓取）')
                 continue
-            log('    ! %s 文件内容异常，重新抓取' % label)
 
-        if not force:
-            log('    · %s：没有数据文件，尝试抓取（需要已登录的 cookie）…' % label)
-        else:
+        # 没有可用数据 —— 默认只提示，不联网
+        missing.append(label)
+        if force:
             log('    · %s：强制重新抓取…' % label)
-        ok, tail = run_tool('fetch_official_scores.py', '--server', key, timeout=900)
-        if not ok:
-            log('      × %s 抓取跳过：未登录或接口不可用' % label)
-            log('        ' + tail.splitlines()[-1] if tail else '')
-            continue
-        ok2, tail2 = run_tool('build_official_player.py', '--server', key)
-        if ok2:
-            log('      ✓ %s 官方数据已就绪' % label)
+            ok, tail = run_tool('fetch_official_scores.py', '--server', key,
+                                timeout=180)
+            if not ok:
+                log('      × %s 抓取失败，已跳过（不影响启动）' % label)
+                last = (tail or '').strip().splitlines()
+                if last:
+                    log('        ' + last[-1])
+                continue
+            ok2, tail2 = run_tool('build_official_player.py', '--server', key)
+            if ok2:
+                log('      ✓ %s 官方数据已就绪' % label)
+            else:
+                log('      × %s 转换失败（已跳过）' % label)
         else:
-            log('      × %s 转换失败：' % label)
-            log('        ' + (tail2 or '').replace('\n', '\n        '))
+            log('    · %s：暂无数据' % label)
+
+    if missing and not force:
+        log('    （%s 没有数据，不影响使用；需要时在网页里点「更新成绩」抓取）'
+            % '、'.join(missing))
     return True
 
 
 def step_anomaly():
-    log('[5/7] 异常物量 → 写回 songs.json')
-    if not os.path.exists(CACHE):
-        log('    · 无扫描缓存，跳过（异常物量只在跑过 scan_srv_notes.py 后才有数据）')
-        return True
+    """异常物量：数据已在打包时植入 songs.json，运行时不需要做任何事。
+
+    历史上这里会调 scan_srv_notes.py --apply 把缓存写回 songs.json，
+    但那要求用户机器上存在 data/players/srv_notes_cache.json；
+    而打包明确排除了 data/players，所以这个分支在用户机器上永远走不通。
+
+    现在的做法：扫描在开发者机器上跑一次，结果（srvExtra 字段）随
+    data/songs.json 一起打进 exe。用户端只读，不联网、不写盘。
+    """
+    log('[5/7] 异常物量 → 已内置于曲目数据')
+    sp = os.path.join(HERE, 'data', 'songs.json')
     try:
-        c = json.load(open(CACHE, encoding='utf-8'))
-        anom = sum(1 for v in c.values() if v and v > 0)
+        songs = json.load(open(sp, encoding='utf-8'))['songs']
+        n = sum(1 for s in songs for d in s.get('diff') or [] if d.get('srvExtra'))
+        log('    ✓ 曲目库里已带 %d 张异常物量记录（无需扫描）' % n)
     except Exception as e:
-        log('    ! 缓存读取失败：%s' % e)
-        return False
-    ok, tail = run_tool('scan_srv_notes.py', '--apply', timeout=180)
-    if ok:
-        log('    ✓ 已写回（缓存 %d 张，其中异常 %d 张）' % (len(c), anom))
-    else:
-        # 不能只打 tail —— 出错时可能是空的，小白看到「写回失败：」后面什么都没有会更懵
-        detail = (tail or '').strip()
-        log('    ! 写回失败（不影响使用，只是异常物量标记没更新）')
-        if detail:
-            for line in detail.splitlines()[-3:]:
-                log('      ' + line)
-        else:
-            log('      没有拿到错误详情')
-    return ok
+        log('    · 曲目库读取跳过：%s' % e)
+    return True
 
 
 def port_free(port):
@@ -562,7 +616,7 @@ def step_update(auto, do_restart=True):
     # ---------- 情况一：整包升级 ----------
     if need_exe:
         dl = r.get('exe_download') or ''
-        log('    ↑ 发现新版本 %s' % remote)
+        log('    ↑ 发现新版本 %s（本次更新了程序功能）' % remote)
         if r.get('exe_notes'):
             log('      %s' % r['exe_notes'])
 
@@ -615,6 +669,9 @@ def step_update(auto, do_restart=True):
         return False
 
     # ---------- 情况二：只更新资源 ----------
+    if r.get('exe_version') and r.get('exe_version') != r['local_version']:
+        log('    · 远端有新版本 %s，但只是曲目/封面更新，无需换程序'
+            % r['exe_version'])
     total = sum(int(p.get('size') or 0) for p in pending)
     log('    ↑ 有 %d 个资源需要更新（约 %.1f MB）'
         % (len(pending), total / 1024 / 1024))

@@ -1,20 +1,20 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.0.2",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.2",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.2/ArcaeaOFFLINEpro.exe",
+  "version": "1.0.3",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.3",
+  "download": "",
   "sha256": "",
-  "codeChanged": false,
-  "notes": "只更新曲目数据与封面（Particle Arts），程序本身未改动，老版本会自动增量下载。"
+  "codeChanged": true,
+  "notes": "测试"
  },
  "assets": {
-  "gameVersion": "6.0.0",
-  "updatedAt": 1796749164
+  "gameVersion": "",
+  "updatedAt": 1796786329
  },
  "files": [
   {
@@ -3796,6 +3796,18 @@
    "size": 22874,
    "sha256": "91555fa7f12c626f61520c153aca476070d7631039301a2b78c2b3c7fe758fd1",
    "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0_selected.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_0_selected_trimmed.png",
+   "size": 22445,
+   "sha256": "03fcb7dd6249f7f01d1138c0184d127eb4fc85b5296069ccbce3ba5e35d9c817",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0_selected_trimmed.png"
+  },
+  {
+   "path": "assets/img/layouts/difficulty_selector_0_trimmed.png",
+   "size": 22728,
+   "sha256": "3eb0a6136e22e1432bf9ecae5c3826080f0f87d7f731b82bdccc9b6d841e734c",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/difficulty_selector_0_trimmed.png"
   },
   {
    "path": "assets/img/layouts/difficulty_selector_1.png",

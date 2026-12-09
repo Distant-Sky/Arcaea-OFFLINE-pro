@@ -19,7 +19,10 @@ const RC_NAME = { 0: 'PAST', 1: 'PRESENT', 2: 'FUTURE', 3: 'BEYOND', 4: 'ETERNAL
    减去半个框（numW/2、numH/2）得到，保证数字落在菱形正中，而不是整张图的中间。
    numDy 是字体视觉重心的垂直补偿（数字默认略偏上）。 */
 const DIFF_UI = {
-  0: { file: 'difficulty_selector_0', w: 293, h: 124, numX: 133, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
+  /* PST 用裁剪版素材：原图 293x124 左侧带一段游戏难度选择器的延伸装饰条，
+     放进卡片会比其他难度宽出一大截。tools/make_pst_badge.py 裁掉左侧 146px
+     并按 FTR 的宽高比补齐留白，得到 209x124。数字位置跟着整体左移。 */
+  0: { file: 'difficulty_selector_0_trimmed', w: 209, h: 124, numX: 25, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
   1: { file: 'difficulty_selector_1', w: 218, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
   2: { file: 'difficulty_selector_2', w: 218, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
   3: { file: 'difficulty_selector_3', w: 209, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
@@ -167,21 +170,67 @@ function scoreToStep(constant, rawScore, notes) {
     constant + (h - 9500000) / 300000, 0);
 }
 
-/* 表格 K 列：准度（纯小 P 数）；MAX（-1）时准度 = 物量。
-   未游玩（H=0）时表格给 K=0（不是 -1），以便 N 列算出满额失分。 */
+/* 表格 K 列：准度（大P数量）。逐字照抄查分表公式：
+     =IF(H=-1, J, FLOOR(H-FLOOR(H/5000000*J,1)*5000000/J,1) + 1-FLOOR(H/10000000,1))
+      + IF(H=0, -1, 0)
+
+   对应到本文件：
+     H = 分数（-1 表示 MAX），J = 物量
+     FLOOR(x, 1) 就是 JS 的 Math.floor(x)
+
+   准度 = K / J。MAX 时 K = J，准度 100%；
+   未 MAX 时 K < J，准度不足 100%。没有任何额外估算或分段。 */
 function scoreToPure(rawScore, notes) {
   if (!notes) return 0;
-  if (rawScore === -1) return notes;
-  if (rawScore === 0) return 0;
+  if (rawScore === -1) return notes;                   // IF(H=-1, J)
   const h = normScore(rawScore, notes);
-  if (h <= 0) return 0;
-  return Math.floor(h - Math.floor(h / 5000000 * notes, 1) * 5000000 / notes, 1)
+  /* 主项：FLOOR(H - FLOOR(H/5000000*J,1)*5000000/J, 1) + 1 - FLOOR(H/10000000,1) */
+  let k = Math.floor(h - Math.floor(h / 5000000 * notes, 1) * 5000000 / notes, 1)
     + 1 - Math.floor(h / PM_SCORE, 1);
+  /* 尾项：IF(H=0, -1, 0) */
+  if (h === 0) k -= 1;
+  return k;
 }
-/* 准度百分比（K/J） */
-function accOf(rawScore, notes) {
+
+/* 与 scoreToPure 完全相同的公式（失分 N 列用的也是这张表 K 列）。
+   保留这个别名只是为了 lossOf 读起来清楚：它要的是「大P数量」。 */
+function exactPureOf(rawScore, notes) {
+  return scoreToPure(rawScore, notes);
+}
+
+/* 真实判定 → 准度（大P率）：大P数量 / 实际应打物量。
+   只有 MAX 才是 100%，有任何 FAR/MISS 都不到 100%。
+
+   分母用 PURE+FAR+MISS 而不是 songs.json 的 notes：
+   官方接口的 notes 对早期谱面会多算（废弃 NOTE 仍计入），
+   例如 Lost Civilization 报 462 而实际只有 446 个可打 NOTE。
+   证据：分数 - 1e7 恰好等于大P数量（1725/1734 条吻合）。
+
+   @param detail  {pure, far, lost} 判定明细
+   @param rawScore 分数（-1 = MAX） */
+function accFromDetail(detail, notes, rawScore) {
+  if (rawScore === -1) return 1;
+  if (!detail) return null;
+  const pure = Number(detail.pure);
+  if (!Number.isFinite(pure)) return null;
+  const far = Number(detail.far) || 0;
+  const lost = Number(detail.lost) || 0;
+  const total = pure + far + lost;
+  if (!total) return null;
+  return pure / total;
+}
+
+/* 准度主入口：有真实判定就用真实判定，没有就用查分表 K 列公式算 K/J。
+   @param rawScore 分数（-1 = MAX）
+   @param notes    物量
+   @param detail   可选的 {pure, far, lost}
+
+   ★ 绝对不能用「分数 > 1e7 就当 100%」的短路——
+     PM 不代表全大P，只要有一个 FAR 准度就不足 100%。 */
+function accOf(rawScore, notes, detail) {
+  const real = accFromDetail(detail, notes, rawScore);
+  if (real != null) return real;
   if (!notes) return 0;
-  if (isPmScore(rawScore)) return 1;
   return Math.max(0, Math.min(1, scoreToPure(rawScore, notes) / notes));
 }
 /* 表格 N 列：失分数；PST/PRS 不参与（返回 null）
@@ -200,7 +249,7 @@ function lossOf(constant, rawScore, notes, rc, exact, srvNotes) {
   if (rc != null && rc < 2) return null;
   if (!(constant > 0) || !notes) return 0;
   const h = (exact != null && Number.isFinite(exact) && exact > 0) ? exact : normScore(rawScore, notes);
-  const k = Math.max(0, scoreToPure(rawScore === 0 ? 0 : rawScore, notes));
+  const k = Math.max(0, exactPureOf(rawScore === 0 ? 0 : rawScore, notes));
   /* ★ 异常物量：只影响失分，不影响准度。
      两个失分项里的「物量」全部换成服务器物量 base：
        第一项 (1e7 + 物量 - H)：服务器物量越大，同一分数离服务器的满分越远 → 失分可变大
@@ -601,13 +650,15 @@ function computePlayer(scores, extra) {
     const n = normScore(raw, c.notes);
     if (n >= PM_SCORE) pm++;                     // 分数 > 1e7 即 PM（含 MAX）
     if (state.maxKeys && state.maxKeys.has(c.key)) pmMax++;   // 服务器 belowMax === 0
-    const acc = accOf(raw, c.notes);
+    const acc = accOf(raw, c.notes, c.detail);
     if (acc > 0) { accSum += acc; accN++; }
     const loss = lossOf(c.constant, raw, c.notes, c.rc, null, c.srvNotes);
     if (loss != null) { lossSum += loss; lossN++; }
     played.push({
       chart: c, score: raw, norm: n, ptt: scoreToPtt(c.constant, raw, c.notes),
-      pure: scoreToPure(raw, c.notes), acc, loss,
+      pure: accFromDetail(c.detail, c.notes, raw) != null
+        ? Math.round(accFromDetail(c.detail, c.notes, raw) * c.notes)
+        : scoreToPure(raw, c.notes), acc, loss,
     });
   }
   played.sort((a, b) => b.ptt - a.ptt || b.norm - a.norm);
@@ -1086,7 +1137,7 @@ function renderStats() {
     const pm = all.filter((c) => isPmScore(scoreOf(c), c.notes));
     const avg = played.length ? played.reduce((a, c) => a + normScore(scoreOf(c), c.notes), 0) / played.length : 0;
     const avgPtt = played.length ? played.reduce((a, c) => a + scoreToPtt(c.constant, scoreOf(c), c.notes), 0) / played.length : 0;
-    const avgAcc = played.length ? played.reduce((a, c) => a + accOf(scoreOf(c), c.notes), 0) / played.length : 0;
+    const avgAcc = played.length ? played.reduce((a, c) => a + accOf(scoreOf(c), c.notes, c.detail), 0) / played.length : 0;
     rows.push(`<tr><td>${RC_NAME[rc]}</td><td>${played.length}/${all.length}</td><td>${pm.length}</td><td>${played.length ? fmtScore(Math.round(avg)) : '—'}</td><td>${played.length ? (avgAcc * 100).toFixed(2) + '%' : '—'}</td><td>${played.length ? avgPtt.toFixed(2) : '—'}</td></tr>`);
   }
   $('#diff-table').innerHTML = `<thead><tr><th>难度</th><th>游玩</th><th>PM</th><th>平均分</th><th>平均准度</th><th>平均 PTT</th></tr></thead><tbody>${rows.join('')}</tbody>`;
@@ -1186,7 +1237,7 @@ function detailHTML(chart, rank) {
   /* PM 用真实分数（1e7 + 物量）参与公式，准度/失分才正确 */
   const ptt = played ? scoreToPtt(g, raw, n) : 0;
   const pure = played ? scoreToPure(raw, n) : 0;
-  const acc = played ? accOf(raw, n) : 0;
+  const acc = played ? accOf(raw, n, chart.detail) : 0;
   const loss = played ? lossOf(g, raw, n, chart.rc, null, chart.srvNotes) : null;
   /* 距离满分只用正常物量：异常物量只影响失分，对正常游玩的玩家没有任何影响 */
   const slack = played ? slackOf(raw, n) : n + PM_SCORE;
@@ -1780,11 +1831,79 @@ async function unzipText(buf, preferName) {
   return new TextDecoder('utf-8').decode(out);
 }
 
+/* ---------------- 通用进度条 ----------------
+   给「耗时较长」的数据源用：官方 aol 抓取、yurisaki 下载。
+   st3 和万能查分表是本地文件瞬时解析，不需要进度条。
+
+   用法：
+     showProgress(anchorEl, 0~100)   在 anchorEl 下方插入/更新进度条
+     hideProgress(anchorEl)          移除
+   进度条挂在 anchorEl 之后，不依赖具体 id，多个面板可各用各的。 */
+
+let _progressSeq = 0;
+
+function _progressKey(anchorEl) {
+  if (!anchorEl) return null;
+  if (!anchorEl.dataset.progressId) {
+    _progressSeq += 1;
+    anchorEl.dataset.progressId = 'pg' + _progressSeq;
+  }
+  return 'progress-' + anchorEl.dataset.progressId;
+}
+
+function showProgress(anchorEl, pct, text) {
+  const key = _progressKey(anchorEl);
+  if (!key || !anchorEl.parentNode) return;
+  let box = document.getElementById(key);
+  if (!box) {
+    box = document.createElement('div');
+    box.id = key;
+    box.className = 'fs-progress';
+    const bar = document.createElement('div');
+    bar.className = 'fs-progress-bar';
+    const inner = document.createElement('div');
+    inner.className = 'fs-progress-inner';
+    bar.appendChild(inner);
+    const label = document.createElement('div');
+    label.className = 'fs-progress-text';
+    box.appendChild(bar);
+    box.appendChild(label);
+    anchorEl.parentNode.insertBefore(box, anchorEl.nextSibling);
+  }
+  const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  const inner = box.querySelector('.fs-progress-inner');
+  if (inner) inner.style.width = p + '%';
+  const label = box.querySelector('.fs-progress-text');
+  if (label) label.textContent = text || (p + '%');
+}
+
+function hideProgress(anchorEl) {
+  const key = _progressKey(anchorEl);
+  if (!key) return;
+  const box = document.getElementById(key);
+  if (box) box.remove();
+}
+
+/* 把「下载中」的字节数变成可读进度：有总长就按百分比，没有就显示已下载量 */
+function showDownloadProgress(anchorEl, loaded, total) {
+  const mb = (loaded / 1048576).toFixed(1);
+  if (total > 0) {
+    const pct = loaded / total * 100;
+    showProgress(anchorEl, pct, mb + ' / ' + (total / 1048576).toFixed(1) + ' MB');
+  } else {
+    /* 服务器没给 Content-Length：用渐近式假进度，最多到 90% */
+    const fake = 90 * (1 - Math.exp(-loaded / (2 * 1048576)));
+    showProgress(anchorEl, fake, '已下载 ' + mb + ' MB');
+  }
+}
+
 async function fetchYurisaki() {
   const suffix = ($('#ys-suffix').value || '').trim();
+  const statusEl = $('#ys-status');
   if (!suffix) { ysStatus('请先填网页后缀', 'bad'); return; }
   const clean = suffix.replace(/^https?:\/\/[^/]+\//i, '').replace(/\/+$/, '');
   ysStatus('正在下载导出包…');
+  showProgress(statusEl, 2, '正在连接…');
   try {
     const url = '/__local/yurisaki';
     const res = await fetch(url, {
@@ -1793,22 +1912,55 @@ async function fetchYurisaki() {
       body: JSON.stringify({ suffix: clean }),
     });
     if (!res.ok) {
+      hideProgress(statusEl);
       const e = await res.json().catch(() => ({}));
       ysStatus('下载失败：' + (e.error || ('HTTP ' + res.status)), 'bad');
       return;
     }
+
+    /* 边读边报进度：res.body 是流，能拿到「已下载多少」 */
+    const total = Number(res.headers.get('Content-Length') || 0);
+    let buf;
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        showDownloadProgress(statusEl, loaded, total);
+      }
+      const len = chunks.reduce((a, c) => a + c.length, 0);
+      buf = new Uint8Array(len);
+      let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.length; }
+      buf = buf.buffer;
+    } else {
+      buf = await res.arrayBuffer();
+    }
+
+    showProgress(statusEl, 92, '正在解压…');
     ysStatus('已下载，正在解析…');
-    const buf = await res.arrayBuffer();
     const text = await unzipText(buf, ['all_scores.csv', 'best_scores.csv', '.csv']);
+    showProgress(statusEl, 96, '正在匹配谱面…');
     const result = parseCsvScores(parseCSV(text), 'yurisaki 导出');
-    if (!result.matched) { ysStatus('解析到了但没有匹配上任何谱面', 'bad'); return; }
+    if (!result.matched) {
+      hideProgress(statusEl);
+      ysStatus('解析到了但没有匹配上任何谱面', 'bad');
+      return;
+    }
     result.server = null;
     result.slot = 'yurisaki';
+    showProgress(statusEl, 100, '完成');
     ysStatus(`导入成功：${result.matched} 个谱面` +
       (result.unmatched ? `，${result.unmatched} 条未匹配` : ''), 'ok');
     applyData(result, { name: 'yurisaki 导出' });
     closeModal();
+    setTimeout(() => hideProgress(statusEl), 1200);
   } catch (err) {
+    hideProgress(statusEl);
     ysStatus('失败：' + (err && err.message ? err.message : err), 'bad');
   }
 }
@@ -1917,6 +2069,7 @@ async function startTapTapLogin() {
    这样扫码成功后用户不需要手动做任何事。 */
 async function exchangeXDSession(kid, macKey) {
   setQrStatus('扫码成功，正在交给本地程序拉取成绩…');
+  let jobId = null;
   try {
     const ping = await fetch('/__local/ping', { cache: 'no-store' });
     if (!ping.ok) throw new Error('no local service');
@@ -1926,20 +2079,367 @@ async function exchangeXDSession(kid, macKey) {
       body: JSON.stringify({ kid, macKey }),
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok) {
-      setQrStatus('成绩已导入，正在刷新…', 'ok');
-      onlineCache = {};                 /* 清掉旧缓存，重新检测 */
-      await checkOnline(true);
-      toast('国服成绩已导入');
-    } else {
-      setQrStatus('导入失败（' + (data.stage || '未知') + '）：' +
-        String(data.log || '').slice(-160), 'bad');
+
+    /* 服务端改成异步任务：返回 job id 就轮询，避免长请求被浏览器掐断 */
+    if (res.ok && data.async && data.job) {
+      jobId = data.job;
+      /* 轮询本身不该把异常抛到外层：外层 catch 会把它误报成
+         「进度查询中断」。这里兜住，失败原因写进状态栏可见。 */
+      try {
+        await pollFetchJob(jobId, null, null, $('#qr-status'), false);
+      } catch (e) {
+        console.error('[fetch job] 轮询异常', e);
+        setQrStatus('抓取过程中出错：' +
+          (e && e.message ? e.message : String(e)) +
+          '　成绩可能已部分写入，刷新页面查看；若仍无数据请重新扫码。', 'warn');
+      }
+      return;
     }
+    if (res.ok && data.ok) {
+      /* 老服务端（同步返回）的兼容路径：同样自动载入 */
+      setQrStatus('成绩已抓取完毕，正在载入…', 'ok');
+      onlineCache = {};
+      await checkOnline(true);
+      if (onlineCache.cn && onlineCache.cn.ok) {
+        if (onlineServer !== 'cn') switchServer('cn');
+        await useOfficialData(true);
+      }
+      return;
+    }
+    showFetchError(data, kid, macKey);
   } catch (err) {
-    /* 本地服务不可用 */
-    setQrStatus('浏览器跨域被拦截，且本地服务未启动。' +
-      '请在项目目录运行 tools/fetch_official_scores.py --server cn', 'warn');
+    /* 走不到这里就说明连 ping 都失败了 —— 本地服务真没起来 */
+    if (jobId) {
+      setQrStatus('抓取任务的进度查询中断了，但任务可能还在跑。' +
+        '稍等片刻刷新页面看看。', 'warn');
+    } else {
+      setQrStatus('浏览器跨域被拦截，且本地服务未启动。' +
+        '请确认程序窗口还开着（服务在 8000 端口）。', 'warn');
+    }
   }
+}
+
+/* ---------------- 国际服：账号密码代登录 ----------------
+   用户在网页里填 Arcaea Online 的账号（邮箱/用户名/ID）和密码，
+   交给本地服务去调官方登录接口换会话，再抓成绩。
+   密码只在这一次请求里传给本机 127.0.0.1，用完即弃，不写盘、不记日志。 */
+
+function aolStatus(text, cls) {
+  const el = $('#aol-status');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'qr-status' + (cls ? ' ' + cls : '');
+}
+
+function aolSay(text, cls) { aolStatus(text, cls); }
+
+async function loginGlobalAndFetch(account, password) {
+  aolStatus('正在向官方验证账号…');
+  let jobId = null;
+  try {
+    const ping = await fetch('/__local/ping', { cache: 'no-store' });
+    if (!ping.ok) throw new Error('no local service');
+
+    const res = await fetch('/__local/fetch-global', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: account, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+
+    /* 登录阶段就失败（密码错、没开通 AOL 等）：
+       只要服务端标了 stage=login 且没起任务，就把原因原样展示出来，
+       不要再吞成一句笼统的「登录失败」。 */
+    if (!data.async && (data.stage === 'login' || !res.ok)) {
+      aolStatus(data.error || ('登录失败（HTTP ' + res.status + '）'), 'bad');
+      return false;
+    }
+    if (res.ok && data.async && data.job) {
+      jobId = data.job;
+      aolStatus('登录成功，开始抓取成绩…', 'ok');
+      try {
+        await pollFetchJob(jobId, 900, aolSay, $('#aol-status'), true);
+      } catch (e) {
+        console.error('[global fetch] 轮询异常', e);
+        aolStatus('抓取过程中出错：' + (e && e.message ? e.message : e), 'warn');
+        return false;
+      }
+      return true;
+    }
+    if (res.ok && data.ok) {
+      /* 老服务端（同步返回）的兼容路径：同样自动载入 */
+      onlineCache = {};
+      await checkOnline(true);
+      if (onlineCache.global && onlineCache.global.ok) {
+        if (onlineServer !== 'global') switchServer('global');
+        await useOfficialData(true);
+      }
+      return true;
+    }
+    aolStatus(data.error || ('请求失败（HTTP ' + res.status + '）'), 'bad');
+    return false;
+  } catch (err) {
+    aolStatus(jobId
+      ? '进度查询断了，任务可能还在跑，刷新页面可以接上。'
+      : '连不上本地服务，请确认程序窗口还开着。', 'warn');
+    return false;
+  }
+}
+
+function bindAolLogin() {
+  const btn = $('#btn-aol-login');
+  const web = $('#btn-aol-web');
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      const accEl = $('#aol-account');
+      const pwEl = $('#aol-password');
+      const account = (accEl && accEl.value || '').trim();
+      const password = (pwEl && pwEl.value || '');
+      if (!account || !password) {
+        aolStatus('请把账号和密码都填上。', 'bad');
+        return;
+      }
+      btn.disabled = true;
+      const old = btn.textContent;
+      btn.textContent = '登录中…';
+      const ok = await loginGlobalAndFetch(account, password);
+      if (pwEl) pwEl.value = '';          /* 密码用完立刻清掉，不在页面上留 */
+      btn.disabled = false;
+      btn.textContent = old;
+      if (ok) closeModal();
+    });
+  }
+  if (web) {
+    web.addEventListener('click', () => {
+      const url = web.dataset.url || 'https://arcaea.lowiro.com/zh';
+      window.open(url, '_blank', 'noopener');
+    });
+  }
+}
+
+/* 轮询抓取任务进度。服务端把慢活儿放后台，
+   网页每隔一会儿问一次，就不会因为长请求超时。
+   sayFn 可选：把状态写到别的元素（国际服和国服各用各的状态栏）。 */
+async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
+  const say = sayFn || setQrStatus;
+  /* 进度条挂在这个状态元素下面；不传就用国服那个（老行为） */
+  const pgEl = statusEl || $('#qr-status');
+  const limit = maxSeconds || 600;
+  const t0 = Date.now();
+  let lastStage = '';
+  let missStreak = 0;           /* 连续查询失败次数 */
+  for (;;) {
+    if (Date.now() - t0 > limit * 1000) {
+      say('等了很久还没抓完，任务可能仍在后台继续。' +
+        '刷新页面可以看到最新进度。', 'warn');
+      return;
+    }
+    await new Promise(r => setTimeout(r, 700));
+    let j;
+    try {
+      const q = jobId ? '?id=' + encodeURIComponent(jobId) : '';
+      const r = await fetch('/__local/job' + q, { cache: 'no-store' });
+      if (r.status === 404) {
+        /* 只有服务端明确说「没有这个任务」才判定丢失 */
+        say('抓取任务已丢失（服务可能重启过），请重新扫码。', 'bad');
+        return;
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      j = await r.json();
+      missStreak = 0;
+    } catch (e) {
+      /* 单次查询失败（网络抖动、服务端忙）不算数，继续问。
+         连续失败很多次才提示，避免一句「中断了」吓到用户。 */
+      missStreak += 1;
+      if (missStreak >= 12) {
+        say('连不上本地服务，抓取可能已经中断。' +
+          '请确认程序窗口还开着，然后重新扫码。', 'warn');
+        return;
+      }
+      say('进度同步中…（第 ' + missStreak + ' 次重试）');
+      continue;
+    }
+
+    const secs = Math.round(j.elapsed || 0);
+    const p = j.progress;
+
+    if (j.state === 'running') {
+      if (j.stage === 'build') {
+        /* 抓取完成、正在整理数据。这里必须 continue（继续轮询等它跑完），
+           以前误写成 return，会在 5/5 之后的整理阶段直接掐断轮询，
+           页面就停在「正在整理」再也不动。 */
+        say('成绩已抓取完毕，正在整理数据…（已用 ' + secs + ' 秒）');
+        updateFetchProgressBar(99, pgEl);
+        continue;
+      }
+      if (p && p.phase) {
+        /* 没有具体数字的阶段（登录、连服务器）也要有反馈 */
+        say(p.phase + '（已用 ' + secs + ' 秒）');
+        continue;
+      }
+      if (p && p.diffs) {
+        /* 两层进度：第几档（粗）+ 当前档抓了多少条（细） */
+        const diffPart = p.label
+          ? '第 ' + p.diff + '/' + p.diffs + ' 档 ' + p.label
+          : '';
+        let cntPart = '';
+        /* 档位完成时 done/total 是「第几档/共几档」，不是条数，
+           这种情况只显示档位，别算成「已抓 4/5 条」。 */
+        const isCount = p.total > 0 && p.total !== p.diffs;
+        let pct = Math.round((p.diff || 0) / p.diffs * 100);
+        if (isCount) {
+          const inner = Math.min(100, Math.round(p.done / p.total * 100));
+          cntPart = ' · 已抓 ' + p.done + ' / ' + p.total + ' 条（' + inner + '%）';
+          /* 整体进度 = 已完成的档 + 当前档内的完成度 */
+          pct = Math.min(99, Math.round(((p.diff - 1) + inner / 100) / p.diffs * 100));
+        }
+        say('正在抓取成绩：' + diffPart + cntPart +
+          ' · 已用 ' + secs + ' 秒');
+        updateFetchProgressBar(pct, pgEl);
+      } else {
+        const label = { fetch: '正在连接官方服务器', build: '正在整理数据' };
+        say((label[j.stage] || '处理中') + '…（已用 ' + secs + ' 秒）');
+      }
+      lastStage = j.stage;
+      continue;
+    }
+
+    removeFetchProgressBar(pgEl);
+
+    if (j.state === 'done') {
+      const isGlobal = j.server === 'global' ||
+        (j.server == null && isGlobalFetch);
+      const label = isGlobal ? '国际服' : '国服';
+      say('成绩已抓取完毕，正在载入…', 'ok');
+      onlineCache = {};
+      /* 抓完直接把数据载进界面：以前只刷新了状态、要用户再点
+         「使用官方数据」才看得到成绩，等于白抓一场。 */
+      try {
+        await checkOnline(true);
+        const cached = onlineCache[isGlobal ? 'global' : 'cn'];
+        if (cached && cached.ok) {
+          /* 切到对应服务器再用它的数据，避免串号 */
+          if (onlineServer !== (isGlobal ? 'global' : 'cn')) {
+            switchServer(isGlobal ? 'global' : 'cn');
+          }
+          await useOfficialData(true);
+        }
+      } catch (e) {
+        console.error('[fetch job] 自动载入失败', e);
+        say(label + '成绩已抓取，但自动载入失败：' +
+          (e && e.message ? e.message : e) + '　点「使用官方数据」重试。', 'warn');
+        return;
+      }
+      say('成绩已导入，正在刷新…', 'ok');
+      toast(label + '成绩已导入');
+      return;
+    }
+    if (j.state === 'failed') {
+      showFetchError(j, null, null);
+      return;
+    }
+  }
+}
+
+/* 进度条：贴在「当前这个状态栏」下面的一条细横线。
+   国际服和国服各有自己的状态元素，进度条必须跟着各自的状态走，
+   否则国际服抓取时会把进度画到国服那一栏去。 */
+let _progressAnchor = null;      /* 当前进度条挂在哪个状态元素下 */
+
+function updateFetchProgressBar(pct, anchorEl) {
+  const box = anchorEl || _progressAnchor || $('#qr-status');
+  if (!box || !box.parentNode) return;
+  _progressAnchor = box;
+  let el = box._fetchBar;
+  if (!el || !el.parentNode) {
+    el = document.createElement('div');
+    el.style.cssText = 'height:4px;border-radius:2px;background:rgba(255,255,255,.15);' +
+      'margin:6px 0 0;overflow:hidden;';
+    const inner = document.createElement('div');
+    inner.style.cssText = 'height:100%;width:0;background:currentColor;' +
+      'transition:width .3s ease;opacity:.75;';
+    el.appendChild(inner);
+    box.parentNode.insertBefore(el, box.nextSibling);
+    box._fetchBar = el;
+  }
+  const inner = el.firstChild;
+  if (inner) inner.style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
+
+function removeFetchProgressBar(anchorEl) {
+  const box = anchorEl || _progressAnchor;
+  if (box && box._fetchBar) {
+    box._fetchBar.remove();
+    box._fetchBar = null;
+  }
+  _progressAnchor = null;
+}
+
+/* 失败时：把后端日志翻译成人话，并给「重试」按钮 */
+function showFetchError(data, kid, macKey) {
+  const log = String((data && (data.log || data.error)) || '');
+  const text = friendlyFetchError(log, data && data.stage);
+  setQrStatus(text.main, text.level);
+  if (!text.retry || !kid) return;
+  const el = $('#qr-status');
+  if (!el) return;
+  const b = document.createElement('button');
+  b.className = 'btn ghost';
+  b.textContent = '重试';
+  b.style.marginLeft = '8px';
+  b.onclick = async () => {
+    b.disabled = true;
+    b.textContent = '重试中…';
+    await exchangeXDSession(kid, macKey);
+  };
+  el.appendChild(b);
+}
+
+/* 把抓取脚本的原始报错整理成用户能看懂的一句话。
+   返回 { main, level, retry }：
+     main  = 展示文案
+     level = setQrStatus 用的样式类（bad / warn）
+     retry = 是否值得提供一个「重试」按钮 */
+function friendlyFetchError(log, stage) {
+  const s = String(log || '');
+  const gw = s.match(/HTTP\s*(502|503|504)/)
+    || (s.includes('Gateway Time-out') || s.includes('Gateway Timeout')
+        ? [null, '504'] : null);
+  if (gw) {
+    return {
+      main: `服务器网关超时（HTTP ${gw[1]}）。这是官方服务器繁忙，不是你的账号问题，等十几秒再点重试通常就好。`,
+      level: 'warn',
+      retry: true,
+    };
+  }
+  if (/HTTP\s*401|HTTP\s*403/.test(s)) {
+    return {
+      main: '登录状态已失效，请重新扫码登录。',
+      level: 'bad',
+      retry: false,
+    };
+  }
+  if (/没有在任何浏览器里找到|没有找到.*sid/.test(s)) {
+    return {
+      main: '没能读到登录状态。请在弹出的窗口里用 TapTap App 扫码登录。',
+      level: 'bad',
+      retry: false,
+    };
+  }
+  if (/timed out|Timeout|超时/.test(s)) {
+    return {
+      main: '连接官方服务器超时。请检查网络后重试。',
+      level: 'warn',
+      retry: true,
+    };
+  }
+  /* 兜底：保留最后一行，至少能看出是哪一步出错 */
+  const last = (s.trim().splitlines().pop() || '').trim();
+  return {
+    main: `导入失败（${stage || '未知'}）${last ? '：' + last.slice(-120) : ''}`,
+    level: 'bad',
+    retry: true,
+  };
 }
 const TABLE_URL = 'assets/tables/' + encodeURIComponent('Arcaea万能查分表7.3.1-模板.xlsx');
 
@@ -1966,7 +2466,11 @@ const SERVERS = {
   },
 };
 let onlineServer = 'global';          /* 当前选中的服务器 */
-const onlineCache = {};               /* 每个服务器各自的检测结果 */
+/* 每个服务器各自的检测结果。
+   这里必须是 let：抓取完成、重新检测时都会整体替换成新对象
+   （onlineCache = {}），用 const 会抛
+   「Assignment to constant variable」——之前抓取一跑完就报这个。 */
+let onlineCache = {};
 
 /* 示例数据是程序生成的假数据：只做角标提示，不限制任何操作 */
 function setDemoMode(on) {
@@ -1983,19 +2487,45 @@ async function checkOnline(force) {
   if (onlineCache[onlineServer] && !force) { renderOnlineState(onlineCache[onlineServer]); return; }
   el.textContent = `正在检测${srv.label}官方数据…`;
   el.className = 'src-note';
+  showProgress(el, 3, '正在连接…');
   try {
+    /* 官方数据文件有几百 KB，用流式读取顺便报进度 */
     const res = await fetch(srv.file, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const payload = await res.json();
+    const total = Number(res.headers.get('Content-Length') || 0);
+    let payload;
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      const chunks = [];
+      let loaded = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        loaded += value.length;
+        showDownloadProgress(el, loaded, total);
+      }
+      const len = chunks.reduce((a, c) => a + c.length, 0);
+      const merged = new Uint8Array(len);
+      let off = 0;
+      for (const c of chunks) { merged.set(c, off); off += c.length; }
+      showProgress(el, 95, '正在解析…');
+      payload = JSON.parse(new TextDecoder('utf-8').decode(merged));
+    } else {
+      payload = await res.json();
+    }
     const meta = payload.meta || {};
     const charts = payload.scores ? payload.scores.length : 0;
     let ageDays = null;
     if (meta.fetchedAt) ageDays = (Date.now() / 1000 - meta.fetchedAt) / 86400;
     onlineCache[onlineServer] = { ok: true, charts, meta, ageDays, payload };
+    showProgress(el, 100, '完成');
   } catch (err) {
     onlineCache[onlineServer] = { ok: false, err: err.message };
   }
   renderOnlineState(onlineCache[onlineServer]);
+  /* 成功后稍等一下再收起，让用户看到 100% */
+  setTimeout(() => hideProgress(el), 800);
 }
 
 /* 切换国际服 / 国服 */
@@ -2005,21 +2535,25 @@ function switchServer(key) {
   document.querySelectorAll('.server-tab').forEach((t) => {
     t.classList.toggle('active', t.dataset.server === key);
   });
+  /* renderServerTexts 负责两个面板谁显示谁隐藏 */
   renderServerTexts();
-  /* TapTap 扫码框只对国服显示 */
-  const qr = $('#qr-box');
-  if (qr) qr.classList.toggle('hidden', key !== 'cn');
   if (key === 'cn') setQrStatus('');
+  const ast = $('#aol-status');
+  if (ast) ast.textContent = '';
   checkOnline();
 }
 
-/* 按当前服务器刷新面板上的文案（登录链接、命令、说明） */
+/* 按当前服务器刷新面板：国际服显示账号登录，国服显示扫码 */
 function renderServerTexts() {
   const srv = SERVERS[onlineServer] || SERVERS.global;
-  const link = $('#online-login-link');
-  if (link) { link.href = srv.loginUrl; link.textContent = srv.loginName; }
-  const cmd = $('#online-cmd-text');
-  if (cmd) cmd.textContent = srv.cmd + ' && python tools/build_official_player.py';
+  const isGlobal = onlineServer === 'global';
+  const aolBox = $('#aol-box');
+  if (aolBox) aolBox.classList.toggle('hidden', !isGlobal);
+  const qr = $('#qr-box');
+  if (qr) qr.classList.toggle('hidden', isGlobal);
+  /* 「在浏览器打开官网」按钮跟着服务器走 */
+  const web = $('#btn-aol-web');
+  if (web) web.dataset.url = srv.loginUrl;
 }
 
 function renderOnlineState(st) {
@@ -2044,7 +2578,7 @@ function renderOnlineState(st) {
 }
 
 /* 用官方数据载入 */
-async function useOfficialData() {
+async function useOfficialData(silent) {
   const cur = onlineCache[onlineServer];
   if (!cur || !cur.ok) return;
   const srv = SERVERS[onlineServer] || SERVERS.global;
@@ -2062,6 +2596,17 @@ async function useOfficialData() {
     if (row.score <= 0) continue;
     if (row.belowMax === 0) { maxKeys.add(chart.key); maxed++; scores.set(chart.key, -1); }
     else scores.set(chart.key, row.score);
+    /* 官方接口带判定明细（pure/far/miss），记下来给准度与详情用 */
+    if (row.pure != null) {
+      chart.detail = {
+        pure: Number(row.pure) || 0,
+        far: Number(row.far) || 0,
+        lost: Number(row.miss) || 0,
+        clear: row.clear != null ? Number(row.clear) : null,
+        time: row.time != null ? Number(row.time) : null,
+        source: 'official',
+      };
+    }
   }
   state.officialMax = maxed;
   state.maxKeys = maxKeys;
@@ -2069,8 +2614,14 @@ async function useOfficialData() {
   const name = srv.label + '官方账号';
   applyData({ scores, matched: scores.size, unmatched: skipped, source: name,
     extra: { name }, server: a_server }, { name });
-  closeModal();
-  toast(`已载入${srv.label}数据：${scores.size} 条成绩（MAX ${maxed}）`);
+  if (!silent) {
+    /* 自动载入（抓取完成后）不关弹窗、不多弹一次提示，
+       交给调用方决定界面怎么收尾 */
+    closeModal();
+    toast(`已载入${srv.label}数据：${scores.size} 条成绩（MAX ${maxed}）`);
+  } else {
+    toast(`${srv.label}成绩已导入：${scores.size} 条（MAX ${maxed}）`);
+  }
 }
 
 /* 查分表下载链接是否可用 */
@@ -2082,6 +2633,119 @@ async function checkTableDownload() {
     warn.classList.toggle('hidden', res.ok);
   } catch (err) {
     warn.classList.remove('hidden');
+  }
+}
+
+/* ---------------- 导出：带个人成绩的万能查分表 ----------------
+
+   做两件事：
+     1. 下载空白模板（不含成绩）
+     2. 把当前载入的成绩写进模板的 H 列，导出成新的 xlsx
+
+   模板结构（第一个工作表）：A=idx B=曲目 C=曲包 D=等级 E=版本
+                              F=难度 G=定数 H=分数 J=物量
+   只写 H 列（分数），其余全是模板自带的曲目信息和公式，
+   这样导出的文件既是完整查分表，又带着自己的成绩，回导也能识别。
+
+   分数写法遵循查分表约定：-1 表示 MAX，0/空表示未游玩。 */
+const TABLE_SHEET_NAME = 'Arcaea';
+
+/* 取当前成绩表：idx|rc -> 分数 */
+function collectScoresForExport() {
+  const out = [];
+  if (!state.songs) return out;
+  for (const song of state.songs) {
+    for (const d of song.diff) {
+      const key = chartKey(song.idx, d.rc);
+      const raw = state.scores.get(key);
+      if (raw == null || raw === 0) continue;
+      out.push({ idx: song.idx, rc: d.rc, score: raw });
+    }
+  }
+  return out;
+}
+
+/* 用模板生成带成绩的工作簿（ArrayBuffer） */
+async function buildFilledTable() {
+  if (typeof XLSX === 'undefined') throw new Error('表格组件未加载，请检查网络后刷新');
+  const list = collectScoresForExport();
+  if (!list.length) throw new Error('还没有载入任何成绩，先载入成绩再导出');
+
+  const res = await fetch(TABLE_URL, { cache: 'no-store' });
+  if (!res.ok) throw new Error('模板文件读取失败（' + res.status + '）');
+  const buf = await res.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array', cellStyles: true });
+
+  const name = wb.SheetNames.includes(TABLE_SHEET_NAME)
+    ? TABLE_SHEET_NAME : wb.SheetNames[0];
+  const ws = wb.Sheets[name];
+  if (!ws) throw new Error('模板里找不到工作表');
+
+  /* 建一个 idx|rc -> 行号 的索引（数据从第 2 行起） */
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  const rowOf = new Map();
+  for (let r = range.s.r + 1; r <= range.e.r; r++) {
+    const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];      // A 列 idx
+    const f = ws[XLSX.utils.encode_cell({ r, c: 5 })];      // F 列难度
+    if (!a || !f) continue;
+    const idx = Number(a.v), rc = Number(f.v);
+    if (!Number.isFinite(idx) || !Number.isFinite(rc)) continue;
+    rowOf.set(chartKey(idx, rc), r);
+  }
+
+  let written = 0, missed = 0;
+  for (const item of list) {
+    const r = rowOf.get(chartKey(item.idx, item.rc));
+    if (r == null) { missed++; continue; }
+    /* H 列：写数值。-1 直接写 -1，查分表的公式会当成 MAX。 */
+    ws[XLSX.utils.encode_cell({ r, c: 7 })] = { t: 'n', v: item.score };
+    written++;
+  }
+
+  /* 写完后把 H 列纳入工作表范围（原本 H 列是空的，可能没在 !ref 里） */
+  if (range.e.c < 7) { range.e.c = 7; ws['!ref'] = XLSX.utils.encode_range(range); }
+
+  return { wb, written, missed, name };
+}
+
+/* 下载：空白模板 */
+async function downloadBlankTable() {
+  const link = document.createElement('a');
+  link.href = TABLE_URL;
+  link.download = 'Arcaea万能查分表7.3.1-模板.xlsx';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  toast('正在下载空白模板（不含成绩）');
+}
+
+/* 下载：带上当前成绩 */
+async function downloadFilledTable() {
+  const btn = $('#btn-table-export');
+  if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+  try {
+    const { wb, written, missed } = await buildFilledTable();
+    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const d = new Date();
+    const stamp = d.getFullYear()
+      + String(d.getMonth() + 1).padStart(2, '0')
+      + String(d.getDate()).padStart(2, '0');
+    const fname = 'Arcaea万能查分表-成绩-' + stamp + '.xlsx';
+    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(missed
+      ? `已导出 ${written} 条成绩（${missed} 条在模板里找不到对应谱面）`
+      : `已导出 ${written} 条成绩`);
+  } catch (err) {
+    toast(err.message || '导出失败');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '导出成绩表'; }
   }
 }
 
@@ -2132,6 +2796,17 @@ async function loadDemo() {
        分数 > 1e7 只代表 PM（全 PURE），仍可能有扣分，不能当 MAX。 */
     if (row.belowMax === 0) { maxKeys.add(chart.key); officialMax++; scores.set(chart.key, -1); }
     else scores.set(chart.key, row.score);
+    /* 官方接口带判定明细（pure/far/miss），记下来给准度与详情用 */
+    if (row.pure != null) {
+      chart.detail = {
+        pure: Number(row.pure) || 0,
+        far: Number(row.far) || 0,
+        lost: Number(row.miss) || 0,
+        clear: row.clear != null ? Number(row.clear) : null,
+        time: row.time != null ? Number(row.time) : null,
+        source: 'official',
+      };
+    }
   }
   state.officialMax = officialMax;
   state.maxKeys = maxKeys;
@@ -2175,6 +2850,44 @@ async function boot() {
   });
   $('#btn-load').addEventListener('click', openModal);
   $('#btn-demo').addEventListener('click', loadDemo);
+
+  /* 查分表下载菜单：空白模板 / 带成绩导出 */
+  const tableMenu = $('#table-menu');
+  const openTableMenu = () => {
+    /* 打开时刷新「导出」按钮的可用状态 */
+    const btn = $('#btn-table-export');
+    const hint = $('#export-hint');
+    const n = collectScoresForExport().length;
+    if (btn) btn.disabled = n === 0;
+    if (hint) {
+      hint.textContent = n
+        ? `（当前 ${n} 条成绩）`
+        : '（先载入成绩才能用）';
+    }
+    if (tableMenu) tableMenu.classList.add('show');
+  };
+  const closeTableMenu = () => {
+    if (tableMenu) tableMenu.classList.remove('show');
+  };
+  const m = $('#btn-table-menu');
+  if (m) m.addEventListener('click', openTableMenu);
+  if (tableMenu) {
+    tableMenu.addEventListener('click', (e) => {
+      if (e.target.id === 'table-menu' || e.target.dataset.close === 'table-menu') closeTableMenu();
+    });
+  }
+  const blankBtn = $('#btn-table-blank');
+  if (blankBtn) blankBtn.addEventListener('click', () => { downloadBlankTable(); closeTableMenu(); });
+  const exportBtn = $('#btn-table-export');
+  if (exportBtn) exportBtn.addEventListener('click', async () => {
+    await downloadFilledTable();
+    closeTableMenu();
+  });
+  /* 查分表页签里的「下载万能查分表」链接也打开同一个菜单 */
+  document.querySelectorAll('[data-open="table-menu"]').forEach((el) => {
+    el.addEventListener('click', (e) => { e.preventDefault(); openTableMenu(); });
+  });
+
   if (state.songsMeta && state.songsMeta.gameVersion) {
     $('#btn-demo').title = `载入《${RESCUE_SOURCE}》里的真实成绩（已按 ${state.songsMeta.gameVersion} 曲目同步）`;
   }
@@ -2219,10 +2932,9 @@ async function boot() {
   document.querySelectorAll('.server-tab').forEach((t) => {
     t.addEventListener('click', () => switchServer(t.dataset.server));
   });
-  $('#btn-copy-cmd').addEventListener('click', () => {
-    const srv = SERVERS[onlineServer] || SERVERS.global;
-    copyText(srv.cmd + ' && python tools/build_official_player.py');
-  });
+  /* 国际服账号登录，以及面板初始显示状态 */
+  bindAolLogin();
+  renderServerTexts();
   $('#btn-copy-st3').addEventListener('click', () => copyText('python tools/import_st3.py'));
 
   /* 两个拖拽区（查分表 / 存档）走同一套处理 */
@@ -2319,4 +3031,44 @@ async function boot() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', boot);
+/* 页面刷新后，如果后台还有抓取任务在跑，自动接上进度条。
+   以前刷新会直接回到「没登录」的空状态，用户以为白等了。 */
+async function resumeRunningJob() {
+  try {
+    const r = await fetch('/__local/job', { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (!j || j.state !== 'running') return;
+    /* 按任务所属服务器决定挂到哪个状态栏，别画错位置 */
+    const isGlobal = j.server === 'global';
+    const statusEl = isGlobal ? $('#aol-status') : $('#qr-status');
+    if (!statusEl) return;
+    const say = isGlobal ? aolSay : setQrStatus;
+    say('检测到后台还在抓取成绩，已重新接上进度…');
+    pollFetchJob(j.id, null, say, statusEl, isGlobal);
+  } catch (e) { /* 服务没开就算了，不用打扰用户 */ }
+}
+
+/* 把未捕获的异常显示到界面上，而不是只在控制台里躺着。
+
+    以前同步/异步代码里出错（例如对 const 赋值），用户只看到一句
+    「抓取过程中出错：Assignment to constant variable」完全无从下手，
+    我们也拿不到行号。这里统一捕获，把第一条堆栈贴到状态栏，
+    现场就能定位是哪一行。 */
+window.addEventListener('error', (e) => {
+  const msg = '脚本错误：' + e.message +
+    (e.lineno ? '（app.js 第 ' + e.lineno + ' 行）' : '');
+  if (typeof aolStatus === 'function') aolStatus(msg, 'bad');
+  if (typeof setQrStatus === 'function') setQrStatus(msg, 'bad');
+});
+window.addEventListener('unhandledrejection', (e) => {
+  const r = e.reason;
+  const msg = '未处理的异常：' + (r && r.message ? r.message : String(r));
+  if (typeof aolStatus === 'function') aolStatus(msg, 'bad');
+  if (typeof setQrStatus === 'function') setQrStatus(msg, 'bad');
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  boot();
+  setTimeout(resumeRunningJob, 1200);
+});

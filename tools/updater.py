@@ -42,19 +42,74 @@ def _log(msg):
 
 # ---------------- 网络 ----------------
 
-def _fetch(url, timeout=None):
-    req = urllib.request.Request(url, headers={
+def _token():
+    """可选：从环境变量读 GitHub token（公开仓库不需要）。"""
+    return (os.environ.get('ARC_GH_TOKEN')
+            or os.environ.get('GITHUB_TOKEN') or '').strip()
+
+
+def _fetch(url, timeout=None, allow_json=True):
+    headers = {
         'User-Agent': '%s/%s' % (
             app_config.APP_NAME.replace(' ', '-'), app_config.APP_VERSION),
-        'Accept': 'application/json, */*',
-    })
+        'Accept': 'application/vnd.github+json' if allow_json else '*/*',
+    }
+    tok = _token()
+    if tok and 'api.github.com' in url:
+        headers['Authorization'] = 'Bearer %s' % tok
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout or app_config.NET_TIMEOUT) as r:
         return r.read()
 
+    # 注：请求头在公开仓库下即可匿名访问 Release API；
+    # 私有仓库必须认证，所以程序优先走 Release 资产里的清单文件。
+
+
+def _manifest_from_api():
+    """从 GitHub Release API 取最新清单。
+
+    注意不能用 /releases/latest：预发布版（prerelease）会被跳过，
+    测试版发布后用户就检测不到。这里列出最近若干个 release，
+    自己挑「带清单资产且版本号最大」的那个。
+    返回 (manifest_dict, base_url) 或抛出异常。
+    """
+    raw = _fetch(app_config.RELEASE_LIST_API)
+    releases = json.loads(raw.decode('utf-8'))
+    if not isinstance(releases, list):
+        raise ValueError('Release 列表格式不正确')
+
+    best = None       # (version_tuple, tag, url)
+    for rel in releases:
+        if rel.get('draft'):
+            continue
+        for a in (rel.get('assets') or []):
+            name = a.get('name') or ''
+            if not (name.startswith(app_config.MANIFEST_ASSET_PREFIX)
+                    and name.endswith('.json')):
+                continue
+            ver = name[len(app_config.MANIFEST_ASSET_PREFIX):-5]
+            key = parse_version(ver)
+            if best is None or key > best[0]:
+                best = (key, ver, a.get('browser_download_url'))
+    if not best or not best[2]:
+        raise ValueError('没有找到带更新清单的 Release')
+
+    data = json.loads(_fetch(best[2]).decode('utf-8'))
+    if not isinstance(data, dict) or 'files' not in data:
+        raise ValueError('清单格式不正确')
+    return data, best[2].rsplit('/', 1)[0]
+
 
 def fetch_manifest():
-    """拉取更新清单。依次尝试各个源，都失败返回 (None, 错误信息)。"""
+    """拉取更新清单。依次尝试 API 与各静态源，都失败返回 (None, 错误信息)。"""
     errors = []
+
+    # 首选：Release API（实时、无 CDN 缓存）
+    try:
+        return _manifest_from_api()
+    except Exception as e:
+        errors.append('Release API → %s' % e)
+
     base = None
     for url in app_config.MANIFEST_URLS:
         try:
@@ -116,9 +171,14 @@ def overlay_dir():
 
 
 def builtin_file(rel):
-    """内置资源里的同名文件（只读）。"""
-    root = getattr(sys, '_MEIPASS', None) or os.path.dirname(
-        os.path.abspath(__file__))
+    """内置资源里的同名文件（只读）。
+
+    * 打包运行：资源在 sys._MEIPASS 下
+    * 源码运行：资源在项目根（本文件所在目录的上一级）
+    """
+    root = getattr(sys, '_MEIPASS', None)
+    if not root:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(root, rel.replace('/', os.sep))
 
 
@@ -268,7 +328,14 @@ def check_updates():
 
     exe_info = manifest.get('exe') or {}
     exe_ver = exe_info.get('version') or result['remote_version']
-    result['exe_newer'] = is_newer(exe_ver, app_config.APP_VERSION)
+    # 只有「改了程序代码」的版本才值得下载 20MB 整包。
+    # 仅仅是新增歌曲/封面时 codeChanged=False，走增量即可，
+    # 老版本启动器也能正确显示新歌。
+    code_changed = bool(exe_info.get('codeChanged'))
+    result['exe_newer'] = code_changed and is_newer(
+        exe_ver, app_config.APP_VERSION)
+    result['exe_version'] = exe_ver
+    result['code_changed'] = code_changed
     result['exe_url'] = exe_info.get('url') or app_config.RELEASE_PAGE
     result['exe_download'] = exe_info.get('download') or ''
     result['exe_sha256'] = exe_info.get('sha256') or ''

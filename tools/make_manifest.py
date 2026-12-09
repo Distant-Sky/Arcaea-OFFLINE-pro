@@ -40,7 +40,8 @@ INCLUDE_FILES = [
     'data/songs.json',
 ]
 
-RAW_BASE = 'https://raw.githubusercontent.com/%s/main/' % app_config.APP_REPO
+RAW_BASE = 'https://cdn.jsdelivr.net/gh/%s@main/' % app_config.APP_REPO
+RAW_FALLBACK = 'https://raw.githubusercontent.com/%s/main/' % app_config.APP_REPO
 
 
 def sha256_of(path):
@@ -83,6 +84,9 @@ def main():
                     help='新版本 exe 的下载直链（GitHub Release 资产地址）')
     ap.add_argument('--exe-sha256', default='',
                     help='新版本 exe 的 SHA256（留空则自动从本地 dist 算）')
+    ap.add_argument('--code-changed', action='store_true',
+                    help='本次发版改了程序代码（需要整包升级）；'
+                         '只更新歌曲/封面时不要加这个参数')
     a = ap.parse_args()
 
     if a.bump:
@@ -147,6 +151,10 @@ def main():
             # download 是 exe 的直链，用于自动整包升级
             'download': a.exe or '',
             'sha256': exe_sha,
+            # codeChanged=True 才要求用户换整个 exe。
+            # 只加歌/换封面时它是 False，老版本程序照样能读增量资源，
+            # 不必白白下载 20MB。
+            'codeChanged': bool(a.code_changed),
             'notes': a.notes,
         },
         'assets': {

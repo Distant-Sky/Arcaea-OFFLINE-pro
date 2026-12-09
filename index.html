@@ -29,10 +29,38 @@
 
   <div class="topbar-right">
     <button class="btn ghost" id="btn-load">载入成绩</button>
-    <a class="btn ghost" id="btn-table-dl" href="assets/tables/Arcaea%E4%B8%87%E8%83%BD%E6%9F%A5%E5%88%86%E8%A1%A87.3.1-%E6%A8%A1%E6%9D%BF.xlsx" download title="下载万能查分表模板（7.3.1，曲目数据完整、不含任何个人成绩）">查分表模板</a>
+    <button class="btn ghost" id="btn-table-menu" title="下载万能查分表：空白模板，或带上你当前载入的成绩">查分表 ▾</button>
     <button class="btn ghost" id="btn-demo" title="载入程序生成的示例数据（30% MAX / 30% PM / 20% 准度99% / 20% 未游玩）">示例数据</button>
   </div>
 </header>
+
+<!-- 查分表下载菜单 -->
+<div class="modal" id="table-menu">
+  <div class="modal-card" style="width:min(520px,100%)">
+    <h3>下载万能查分表</h3>
+    <p class="modal-desc">
+      两种都可以直接用 Excel / WPS 打开，也能拖回本页重新载入。
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+      <button class="btn" id="btn-table-blank" style="justify-content:flex-start">
+        空白模板（不含成绩）
+      </button>
+      <p class="src-hint" style="margin:0 0 8px">
+        7.3.1 完整曲目与定数，适合自己手填。
+      </p>
+      <button class="btn" id="btn-table-export" style="justify-content:flex-start">
+        导出成绩表（带上当前成绩）
+      </button>
+      <p class="src-hint" style="margin:0">
+        把现在载入的成绩写进模板的「分数」列，生成带存档的查分表。
+        换设备、备份都方便。<span id="export-hint"></span>
+      </p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close="table-menu">关闭</button>
+    </div>
+  </div>
+</div>
 
 <!-- 玩家概览条 -->
 <section class="playerbar" id="playerbar">
@@ -164,6 +192,27 @@
       </div>
       <div class="src-note" id="online-state">正在检测…</div>
 
+      <!-- 国际服：账号密码登录，登录后自动抓取 -->
+      <div class="qr-box hidden" id="aol-box">
+        <div class="qr-head">国际服登录</div>
+        <p class="qr-desc">
+          填 <b>Arcaea Online</b> 账号密码，点「登录并抓取」即可自动拉取全部成绩。
+          密码只用于向官方登录一次，<b>不保存、不外传</b>。
+          账号没开通 Online 的话，请先用右下角按钮去官网开通。
+        </p>
+        <div class="aol-form">
+          <input class="aol-input" id="aol-account" type="text"
+                 autocomplete="username" placeholder="邮箱 / 用户名 / 用户 ID">
+          <input class="aol-input" id="aol-password" type="password"
+                 autocomplete="current-password" placeholder="密码">
+        </div>
+        <div class="qr-stage" id="aol-stage">
+          <button class="btn" id="btn-aol-login">登录并抓取</button>
+          <button class="btn ghost" id="btn-aol-web">在浏览器打开官网</button>
+        </div>
+        <div class="qr-status" id="aol-status"></div>
+      </div>
+
       <!-- 国服专用：TapTap 扫码登录（只在选中「国服」时显示） -->
       <div class="qr-box hidden" id="qr-box">
         <div class="qr-head">国服用 TapTap 扫码登录</div>
@@ -177,19 +226,6 @@
         <div class="qr-status" id="qr-status"></div>
       </div>
 
-      <ol class="src-steps" id="online-steps">
-        <li>在<b>本机浏览器</b>登录 <a href="https://arcaea.lowiro.com/zh" target="_blank" rel="noopener" id="online-login-link">arcaea.lowiro.com</a>，并确认已开通 <b>Arcaea Online</b>。</li>
-        <li>本站用本地辅助脚本读取该登录态（Cookie 只在内存中使用，不写盘、不外传）。</li>
-        <li>点击下方按钮，由辅助脚本拉取全部难度成绩并写回数据文件。</li>
-      </ol>
-      <div class="src-cmd" id="online-cmd">
-        <code id="online-cmd-text">python tools/fetch_official_scores.py &amp;&amp; python tools/build_official_player.py</code>
-        <button class="btn tiny" id="btn-copy-cmd">复制命令</button>
-      </div>
-      <p class="src-hint">
-        浏览器出于安全限制，网页本身无法直接读取其他站点的 Cookie，也不能替你登录官方站；
-        因此官方渠道需要这一步本地脚本。完成后点「重新检测」即可。
-      </p>
       <div class="modal-actions">
         <button class="btn ghost" id="btn-recheck-online">重新检测</button>
         <button class="btn" id="btn-use-online">使用官方数据</button>
@@ -230,7 +266,7 @@
         <span>点击选择文件，或把文件拖到这里</span>
       </div>
       <p class="src-hint">
-        没有查分表？<a id="table-dl-link" class="dl-link" href="assets/tables/Arcaea%E4%B8%87%E8%83%BD%E6%9F%A5%E5%88%86%E8%A1%A87.3.1-%E6%A8%A1%E6%9D%BF.xlsx" download>下载万能查分表模板 7.3.1（不含个人成绩）</a>
+        没有查分表？<a id="table-dl-link" class="dl-link" href="#" data-open="table-menu">下载万能查分表 7.3.1</a>（可选空白模板，或带上当前成绩）
         <span id="table-dl-missing" class="src-warn hidden">（模板文件缺失，请运行 tools/make_table_template.py 生成）</span>
       </p>
     </div>

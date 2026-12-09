@@ -10,11 +10,11 @@
   "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.3/ArcaeaOFFLINEpro.exe",
   "sha256": "",
   "codeChanged": true,
-  "notes": "国际服抓取增强；修复抓取完成后报错、进度条串栏、不自动载入数据"
+  "notes": "修复 exe 不自动打开浏览器（自检绕开系统代理）"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1796786467
+  "updatedAt": 1796786826
  },
  "files": [
   {

@@ -7,14 +7,14 @@
  "exe": {
   "version": "1.0.3",
   "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.0.3",
-  "download": "",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.0.3/ArcaeaOFFLINEpro.exe",
   "sha256": "",
   "codeChanged": true,
-  "notes": "测试"
+  "notes": "国际服抓取增强；修复抓取完成后报错、进度条串栏、不自动载入数据"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1796786329
+  "updatedAt": 1796786467
  },
  "files": [
   {

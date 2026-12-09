@@ -18,6 +18,18 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+
+# 打包后 __file__ 在临时解包目录：songs.json 在内置资源里，
+# 而成绩要写在 exe 旁边。两者必须分开，否则要么读不到曲库、
+# 要么写出来的成绩随进程消失（表现为「抓取成功但看不到数据」）。
+if getattr(sys, 'frozen', False):
+    BUNDLE = getattr(sys, '_MEIPASS', HERE)
+    if os.path.basename(BUNDLE) == 'tools':
+        BUNDLE = os.path.dirname(BUNDLE)
+    WRITE_ROOT = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BUNDLE = ROOT
+    WRITE_ROOT = ROOT
 RC_NAME = {0: 'PST', 1: 'PRS', 2: 'FTR', 3: 'BYD', 4: 'ETR'}
 
 SERVERS = {
@@ -37,7 +49,9 @@ def main():
     srv = SERVERS[a.server]
 
     def p(name):
-        return os.path.join(ROOT, 'data', 'players', name)
+        return os.path.join(WRITE_ROOT, 'data', 'players', name)
+
+    os.makedirs(os.path.join(WRITE_ROOT, 'data', 'players'), exist_ok=True)
 
     raw_path = a.raw or p(srv['raw'])
     if not os.path.isfile(raw_path):
@@ -45,7 +59,11 @@ def main():
                          f'--server {a.server}')
     raw = json.load(open(raw_path, encoding='utf-8'))
     recs = raw['records']
-    songs = json.load(open(os.path.join(ROOT, 'data', 'songs.json'), encoding='utf-8'))['songs']
+    # 曲库是只读的内置资源，从 BUNDLE 读
+    songs_path = os.path.join(BUNDLE, 'data', 'songs.json')
+    if not os.path.isfile(songs_path):
+        songs_path = os.path.join(WRITE_ROOT, 'data', 'songs.json')
+    songs = json.load(open(songs_path, encoding='utf-8'))['songs']
 
     # (jacket, rc) -> (idx, constant, notes, level, title)
     index = {}

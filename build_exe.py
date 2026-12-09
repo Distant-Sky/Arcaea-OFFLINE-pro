@@ -85,6 +85,16 @@ KEEP_MODULES = [
     'urllib.request', 'urllib.parse', 'urllib.error', 'urllib',
     'email', 'email.parser', 'email.utils',
     'ctypes.wintypes', 'ctypes.util',
+    # 下面这些都被抓分脚本用到。曾经写在函数体里，PyInstaller 静态分析
+    # 扫不到就把它们裁掉了，用户那边先后报过
+    #   ModuleNotFoundError: No module named 'uuid'
+    #   ModuleNotFoundError: No module named 'concurrent'
+    # 现在代码里已把它们提到模块级；这里再兜一层，保证一定被打进 exe。
+    'concurrent', 'concurrent.futures', 'concurrent.futures.thread',
+    'uuid', 'datetime', 'threading', 'queue', 'io', 'contextlib',
+    'importlib', 'types',
+    # tools 下还有几处在函数体内 import 的，一并保底打进 exe
+    'csv', 'ctypes', 'subprocess', 'tempfile', 'shutil', 'json', 're',
 ]
 
 

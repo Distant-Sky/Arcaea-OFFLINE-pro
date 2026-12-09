@@ -29,7 +29,21 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/120 Safari/537.36')
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS = os.path.join(ROOT, 'tools')
+
+# 打包后 __file__ 在 PyInstaller 的临时解包目录（_MEIPASS），进程退出就删；
+# 而抓取/转换脚本写出的成绩必须留在 exe 旁边，否则「抓取成功但看不到数据」。
+#
+# 所以两个概念要分开：
+#   BUNDLE —— 只读资源（内置的 data/、js/、tools/），打包时在 _MEIPASS 里
+#   ROOT   —— 可写数据（data/players 下的成绩），打包时在 exe 旁边
+if getattr(sys, 'frozen', False):
+    BUNDLE = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+    BUNDLE = os.path.dirname(BUNDLE) if os.path.basename(BUNDLE) == 'tools' else BUNDLE
+    ROOT = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BUNDLE = ROOT
+WRITE_ROOT = ROOT
+TOOLS = os.path.join(BUNDLE, 'tools')
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 
 
@@ -52,7 +66,11 @@ OVERLAY = overlay_root()
 
 
 def resolve_asset(rel):
-    """把请求的相对路径映射到真实文件：外部增量目录优先，再退回内置。"""
+    """把请求的相对路径映射到真实文件：外部增量 > 可写目录 > 内置资源。
+
+    ★ 顺序很重要：抓取出来的成绩写在 ROOT（exe 旁边），
+      必须先于内置资源命中，否则永远显示 exe 打包时那份旧数据。
+    """
     rel = rel.lstrip('/').replace('/', os.sep)
     # 防路径穿越
     norm = os.path.normpath(rel)
@@ -62,9 +80,10 @@ def resolve_asset(rel):
         p = os.path.join(OVERLAY, norm)
         if os.path.isfile(p):
             return p
-    p = os.path.join(ROOT, norm)
-    if os.path.isfile(p):
-        return p
+    for base in (ROOT, BUNDLE):
+        p = os.path.join(base, norm)
+        if os.path.isfile(p):
+            return p
     return None
 
 
@@ -76,6 +95,60 @@ def resolve_asset(rel):
 _JOBS = {}
 _JOBS_LOCK = threading.Lock()
 _JOB_SEQ = 0
+
+
+def _save_job_log(job, tail):
+    """失败时把完整输出写到 exe 旁边的日志，方便排查。
+
+    以前只把最后一行当错误展示，真正的原因（HTTP 码、哪一档没抓到）
+    都被丢掉了，只能靠猜。
+    """
+    try:
+        base = ROOT
+        if getattr(sys, 'frozen', False):
+            base = os.path.dirname(os.path.abspath(sys.executable))
+        path = os.path.join(base, 'fetch-error.log')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write('时间: %s\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
+            f.write('任务: %s  服务器: %s  阶段: %s\n\n'
+                    % (job.get('id'), job.get('server'), job.get('stage')))
+            f.write(tail or '')
+        job['logfile'] = path
+    except Exception:
+        pass
+
+
+def _pick_error(tail, fallback):
+    """从输出里挑一句最能说明问题的话作为错误消息。
+
+    ★ 不要取最后一条 ▶：抓取脚本的最后一两句是「或者…」「如果…」
+      这类兜底建议，本身没有信息量，用户看到的就是「扫码过期，
+      重扫一次」这种误导话术。要取的是倒数第二条这类真正的结论。
+    """
+    lines = [ln.strip() for ln in (tail or '').strip().splitlines() if ln.strip()]
+    if not lines:
+        return fallback
+
+    # 1) count=0 / 抓取失败这类硬事实优先
+    for ln in reversed(lines):
+        if 'count=0' in ln or '抓到 0 条' in ln:
+            return ln.lstrip('· ')
+    # 2) HTTP 状态码、异常
+    for ln in reversed(lines):
+        if 'HTTP' in ln or 'Traceback' in ln or 'Error' in ln:
+            return ln[:160]
+    # 3) ▶ 结论行：跳过纯粹的「重扫一次」兜底话术
+    arrow = [ln for ln in lines if ln.startswith('▶')]
+    useful = [ln for ln in arrow
+              if not any(k in ln for k in ('重新扫一次', '后重试'))]
+    if useful:
+        return useful[0].lstrip('▶ ').strip()
+    # 4) 含错误关键词的
+    keys = ('错误', '失败', '拒绝', '中断', '没有抓到', '无效', '过期', '超时')
+    for ln in reversed(lines):
+        if any(k in ln for k in keys):
+            return ln
+    return lines[-1]
 
 
 def _start_fetch_job(server, args, extra_env):
@@ -110,8 +183,8 @@ def _start_fetch_job(server, args, extra_env):
                 job['state'] = 'failed'
                 job['stage'] = 'fetch'
                 job['log'] = tail1
-                lines = (tail1 or '').strip().splitlines()
-                job['error'] = lines[-1] if lines else '抓取失败'
+                job['error'] = _pick_error(tail1, '抓取失败')
+                _save_job_log(job, tail1)
                 return
             job['stage'] = 'build'
             job['progress'] = None
@@ -122,8 +195,8 @@ def _start_fetch_job(server, args, extra_env):
                 job['state'] = 'failed'
                 job['stage'] = 'build'
                 job['log'] = tail2
-                lines = (tail2 or '').strip().splitlines()
-                job['error'] = lines[-1] if lines else '转换失败'
+                job['error'] = _pick_error(tail2, '转换失败')
+                _save_job_log(job, (tail1 or '') + '\n\n===== build =====\n' + (tail2 or ''))
                 return
             job['state'] = 'done'
             job['stage'] = 'done'
@@ -302,6 +375,154 @@ def _aol_error_text(code, http_code=None):
             '也可以改用「yurisaki 导出」这个免费的第三方方式导入。')
 
 
+class _JobWriter:
+    """把子脚本的 print 输出接到 job 上，还原「边跑边报进度」。
+
+    serve.py 原来靠读子进程 stdout 解析 @@PROGRESS@@；
+    打包成 exe 后不能再用子进程（见 run_tool 的说明），
+    改成在进程内重定向 stdout，逐行解析同样的协议。
+    """
+
+    def __init__(self, job, sink):
+        self.job = job
+        self.sink = sink          # 原来的 StringIO，最后仍要拿到完整输出
+        self.buf = ''
+
+    def write(self, s):
+        self.sink.write(s)
+        if not self.job:
+            return len(s)
+        self.buf += s
+        while '\n' in self.buf:
+            line, self.buf = self.buf.split('\n', 1)
+            self._handle(line.rstrip('\r'))
+        return len(s)
+
+    def _handle(self, s):
+        if s.startswith('@@PROGRESS@@'):
+            try:
+                self.job['progress'] = json.loads(s[len('@@PROGRESS@@'):])
+            except Exception:
+                pass
+        elif s.strip():
+            self.job['log'] = s.strip()[:200]
+            if not self.job.get('progress'):
+                self.job['progress'] = {'phase': s.strip()[:100]}
+
+    def flush(self):
+        if self.buf and self.job:
+            self._handle(self.buf.rstrip('\r'))
+            self.buf = ''
+
+    def isatty(self):
+        return False
+
+
+def _run_in_process(name, args, timeout, job):
+    """在进程内调用 tools/<name> 的 main()。
+
+    打包成 exe 后 sys.executable 就是 exe 自己，拿它当解释器去跑 .py
+    只会把脚本路径当参数传给启动器，argparse 直接退出（退出码 2），
+    抓取永远跑不起来 —— 这正是「扫码后导入失败」的真因。
+    所以打包环境下必须在进程内执行。
+
+    返回 (成功?, 输出尾部)；无法进程内执行时返回 (None, '')，让调用方退回子进程。
+    """
+    import contextlib
+    import importlib
+    import io
+    import threading
+    import types
+
+    mod_name = os.path.splitext(name)[0]
+    if not mod_name.isidentifier():
+        return None, ''
+    script_path = os.path.join(TOOLS, name)
+    if not os.path.isfile(script_path):
+        return None, ''
+    if TOOLS not in sys.path:
+        sys.path.insert(0, TOOLS)
+
+    sink = io.StringIO()
+    saved_argv = sys.argv
+    try:
+        mod = importlib.import_module(mod_name)
+        # 脚本用 __file__ 推 ROOT；打包后那是临时解包目录，
+        # 成绩写进去会随进程退出丢失。统一纠正成可写目录。
+        try:
+            mod.__file__ = os.path.abspath(
+                os.path.join(TOOLS, name))
+        except Exception:
+            pass
+        for attr, value in (('HERE', os.path.abspath(TOOLS)),
+                            ('ROOT', os.path.abspath(WRITE_ROOT)),
+                            ('WRITE_ROOT', os.path.abspath(WRITE_ROOT)),
+                            ('BUNDLE', os.path.abspath(BUNDLE))):
+            if hasattr(mod, attr):
+                try:
+                    setattr(mod, attr, value)
+                except Exception:
+                    pass
+        sys.argv = [name] + [str(a) for a in args]
+
+        box = {'rc': None, 'error': None}
+
+        def _worker():
+            try:
+                with contextlib.redirect_stdout(_JobWriter(job, sink)), \
+                        contextlib.redirect_stderr(_JobWriter(job, sink)):
+                    box['rc'] = mod.main()
+            except SystemExit as e:
+                # ★ SystemExit('错误消息') 的 code 是字符串，不是整数。
+                #   旧代码把它当成 0（成功），于是「凭证无效」这种硬错误
+                #   被吞掉，任务显示完成却一条数据都没有。
+                code = e.code
+                if isinstance(code, int):
+                    box['rc'] = code
+                elif code is None:
+                    box['rc'] = 0
+                else:
+                    box['message'] = str(code)
+                    box['rc'] = 1
+            except BaseException as e:
+                box['error'] = e
+
+        th = threading.Thread(target=_worker, daemon=True, name='tool-%s' % mod_name)
+        th.start()
+        th.join(timeout)
+
+        text = sink.getvalue()
+        tail = '\n'.join(text.strip().splitlines()[-6:])
+
+        if th.is_alive():
+            return False, (tail + '\n' if tail else '') + '超时（%ds），已放弃' % timeout
+        if box['error'] is not None:
+            raise box['error']
+        if box.get('message'):
+            # SystemExit('原因')：把消息当作真正的失败原因交出去
+            return False, (tail + '\n' if tail else '') + box['message']
+        rc = box['rc']
+        # 脚本约定用整数退出码，None 说明它没走到 return——不能当成功
+        ok = (rc == 0)
+        if rc is None and not tail.strip():
+            return False, '脚本没有产生任何输出（可能在导入或初始化阶段就失败了）'
+        return ok, tail
+    except SystemExit as e:
+        text = sink.getvalue()
+        tail = '\n'.join(text.strip().splitlines()[-6:])
+        code = getattr(e, 'code', 0)
+        if isinstance(code, int):
+            return code == 0, tail
+        # 和上面 _worker 一样：字符串消息代表失败，别当成成功
+        return False, (tail + '\n' if tail else '') + str(code)
+    except Exception as e:
+        text = sink.getvalue()
+        tail = '\n'.join(text.strip().splitlines()[-6:])
+        return False, (tail + '\n' if tail else '') + '%s: %s' % (type(e).__name__, e)
+    finally:
+        sys.argv = saved_argv
+
+
 def run_tool(name, *args, timeout=900, job=None):
     """执行 tools 下的脚本，返回 (ok, 输出末尾)。
 
@@ -311,6 +532,16 @@ def run_tool(name, *args, timeout=900, job=None):
     path = os.path.join(TOOLS, name)
     if not os.path.isfile(path):
         return False, f'脚本不存在: {name}'
+
+    # ★ 打包成 exe 后 sys.executable 是 exe 自己，不能拿去当 Python 解释器。
+    #   必须在进程内 import 并调用 main()，否则扫码后根本抓不到成绩。
+    if getattr(sys, 'frozen', False):
+        ok, out = _run_in_process(name, args, timeout, job)
+        if ok is not None:
+            return ok, out
+        return False, ('打包环境下无法在进程内执行 %s，'
+                       '且没有可用的 Python 解释器' % name)
+
     env = dict(os.environ, PYTHONIOENCODING='utf-8')
     try:
         p = subprocess.Popen([sys.executable, path, *args], cwd=TOOLS,
@@ -367,7 +598,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     }
 
     def __init__(self, *a, **kw):
-        super().__init__(*a, directory=ROOT, **kw)
+        # 默认目录用 BUNDLE：内置的 js/、index.html 在那里。
+        # data/players 下的成绩由 resolve_asset 先查 ROOT/OVERLAY。
+        super().__init__(*a, directory=BUNDLE, **kw)
 
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
@@ -414,24 +647,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             snap['elapsed'] = round(time.time() - snap['started'], 1)
             return self._json(200, snap)
 
-        # 静态资源：本增量目录（data_extra）里有的优先用外部的
-        if OVERLAY:
-            clean = urllib.parse.urlsplit(self.path).path
-            if clean.startswith(('/data/', '/assets/')):
-                hit = resolve_asset(urllib.parse.unquote(clean))
-                if hit:
-                    try:
-                        size = os.path.getsize(hit)
-                        self.send_response(200)
-                        ctype = self.guess_type(hit)
-                        self.send_header('Content-Type', ctype)
-                        self.send_header('Content-Length', str(size))
-                        self.end_headers()
-                        with open(hit, 'rb') as f:
-                            shutil.copyfileobj(f, self.wfile)
-                        return
-                    except OSError:
-                        pass            # 读失败就退回内置资源
+        # 静态资源：按「增量目录 > 可写目录 > 内置资源」的顺序找。
+        # ★ 这里不能加 `if OVERLAY` 判断：普通安装没有 data_extra 目录，
+        #   那样就会整段跳过，抓到的新成绩永远读不到（网页 404，
+        #   界面上显示「读取数据失败」）。resolve_asset 内部已经会处理
+        #   OVERLAY 为空的情况。
+        clean = urllib.parse.urlsplit(self.path).path
+        if clean.startswith(('/data/', '/assets/')):
+            hit = resolve_asset(urllib.parse.unquote(clean))
+            if hit:
+                try:
+                    size = os.path.getsize(hit)
+                    self.send_response(200)
+                    ctype = self.guess_type(hit)
+                    self.send_header('Content-Type', ctype)
+                    self.send_header('Content-Length', str(size))
+                    self.end_headers()
+                    with open(hit, 'rb') as f:
+                        shutil.copyfileobj(f, self.wfile)
+                    return
+                except OSError:
+                    pass            # 读失败就退回内置资源
 
         return super().do_GET()
 

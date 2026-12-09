@@ -127,7 +127,14 @@ def main():
     missing = 0
     from_table = 0
     for s in songs:
-        if s.get('songlist_hidden'):
+        # ★ 不能拿 songlist_hidden 当作「这首歌不存在」。
+        #   它只表示「不在曲目列表里展示」——隐藏解锁曲（如 testify 这类
+        #   隐藏 Boss 曲）也是能玩、能出分的，跳过就会从曲库里凭空消失，
+        #   导致玩家有成绩却匹配不上（表现为「导入成功但少歌」）。
+        #   真正要排除的是已被官方删除的曲目（deleted=True，只有 id 没有难度）。
+        if s.get('deleted'):
+            continue
+        if not (s.get('difficulties') or []):
             continue
         title = s.get('title_localized') or {}
         name = title.get('en') or title.get('ja') or s.get('id')

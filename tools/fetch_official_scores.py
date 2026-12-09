@@ -15,17 +15,31 @@
     python tools/fetch_official_scores.py --no-browser      # 只打印，不写文件
 """
 import argparse
+import contextlib
+import datetime
+import io
 import json
 import os
 import sys
+import threading
 import time
+import types
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+
+# 本地模块也在这里导：打包时 PyInstaller 只认模块级 import，
+# 写在函数体里的 import 会被判成「用不到」而裁掉——uuid / concurrent
+# 就是因为这个先后报过 ModuleNotFoundError。
+try:
+    from lowiro_cookies import find_sid_cookie
+except Exception:                      # 缺依赖时不至于整个脚本起不来
+    find_sid_cookie = None
 
 # 各服务器的接口域名 / 登录站 / cookie 域关键字
 SERVERS = {
@@ -48,6 +62,33 @@ RC = {0: 'PST', 1: 'PRS', 2: 'FTR', 3: 'BYD', 4: 'ETR'}
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/120 Safari/537.36')
 
+# 登录后服务器下发的全部 cookie（sid / ctrcode / csrf …）
+# 国服前端把 csrf 的值塞进 X-CSRF-TOKEN 请求头来防跨站，缺了它就 400。
+SESSION_COOKIES = {}
+
+
+def auth_headers(site):
+    """按国服前端的方式补上防跨站请求头。
+
+    前端 axios 配置（从 main.js 逆向得到）：
+        baseURL: '//arcaea.xd.cn'
+        xsrfCookieName: 'csrf'        → 请求头 X-CSRF-TOKEN = csrf cookie 的值
+        xsrfHeaderName: 'X-CSRF-TOKEN'
+        withCredentials: true
+
+    ★ 这是国服和国际服最大的差别：只发 Cookie 一定回 400。
+    """
+    headers = {
+        'User-Agent': UA,
+        'Accept': 'application/json',
+        'Referer': site + '/zh/profile/scores',
+        'Origin': site,
+    }
+    csrf = SESSION_COOKIES.get('csrf')
+    if csrf:
+        headers['X-CSRF-TOKEN'] = csrf
+    return headers
+
 
 def exchange_xd_session(api, site, kid, mac_key):
     """用网页扫码拿到的 kid / macKey 换取登录会话（sid）。
@@ -69,10 +110,12 @@ def exchange_xd_session(api, site, kid, mac_key):
     换会话」的另一个接口（Ng 函数），把 kid/mac_key 当表单发过去
     不会被识别，网关就干等到超时返回 504 —— 这就是之前一直 504 的原因。
     """
-    import uuid
-
     # 手工拼 multipart/form-data（标准库没有直接的 FormData）
-    boundary = '----XDLogin' + uuid.uuid4().hex
+    #   ★ 这里不用 uuid 模块：它在 PyInstaller 打包后可能被裁掉
+    #     （uuid 是函数内导入，静态分析扫不到），表现为
+    #     ModuleNotFoundError: No module named 'uuid'。
+    #     boundary 只要够随机不重复即可，用 os.urandom 足够。
+    boundary = '----XDLogin' + os.urandom(16).hex()
     fields = {'login_provider': 'xd', 'mac_key': mac_key, 'kid': kid}
     parts = []
     for name, value in fields.items():
@@ -132,28 +175,54 @@ def exchange_xd_session(api, site, kid, mac_key):
             raise
     else:
         raise last_err
-    # 从 Set-Cookie 里捞 sid
-    sid = None
+    # 从 Set-Cookie 里捞会话 cookie
+    #   ★ 从官网 bundle 逆向出的关键事实：
+    #     1) axios 配置 xsrfCookieName:'csrf' / xsrfHeaderName:'X-CSRF-TOKEN'，
+    #        有 csrf 的请求要把它放进请求头（否则服务器判跨站 → 400）。
+    #     2) 登录失败(401)时服务器**也会**下发 sid，所以不能只看「有没有 sid」
+    #        来判断登录成功，必须看 HTTP 状态码（下面 401 分支已先抛异常）。
+    #     3) 服务器会同时下发两个 sid（负载均衡），这里取第一个——
+    #        取值时保留原始的 URL 编码形式（s%3A…），不要 unquote，
+    #        服务器按原样比对。
+    #     4) acw_tc / cdn_sec_tc 是 CDN 的 cookie，不是会话的一部分，
+    #        发过去反而可能干扰，这里不加进 Cookie 头。
+    sid_val = None
+    csrf_val = None
     for c in ck:
-        for piece in c.split(';'):
-            kv = piece.strip().split('=', 1)
-            if len(kv) == 2 and kv[0] in ('sid', 'ctrcode'):
-                if kv[0] == 'sid':
-                    sid = kv[1]
-    if not sid:
-        # 有些情况 sid 在响应 JSON 里而不是 Set-Cookie
-        try:
-            j = json.loads(raw)
-            v = j.get('value') if isinstance(j, dict) else None
-            for src in (j, v):
-                if isinstance(src, dict) and src.get('sid'):
-                    return f'sid={src["sid"]}'
-        except Exception:
-            pass
-        raise SystemExit(
-            '登录接口返回成功，但没下发会话 cookie。\n'
-            f'  服务器返回：{raw[:200]}\n'
-            '  ▶ 请重新扫码；若持续出现，请反馈这段内容。')
+        first = c.split(';', 1)[0].strip()
+        if '=' not in first:
+            continue
+        name, value = first.split('=', 1)
+        name = name.strip()
+        value = value.strip()
+        if name == 'sid' and sid_val is None:
+            sid_val = value
+        elif name == 'csrf' and csrf_val is None:
+            csrf_val = value
+    if sid_val:
+        SESSION_COOKIES.clear()
+        SESSION_COOKIES['sid'] = sid_val
+        if csrf_val:
+            SESSION_COOKIES['csrf'] = csrf_val
+        return '; '.join('%s=%s' % (k, v) for k, v in SESSION_COOKIES.items())
+    # 有些情况会话在响应 JSON 里而不是 Set-Cookie
+    try:
+        j = json.loads(raw)
+        v = j.get('value') if isinstance(j, dict) else None
+        for src in (j, v):
+            if isinstance(src, dict) and src.get('sid'):
+                SESSION_COOKIES.clear()
+                SESSION_COOKIES['sid'] = str(src['sid'])
+                if src.get('csrf'):
+                    SESSION_COOKIES['csrf'] = str(src['csrf'])
+                return '; '.join('%s=%s' % (k, v2)
+                                 for k, v2 in SESSION_COOKIES.items())
+    except Exception:
+        pass
+    raise SystemExit(
+        '登录接口返回成功，但没下发会话 cookie。\n'
+        f'  服务器返回：{raw[:200]}\n'
+        '  ▶ 请重新扫码；若持续出现，请反馈这段内容。')
     return f'sid={sid}'
 
 
@@ -179,7 +248,6 @@ def build_cookie(host_filter='lowiro', api=None, site=None):
         print('  · 使用网页登录得到的会话…')
         return direct
 
-    from lowiro_cookies import find_sid_cookie
     report_phase('正在从浏览器读取登录状态…')
     print(f'  · 正在从浏览器读取 {host_filter} 的登录状态…')
 
@@ -272,29 +340,32 @@ def get_json_resilient(url, cookie, timeout=12, site='https://arcaea.lowiro.com'
     504 Gateway Time-out 表示网关等后端超时，往往是瞬时拥塞；
     直接失败会让整个抓取中断，所以这里重试。
 
-    退避从 0.8 秒起步（不再从 2 秒起）：现在是无头并发抓取，
-    单个请求 12 秒还没回就说明这一页基本废了，早点重发比干等更快。
-    上限 45 秒也够覆盖网关的短暂拥塞，不必等到 90 秒。
+    ★ max_wait 是硬上限，必须真的守住：
+      旧代码只判断「发请求前有没有超时」，但每次 urlopen 自己还能再等
+      timeout 秒，于是 45 秒的上限形同虚设，单个请求能拖到几十秒，
+      16 路并发时整批一起拖，进度条就停在那里不动（看着像卡死）。
+      现在每轮把剩余时间也作为 urlopen 的超时，保证总时长不超过 max_wait。
     """
     deadline = time.time() + max_wait
     delay = 0.8
     attempt = 0
     while True:
+        left = deadline - time.time()
+        if left <= 0:
+            raise TimeoutError('请求超时（已重试 %d 次，共 %.0fs）'
+                               % (attempt, max_wait))
         attempt += 1
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={
-                    'Cookie': cookie,
-                    'User-Agent': UA,
-                    'Accept': 'application/json',
-                    'Referer': site + '/zh/profile/scores',
-                    'Origin': site,
-            }), timeout=timeout) as r:
+            hdrs = auth_headers(site)
+            hdrs['Cookie'] = cookie
+            with urllib.request.urlopen(urllib.request.Request(
+                    url, headers=hdrs), timeout=min(timeout, left)) as r:
                 return json.loads(r.read().decode('utf-8'))
         except urllib.error.HTTPError as e:
             if e.code in (502, 503, 504) and time.time() < deadline:
                 if attempt <= 3:
                     print(f'    网关 {e.code}，{delay:.1f}s 后重试（第 {attempt} 次）…')
-                time.sleep(delay)
+                time.sleep(min(delay, max(0, deadline - time.time())))
                 delay = min(delay * 1.6, 8)
                 continue
             raise
@@ -302,7 +373,7 @@ def get_json_resilient(url, cookie, timeout=12, site='https://arcaea.lowiro.com'
             if time.time() < deadline:
                 if attempt <= 3:
                     print(f'    网络异常（{type(e).__name__}），{delay:.1f}s 后重试…')
-                time.sleep(delay)
+                time.sleep(min(delay, max(0, deadline - time.time())))
                 delay = min(delay * 1.6, 8)
                 continue
             raise
@@ -321,6 +392,23 @@ def _page_url(api, rc, page, sort):
 #   服务端解析出来给网页做进度条，人看的普通日志照旧照常打印。
 # ---------------------------------------------------------------
 PROGRESS_PREFIX = '@@PROGRESS@@'
+
+
+class AuthExpired(Exception):
+    """服务器不认这次登录（401/403）。
+
+    单独定义一个类型，是为了让 main 能把「会话失效」和「账号没有成绩」
+    区分开：前者要提示重新登录，后者才是真的空账号。
+    """
+
+
+class DiffUnavailable(Exception):
+    """某一档（PST/PRS/FTR…）整个抓不到。
+
+    以前这种失败直接 return [], 0，外层无感，最后拿着残缺数据宣布
+    「导入成功」——用户看到的就是「少了几个难度」。现在抛出来，
+    由 fetch_all 决定怎么提示。
+    """
 
 
 def report_progress(done, total, note='', diff_idx=0, diff_n=0, label=''):
@@ -362,14 +450,20 @@ def _fetch_range(cookie, rc, api, site, pages, sort='date', verbose=False,
     并发数别开太大：官方网关对突发请求会限流（表现为超时/504），
     8 路是在「够快」和「不触发限流」之间实测较稳的值。
     """
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-
     results = []
 
     def one(pg):
         url = _page_url(api, rc, pg, sort)
         try:
-            data = get_json_resilient(url, cookie, site=site)
+            # 单页 20 秒封顶：并发时网关更容易慢，但也不能让一页拖住整批
+            data = get_json_resilient(url, cookie, site=site, max_wait=15)
+        except urllib.error.HTTPError as e:
+            # 400/401/403 不能当成「这页失败」混过去，否则整档数据悄悄缺光，
+            # 外层还以为账号没成绩。国服对无效会话回的是 400。
+            if e.code in (400, 401, 403):
+                raise AuthExpired(
+                    f'会话失效（HTTP {e.code}），服务器不认这次登录') from None
+            return pg, None
         except Exception:
             return pg, None
         val = data.get('value') if isinstance(data, dict) else None
@@ -378,6 +472,7 @@ def _fetch_range(cookie, rc, api, site, pages, sort='date', verbose=False,
         return pg, (val.get('scores') or [])
 
     done = 0
+    failed = 0
     with ThreadPoolExecutor(max_workers=min(max_workers, max(1, len(pages)))) as ex:
         futs = {ex.submit(one, pg): pg for pg in pages}
         for fut in as_completed(futs):
@@ -386,8 +481,11 @@ def _fetch_range(cookie, rc, api, site, pages, sort='date', verbose=False,
             if progress:
                 progress(done, len(pages))
             if recs is None:               # 这一页彻底失败
+                failed += 1
                 continue
             results.append((pg, recs))
+    if failed and verbose:
+        print(f'  [{RC[rc]}] 有 {failed} 页请求失败，这部分成绩可能缺失')
     results.sort(key=lambda x: x[0])
     return results
 
@@ -405,30 +503,42 @@ def _fetch_one_pass(cookie, rc, api, site, sort='score', pause=0.25, verbose=Fal
       并发跳页会越过停止点、抓到多余数据。
     """
     # ---- 第一页：拿 count，决定要不要并发 ----
+    #   ★ 这一页必须快速失败。以前每次重试都可能拖满 max_wait=45 秒，
+    #     串行 3 次就是两分多钟，进度条停在「2/5」纹丝不动，
+    #     用户只能等到整体超时。现在单页 20 秒封顶、最多试 2 次。
     first = None
     fail_streak = 0
     while True:
         try:
-            first = get_json_resilient(_page_url(api, rc, 1, sort), cookie, site=site)
+            if fail_streak:
+                report_progress(0, 0, f'{RC[rc]} 重试第 {fail_streak} 次…',
+                                diff_idx=diff_idx, diff_n=diff_n, label=RC[rc])
+            first = get_json_resilient(_page_url(api, rc, 1, sort), cookie,
+                                       site=site, max_wait=15)
             break
         except urllib.error.HTTPError as e:
-            if e.code in (401, 403):
-                if verbose:
-                    print(f'  [{RC[rc]}] 登录状态失效（HTTP {e.code}），停止抓取这一档')
-                return [], 0
+            if e.code in (400, 401, 403):
+                # ★ 国服对「会话无效」回的是 400，不是 401。
+                #   实测：未登录请求 /webapi/score/song/me/all 返回 HTTP 400。
+                #   以前只认 401/403，400 会被当成普通失败重试再丢弃，
+                #   最后报「扫码过期」这种指向不明的话。
+                print(f'  [{RC[rc]}] 登录状态失效（HTTP {e.code}）')
+                raise AuthExpired(
+                    f'会话失效（HTTP {e.code}），服务器不认这次登录') from None
             fail_streak += 1
-            if fail_streak >= 3:
-                if verbose:
-                    print(f'  [{RC[rc]}] 第 1 页连续失败，跳过这一档（HTTP {e.code}）')
-                return [], 0
-            time.sleep(2 * fail_streak)
+            if fail_streak >= 2:
+                print(f'  [{RC[rc]}] 第 1 页连续失败，跳过这一档（HTTP {e.code}）')
+                raise DiffUnavailable(f'{RC[rc]} 档请求失败（HTTP {e.code}）') from None
+            time.sleep(1.5 * fail_streak)
+        except AuthExpired:
+            raise
         except Exception as e:
             fail_streak += 1
-            if fail_streak >= 3:
-                if verbose:
-                    print(f'  [{RC[rc]}] 第 1 页连续失败，跳过这一档（{type(e).__name__}）')
-                return [], 0
-            time.sleep(2 * fail_streak)
+            if fail_streak >= 2:
+                print(f'  [{RC[rc]}] 第 1 页连续失败，跳过这一档（{type(e).__name__}）')
+                raise DiffUnavailable(
+                    f'{RC[rc]} 档请求失败（{type(e).__name__}）') from None
+            time.sleep(1.5 * fail_streak)
 
     val = first.get('value') if isinstance(first, dict) else None
     if not val:
@@ -458,6 +568,14 @@ def _fetch_one_pass(cookie, rc, api, site, sort='score', pause=0.25, verbose=Fal
                 data = get_json_resilient(_page_url(api, rc, page, sort),
                                           cookie, site=site)
                 streak = 0
+            except urllib.error.HTTPError as e:
+                if e.code in (400, 401, 403):
+                    raise AuthExpired(
+                        f'会话失效（HTTP {e.code}），服务器不认这次登录') from None
+                streak += 1
+                if streak >= 3:
+                    break
+                continue
             except Exception:
                 streak += 1
                 if streak >= 3:
@@ -476,7 +594,7 @@ def _fetch_one_pass(cookie, rc, api, site, sort='score', pause=0.25, verbose=Fal
 
     out = list(first_recs)
     remaining = list(range(2, est_pages + 1))
-    batch_size = 16          # 一次发几页（进度更新更平滑）
+    batch_size = 24          # 一次发几页（进度更新更平滑）
     got_pages = 1
     report_progress(len(out), total, f'{RC[rc]} 第 1 页',
                     diff_idx=diff_idx, diff_n=diff_n, label=RC[rc])
@@ -525,8 +643,8 @@ def fetch_all(cookie, difficulties=(0, 1, 2, 3, 4), pause=0.3, verbose=True,
         ts = [int(r.get('time_played') or 0) for r in existing]
         last_ts = max(ts) if ts else None
         if verbose and last_ts:
-            import datetime
-            when = datetime.datetime.fromtimestamp(last_ts / 1000).strftime('%Y-%m-%d %H:%M')
+            when = datetime.datetime.fromtimestamp(
+                last_ts / 1000).strftime('%Y-%m-%d %H:%M')
             print(f'增量模式：只抓 {when} 之后的新成绩（已有 {len(existing)} 条）')
         elif verbose:
             print('增量模式：上次没有时间戳记录，改为全量抓取')
@@ -542,14 +660,27 @@ def fetch_all(cookie, difficulties=(0, 1, 2, 3, 4), pause=0.3, verbose=True,
 
     new_recs, pages = [], {}
     n_diff = len(difficulties)
+    failed = []
     report_phase('正在抓取第一档成绩…')
     for idx, rc in enumerate(difficulties, 1):
         if verbose:
             print(f'  ── 进度 {idx}/{n_diff}：{RC[rc]} ──')
-        batch, total = _fetch_one_pass(cookie, rc, api, site, sort='date',
-                                       pause=pause, verbose=verbose,
-                                       since_ts=last_ts,
-                                       diff_idx=idx, diff_n=n_diff)
+        try:
+            batch, total = _fetch_one_pass(cookie, rc, api, site, sort='date',
+                                           pause=pause, verbose=verbose,
+                                           since_ts=last_ts,
+                                           diff_idx=idx, diff_n=n_diff)
+        except AuthExpired:
+            raise
+        except DiffUnavailable as e:
+            # 这一档整个抓不到：记下来，继续抓后面的档，
+            # 别因为一档失败就把整次抓取作废（那样已有的成绩也白抓了）。
+            failed.append((RC[rc], str(e)))
+            pages[rc] = {'count': None, 'got': 0, 'failed': True,
+                         'reason': str(e)}
+            report_progress(idx, n_diff, f'{RC[rc]} 失败，跳过',
+                            diff_idx=idx, diff_n=n_diff, label=RC[rc])
+            continue
         best = {}
         for r in batch:
             sid = r['song_id']
@@ -582,6 +713,10 @@ def fetch_all(cookie, difficulties=(0, 1, 2, 3, 4), pause=0.3, verbose=True,
                   f'{len(records) - len(prev)} 个谱面/成绩）')
     else:
         records = new_recs
+    if failed:
+        names = '、'.join(n for n, _ in failed)
+        print(f'⚠ 有 {len(failed)} 个难度没抓到：{names}')
+        print(f'  ▶ 这些难度的成绩会缺失，稍后重新点一次「更新成绩」即可补上。')
     return records, pages
 
 
@@ -631,9 +766,37 @@ def main():
         print(f'无法获取登录状态：HTTP {e.code} {e.reason}{hint}')
         return 2
     diffs = [int(x) for x in a.difficulty.split(',') if x.strip() != '']
+
+    # 先验证会话，对应官网前端的 oauthLogin 之后那次 G0.me()（GET /auth/me）。
+    # 提前探一次能在抓取前就发现「会话没建立」，不用翻了几十页才报错。
+    if a.server == 'cn' and cookie:
+        report_phase('正在验证登录会话…')
+        try:
+            who = get_json_resilient(srv['api'] + '/webapi/user/me', cookie,
+                                     site=srv['site'], max_wait=20)
+            name = ''
+            val = who.get('value') if isinstance(who, dict) else None
+            if isinstance(val, dict):
+                name = val.get('name') or val.get('display_name') or ''
+            print('  ✓ 会话有效' + ('（%s）' % name if name else ''))
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 401, 403):
+                print(f'  ✗ 会话无效（HTTP {e.code}）：服务器不认这次扫码得到的会话')
+                print('  ▶ 请重新点「国服登录」扫码，扫完立刻点「更新成绩」。')
+                return 6
+            print(f'  ! 会话验证返回 HTTP {e.code}，继续尝试抓取…')
+        except Exception as e:
+            print('  ! 会话验证未通过（%s），继续尝试抓取…' % type(e).__name__)
     try:
         recs, pages = fetch_all(cookie, diffs, api=srv['api'], site=srv['site'],
                                 existing=existing, incremental=not a.full)
+    except AuthExpired as e:
+        # 会话没被服务器认可。这时「扫码过期」是合理推断，
+        # 但要说清这是认证问题，而不是「账号没有成绩」。
+        print(f'抓取中断：{e}')
+        print('  ▶ 登录会话未被服务器接受（不是「没有成绩」）。')
+        print('  ▶ 请在网页里重新扫码登录后重试。')
+        return 4
     except urllib.error.HTTPError as e:
         # 走到这里说明所有重试都失败了，多半是服务器临时故障
         hint = ''
@@ -652,7 +815,25 @@ def main():
     # 这次抓到的最新时间戳，下次增量就用它
     latest_ts = max((int(r.get('time_played') or 0) for r in recs), default=0)
 
-    if recs and a.no_browser is False:
+    # 一条都没抓到：不能当成功，也不能一律甩给「扫码过期」。
+    if not recs:
+        all_failed = pages and all(
+            isinstance(v, dict) and v.get('failed') for v in pages.values())
+        if all_failed:
+            # 每一档都是请求本身失败（超时/网关错误），跟登录状态无关。
+            detail = '、'.join(sorted({v.get('reason') or ''
+                                      for v in pages.values() if v.get('reason')})) or '网络请求失败'
+            print('所有难度都请求失败，没有拿到任何数据。')
+            print(f'  ▶ 原因：{detail}')
+            print('  ▶ 这是网络/服务器的问题，不是登录失效，不用重新扫码。')
+            print('  ▶ 稍等一会儿再点一次「更新成绩」即可。')
+            return 5
+        print('没有抓到任何成绩。')
+        print('  ▶ 服务器返回的成绩数是 0，说明这次会话可能不是一个有成绩的账号。')
+        print('  ▶ 请确认扫码登录的是已经玩过的账号。')
+        return 3
+
+    if a.no_browser is False:
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, 'w', encoding='utf-8') as f:
             json.dump({'fetchedAt': int(time.time()), 'server': a.server,

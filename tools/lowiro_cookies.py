@@ -66,7 +66,14 @@ def decrypt_cookie(value: bytes, key):
     if value[:3] in (b'v10', b'v11'):
         if key is None:
             raise RuntimeError('cookie 是 v10 加密，但没拿到密钥')
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        # 打包后的 exe 里没有 cryptography（体积原因被 exclude），
+        # 这时直接抛出可读的提示，而不是 ModuleNotFoundError 吓人一跳。
+        try:
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        except ImportError:
+            raise V20CookieError(
+                '这个浏览器用的是 v10 加密，当前 exe 没有解密组件。'
+                '请改用 TapTap 扫码登录。') from None
         nonce, payload = value[3:15], value[15:]
         return AESGCM(key).decrypt(nonce, payload, None).decode('utf-8')
     # 老式 DPAPI 加密

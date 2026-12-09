@@ -64,6 +64,10 @@ OFFICIAL = os.path.join(PLAYERS, 'official.json')
 OFFICIAL_CN = os.path.join(PLAYERS, 'official_cn.json')
 CACHE = os.path.join(PLAYERS, 'srv_notes_cache.json')
 
+# 启动时最多为「检查更新」等多久（秒）。超过就先进界面，检查转后台。
+# 国内访问 GitHub 常常要十几秒，不值得让用户对着启动画面干等。
+QUICK_UPDATE_WAIT = 3
+
 
 def data_path(*parts):
     """按「外部增量目录 → 内置资源」的顺序找数据文件。
@@ -587,6 +591,50 @@ def step_serve(port, open_browser):
         return 1
 
 
+def _spawn_background_update():
+    """把更新检查丢到独立进程里继续跑，主程序立刻进入界面。
+
+    用独立进程而不是线程：更新可能要下载 20MB 并替换 exe，
+    主进程随时可能被用户关掉，独立进程能跑完。
+    """
+    import subprocess
+    try:
+        env = dict(os.environ, ARCACA_BG_UPDATE='1')
+        kwargs = {}
+        if os.name == 'nt':
+            # 不弹窗、不抢焦点，父进程退出后仍继续
+            kwargs['creationflags'] = (getattr(subprocess, 'DETACHED_PROCESS', 0)
+                                       | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+                                       | getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        else:
+            kwargs['start_new_session'] = True
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), '--bg-update'],
+                         env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         close_fds=True, **kwargs)
+    except Exception as e:
+        log('      （后台更新启动失败：%s，不影响使用）' % e)
+
+
+def run_background_update():
+    """--bg-update 入口：只在后台跑检查 + 下载，不启动服务。"""
+    try:
+        sys.path.insert(0, TOOLS)
+        import updater
+        r = updater.check_updates()
+        if not r.get('ok'):
+            return 0
+        pending = r.get('pending') or []
+        if not pending and not r.get('exe_newer'):
+            return 0
+        # 资源类更新可以直接下（不重启）；整包更新留给用户下次启动
+        if pending and not r.get('exe_newer'):
+            updater.apply_updates(r)
+    except Exception:
+        pass
+    return 0
+
+
 def step_update(auto, do_restart=True):
     """检查更新。
 
@@ -595,6 +643,11 @@ def step_update(auto, do_restart=True):
         （新 exe 自带当时的完整资源，增量目录就成了冗余）
       * 只有资源有变化 → 只下载变化的部分进 data_extra，exe 不动
     返回 True 表示已安排重启，调用方应立即退出。
+
+    ★ 3 秒硬上限：国内网络访问 GitHub 常常要十几秒，启动被卡在
+      「检查更新」上非常难受。所以这里最多等 QUICK_UPDATE_WAIT 秒，
+      超时就先进界面，检查转到后台线程继续跑；后台跑出结果后
+      写进缓存文件，下次启动直接复用，真正的下载由后台完成。
     """
     log('[6/7] 检查更新')
     try:
@@ -605,8 +658,32 @@ def step_update(auto, do_restart=True):
         log('    ! 更新模块不可用（%s），跳过' % e)
         return False
 
-    log('    · 正在连接更新服务器…')
-    r = updater.check_updates()
+    import threading
+
+    box = {}
+
+    def _check():
+        try:
+            box['r'] = updater.check_updates()
+        except BaseException as e:       # 后台线程里的异常不会传出去
+            box['err'] = e
+
+    th = threading.Thread(target=_check, daemon=True, name='update-check')
+    th.start()
+    th.join(QUICK_UPDATE_WAIT)
+
+    if th.is_alive():
+        # 超时：不阻塞启动。检查继续在后台跑，结束后自己处理下载。
+        log('    · 网络较慢（>%ds），先进入界面，更新检查转到后台继续'
+            % QUICK_UPDATE_WAIT)
+        _spawn_background_update()
+        return False
+
+    r = box.get('r')
+    if r is None:
+        log('    · 检查更新失败（%s），跳过' % box.get('err'))
+        return False
+
     if not r.get('ok'):
         log('    · 暂时连不上更新服务器（不影响使用）')
         first = (r.get('error') or '').splitlines()
@@ -623,7 +700,14 @@ def step_update(auto, do_restart=True):
     pending = r.get('pending') or []
 
     if not need_exe and not pending:
-        log('    ✓ 已是最新（%d 个资源文件已核对）' % r.get('uptodate', 0))
+        blocked = r.get('blocked_by_version')
+        if blocked:
+            # 开发版版本号高于线上，资源被护栏拦下——这是有意为之，
+            # 不是「没更新成功」，别让开发者误以为坏了。
+            log('    ✓ 本地版本 %s 高于线上 %s，已拦截 %d 个资源的自动覆盖'
+                % (r.get('local_version') or '?', remote, blocked))
+        else:
+            log('    ✓ 已是最新（%d 个资源文件已核对）' % r.get('uptodate', 0))
         return False
 
     ov = exe_upgrade.overlay_dir()
@@ -728,7 +812,12 @@ def main():
     ap.add_argument('--no-update', action='store_true', help='跳过更新检查')
     ap.add_argument('--update-only', action='store_true',
                     help='只下载更新，替换完不自动重启')
+    ap.add_argument('--bg-update', action='store_true',
+                    help='内部用：后台检查并下载更新，然后退出')
     a = ap.parse_args()
+
+    if a.bg_update:
+        return run_background_update()
 
     os.makedirs(PLAYERS, exist_ok=True)
     log('=' * 56)

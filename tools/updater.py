@@ -342,6 +342,21 @@ def check_updates():
     result['exe_notes'] = exe_info.get('notes') or ''
 
     pending, up = local_state(manifest)
+
+    # ★ 版本护栏：本地版本 >= 线上版本时，一个资源都不下载。
+    #   资源更新原本只按 sha256 比对，不看版本号——开发者本地把
+    #   data/songs.json 改新了，哈希自然和线上不同，就会被判定
+    #   「有更新」然后把线上旧文件下载回来覆盖掉，开发成果直接白干。
+    #   开发版版本号必须高于线上版，这条护栏才生效（发布流程见
+    #   tools/release.py）。
+    local_v = parse_version(app_config.APP_VERSION)
+    remote_v = parse_version(result['remote_version'])
+    if local_v and remote_v and local_v >= remote_v and pending:
+        blocked = len(pending)
+        pending = []
+        result['blocked_by_version'] = blocked
+        result['local_ahead'] = True
+
     result['pending'] = pending
     result['uptodate'] = up
     result['resources_newer'] = bool(pending)

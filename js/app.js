@@ -198,16 +198,11 @@ function exactPureOf(rawScore, notes) {
   return scoreToPure(rawScore, notes);
 }
 
-/* 真实判定 → 准度（大P率）：大P数量 / 实际应打物量。
-   只有 MAX 才是 100%，有任何 FAR/MISS 都不到 100%。
+/* 真实判定 → 准度（大P率）。
 
-   分母用 PURE+FAR+MISS 而不是 songs.json 的 notes：
-   官方接口的 notes 对早期谱面会多算（废弃 NOTE 仍计入），
-   例如 Lost Civilization 报 462 而实际只有 446 个可打 NOTE。
-   证据：分数 - 1e7 恰好等于大P数量（1725/1734 条吻合）。
-
-   @param detail  {pure, far, lost} 判定明细
-   @param rawScore 分数（-1 = MAX） */
+   ★ 已废弃：不再参与准度计算。准度统一用查分表 K 列公式反推大P数量，
+     再除以物量（见 accOf）。判定明细的 PURE/FAR/MISS 是官方口径，
+     分母把废弃 NOTE 也算进去，和查分表对不上，就留作参考/详情展示用。 */
 function accFromDetail(detail, notes, rawScore) {
   if (rawScore === -1) return 1;
   if (!detail) return null;
@@ -220,18 +215,23 @@ function accFromDetail(detail, notes, rawScore) {
   return pure / total;
 }
 
-/* 准度主入口：有真实判定就用真实判定，没有就用查分表 K 列公式算 K/J。
+/* 准度主入口：大P数量 / 物量。
+
+   ★ 统一走查分表 K 列公式反推大P数量，不再优先用官方接口的判定明细。
+     判定明细里的 PURE/FAR/MISS 是官方口径，和查分表对不上（早期谱面
+     会把废弃 NOTE 算进总数），所以只用「分数」这一个稳定来源。
+
+     公式：=IF(H=-1,J,FLOOR(H-FLOOR(H/5000000*J,1)*5000000/J,1)+1-FLOOR(H/10000000,1))+IF(H=0,-1,0)
+     K = 大P数量，准度 = K / J（J = 物量）
+
    @param rawScore 分数（-1 = MAX）
    @param notes    物量
-   @param detail   可选的 {pure, far, lost}
-
-   ★ 绝对不能用「分数 > 1e7 就当 100%」的短路——
-     PM 不代表全大P，只要有一个 FAR 准度就不足 100%。 */
+   @param detail   已不使用，保留参数只为兼容旧调用点 */
 function accOf(rawScore, notes, detail) {
-  const real = accFromDetail(detail, notes, rawScore);
-  if (real != null) return real;
   if (!notes) return 0;
-  return Math.max(0, Math.min(1, scoreToPure(rawScore, notes) / notes));
+  if (rawScore === -1) return 1;                 // MAX：K = J，准度 100%
+  const k = scoreToPure(rawScore, notes);
+  return Math.max(0, Math.min(1, k / notes));
 }
 /* 表格 N 列：失分数；PST/PRS 不参与（返回 null）
    失分对**未游玩**的谱面同样成立：H=0、K=0 代入即得满额失分 28.5G（+ MIN 项封顶），
@@ -656,9 +656,8 @@ function computePlayer(scores, extra) {
     if (loss != null) { lossSum += loss; lossN++; }
     played.push({
       chart: c, score: raw, norm: n, ptt: scoreToPtt(c.constant, raw, c.notes),
-      pure: accFromDetail(c.detail, c.notes, raw) != null
-        ? Math.round(accFromDetail(c.detail, c.notes, raw) * c.notes)
-        : scoreToPure(raw, c.notes), acc, loss,
+      /* 大P数量统一用查分表 K 列公式反推，和准度口径保持一致 */
+      pure: scoreToPure(raw, c.notes), acc, loss,
     });
   }
   played.sort((a, b) => b.ptt - a.ptt || b.norm - a.norm);
@@ -2317,20 +2316,28 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
       try {
         await checkOnline(true);
         const cached = onlineCache[isGlobal ? 'global' : 'cn'];
-        if (cached && cached.ok) {
-          /* 切到对应服务器再用它的数据，避免串号 */
-          if (onlineServer !== (isGlobal ? 'global' : 'cn')) {
-            switchServer(isGlobal ? 'global' : 'cn');
-          }
-          await useOfficialData(true);
+        if (!cached || !cached.ok) {
+          say(label + '成绩已抓取，但读取数据失败，请点「使用官方数据」重试。', 'warn');
+          return;
         }
+        /* 切到对应服务器再用它的数据，避免串号 */
+        if (onlineServer !== (isGlobal ? 'global' : 'cn')) {
+          switchServer(isGlobal ? 'global' : 'cn');
+        }
+        await useOfficialData(true);
       } catch (e) {
         console.error('[fetch job] 自动载入失败', e);
         say(label + '成绩已抓取，但自动载入失败：' +
           (e && e.message ? e.message : e) + '　点「使用官方数据」重试。', 'warn');
         return;
       }
-      say('成绩已导入，正在刷新…', 'ok');
+      /* ★ 抓完必须把用户带回主页：以前只载入了数据，弹窗还开着、
+         视野停在成绩页或弹窗上，用户以为「抓了但什么都没变」。
+         顺序不能反：先关弹窗、再切视图，最后滚到顶。 */
+      closeModal();
+      switchView('b50');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      say(label + '成绩已导入，正在刷新…', 'ok');
       toast(label + '成绩已导入');
       return;
     }
@@ -2433,8 +2440,11 @@ function friendlyFetchError(log, stage) {
       retry: true,
     };
   }
-  /* 兜底：保留最后一行，至少能看出是哪一步出错 */
-  const last = (s.trim().splitlines().pop() || '').trim();
+  /* 兜底：保留最后一行，至少能看出是哪一步出错。
+     注意这里是 JavaScript，取最后一行要用 split('\n')，
+     写成 Python 的 splitlines() 会抛「不是函数」，
+     把真正的错误原因整个盖掉。 */
+  const last = (s.trim().split('\n').pop() || '').trim();
   return {
     main: `导入失败（${stage || '未知'}）${last ? '：' + last.slice(-120) : ''}`,
     level: 'bad',

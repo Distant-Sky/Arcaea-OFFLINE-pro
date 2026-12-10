@@ -2981,6 +2981,77 @@ async function loadDemo() {
   toast(`已载入${name}：${scores.size} 条成绩${maxed}${skipped ? `，${skipped} 条对不上已跳过` : ''}${ver ? ' · 曲目 ' + ver : ''}`);
 }
 
+/* ---------------- 检查更新（界面按钮） ----------------
+   启动时 start.py 最多等 3 秒，超时就把检查转到后台、先进界面。
+   用户想立刻确认版本时点这个按钮：本地服务会再查一次（同样 3 秒上限），
+   有新版本就弹窗询问是否下载；整包更新会替换 exe 并自动重启。 */
+async function checkUpdateNow() {
+  const btn = $('#btn-update');
+  if (!btn) return;
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '检查中…';
+  try {
+    const res = await fetch('/__local/check_update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!d.ok) {
+      toast(d.message || d.error || '检查更新失败（本地服务未就绪？请用 start.py/exe 启动）');
+      return;
+    }
+    if (!d.hasUpdate) {
+      toast(`已是最新版本 v${d.local || ''}`);
+      return;
+    }
+    const lines = [`发现新版本 v${d.remote}（当前 v${d.local}）`];
+    if (d.exeNewer) lines.push('本次更新了程序功能，需要下载整包（约 20MB）并在完成后自动重启。');
+    else if (d.pending) lines.push(`有 ${d.pending} 个资源需要更新。`);
+    if (d.notes) lines.push('更新说明：' + d.notes);
+    lines.push('');
+    lines.push('是否现在下载并应用？');
+    if (!window.confirm(lines.join('\n'))) return;
+
+    btn.textContent = '下载中…';
+    const r2 = await fetch('/__local/apply_update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const d2 = await r2.json().catch(() => ({}));
+    if (!d2.ok) {
+      toast(d2.error || d2.message || '更新失败');
+      return;
+    }
+    toast(d2.message || '更新完成');
+    if (d2.restart) {
+      /* 整包替换后程序会自己重启，等服务回来再刷新 */
+      let tries = 0;
+      const timer = setInterval(async () => {
+        tries++;
+        try {
+          await fetch('/__local/ping', { cache: 'no-store' });
+          clearInterval(timer);
+          location.reload();
+        } catch (e) {
+          if (tries > 30) clearInterval(timer);
+        }
+      }, 1000);
+    } else {
+      setTimeout(() => location.reload(), 1200);
+    }
+  } catch (err) {
+    toast('检查更新失败：' + (err && err.message ? err.message : err));
+  } finally {
+    if (!(btn.textContent === '下载中…')) {
+      btn.disabled = false;
+      btn.textContent = old;
+    }
+  }
+}
+
 /* ---------------- 启动 ---------------- */
 async function boot() {
   startParticles();
@@ -3016,6 +3087,8 @@ async function boot() {
   }
   $('#btn-load').addEventListener('click', openModal);
   $('#btn-demo').addEventListener('click', loadDemo);
+  const btnUpdate = $('#btn-update');
+  if (btnUpdate) btnUpdate.addEventListener('click', checkUpdateNow);
 
   /* 查分表下载菜单：空白模板 / 带成绩导出 */
   const tableMenu = $('#table-menu');

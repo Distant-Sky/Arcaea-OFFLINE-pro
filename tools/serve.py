@@ -674,10 +674,106 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
         return super().do_GET()
 
+    def _handle_check_update(self):
+        """快速检查更新：3 秒内两个源都无响应就返回 timeout。
+
+        启动时 start.py 也有同样的 3 秒上限；这里再兜一层，
+        给界面上的「检查更新」按钮用。"""
+        box = {}
+
+        def _run():
+            try:
+                sys.path.insert(0, TOOLS)
+                import updater
+                box['r'] = updater.check_updates()
+            except BaseException as e:
+                box['err'] = '%s: %s' % (type(e).__name__, e)
+
+        th = threading.Thread(target=_run, daemon=True, name='web-update-check')
+        th.start()
+        th.join(3.0)
+        if th.is_alive():
+            return self._json(200, {
+                'ok': False, 'timeout': True,
+                'message': '3 秒内更新源都没有响应，请稍后再试'})
+
+        r = box.get('r')
+        if not r or not r.get('ok'):
+            return self._json(200, {
+                'ok': False,
+                'error': (r or {}).get('error') or box.get('err') or '检查更新失败'})
+        pending = r.get('pending') or []
+        return self._json(200, {
+            'ok': True,
+            'hasUpdate': bool(r.get('exe_newer') or pending),
+            'local': r.get('local_version') or '',
+            'remote': r.get('remote_version') or '',
+            'exeNewer': bool(r.get('exe_newer')),
+            'pending': len(pending),
+            'game': r.get('game_version') or '',
+            'notes': (r.get('exe_notes') or '')[:400],
+        })
+
+    def _handle_apply_update(self):
+        """下载并应用更新；整包更新时替换 exe 并自动重启。"""
+        sys.path.insert(0, TOOLS)
+        try:
+            import updater
+            import exe_upgrade
+        except Exception as e:
+            return self._json(500, {'ok': False, 'error': '更新模块不可用：%s' % e})
+        try:
+            r = updater.check_updates()
+        except Exception as e:
+            return self._json(502, {'ok': False, 'error': '检查失败：%s' % e})
+        if not r or not r.get('ok'):
+            return self._json(502, {
+                'ok': False, 'error': (r or {}).get('error') or '检查更新失败'})
+
+        pending = r.get('pending') or []
+        if not r.get('exe_newer') and not pending:
+            return self._json(404, {'ok': False, 'error': '当前已是最新版本'})
+
+        # 情况一：只有资源变化 —— 覆盖进 overlay，刷新即可
+        if not r.get('exe_newer'):
+            try:
+                n_ok, failed = updater.apply_updates(r)
+            except Exception as e:
+                return self._json(500, {'ok': False, 'error': '下载失败：%s' % e})
+            if failed:
+                return self._json(500, {
+                    'ok': False,
+                    'error': '有 %d 个文件下载失败：%s'
+                             % (len(failed), (failed[0][1] or '')[:120])})
+            return self._json(200, {
+                'ok': True, 'restart': False,
+                'message': '资源已更新（%d 个文件），刷新页面即可' % n_ok})
+
+        # 情况二：整包 —— 下载 exe → 替换 → 重启
+        dl = r.get('exe_download') or ''
+        if not dl:
+            return self._json(500, {'ok': False, 'error': '清单没有提供整包下载地址'})
+        if exe_upgrade.current_exe() is None:
+            return self._json(200, {
+                'ok': False, 'manual': True,
+                'message': '当前是源码运行，无法自动替换；请手动下载：%s'
+                           % (r.get('exe_url') or '')})
+        dest = os.path.join(exe_upgrade.exe_dir(), '_new_version.exe.pending')
+        ok, info = exe_upgrade.download_exe(dl, dest, r.get('exe_sha256') or '')
+        if not ok:
+            return self._json(500, {'ok': False, 'error': '下载失败：%s' % info})
+        started, msg = exe_upgrade.apply_exe_update(dest)
+        if not started:
+            return self._json(500, {'ok': False, 'error': '替换失败：%s' % msg})
+        return self._json(200, {
+            'ok': True, 'restart': True,
+            'message': '新版本已下载，程序将在几秒后自动重启'})
+
     def do_POST(self):
         path = self.path.split('?')[0]
         if path not in ('/__local/fetch-cn', '/__local/fetch-global',
-                        '/__local/yurisaki'):
+                        '/__local/yurisaki', '/__local/check_update',
+                        '/__local/apply_update'):
             return self._json(404, {'ok': False, 'error': 'unknown endpoint'})
 
         # 只接受本站页面发起（防其他网页偷偷调用）
@@ -691,6 +787,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             body = json.loads(raw.decode('utf-8') or '{}')
         except Exception:
             body = {}
+
+        # ---- 检查更新（3 秒上限，查不到就让前端稍后重试）----
+        if path == '/__local/check_update':
+            return self._handle_check_update()
+        if path == '/__local/apply_update':
+            return self._handle_apply_update()
 
         # ---- yurisaki 导出包代理 ----
         # 网页无法跨域拿 u.yurisaki.top 的文件，所以由本地服务代取，原样回传 zip。

@@ -152,6 +152,20 @@
   <!-- ===== 账号总览 ===== -->
   <section class="view" id="view-stats">
     <div class="stats-grid">
+      <div class="panel wide" id="progress-panel">
+        <div class="ps-head">
+          <h3>进度统计</h3>
+          <div class="ps-tabs" id="ps-tabs">
+            <button class="ps-tab active" data-rc="main">主要难度</button>
+            <button class="ps-tab" data-rc="0">PST</button>
+            <button class="ps-tab" data-rc="1">PRS</button>
+            <button class="ps-tab" data-rc="2">FTR</button>
+            <button class="ps-tab" data-rc="3">BYD</button>
+            <button class="ps-tab" data-rc="4">ETR</button>
+          </div>
+        </div>
+        <div class="ps-body" id="ps-body"></div>
+      </div>
       <div class="panel"><h3>PTT 构成</h3><div class="ptt-diagram" id="ptt-diagram"></div></div>
       <div class="panel"><h3>等级成绩分布</h3><div class="lv-bars" id="lv-bars"></div></div>
       <div class="panel"><h3>评级分布</h3><div class="grade-bars" id="grade-bars"></div></div>

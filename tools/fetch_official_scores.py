@@ -769,16 +769,16 @@ def main():
 
     # 先验证会话，对应官网前端的 oauthLogin 之后那次 G0.me()（GET /auth/me）。
     # 提前探一次能在抓取前就发现「会话没建立」，不用翻了几十页才报错。
-    if a.server == 'cn' and cookie:
+    player_name = ''                     # 抓不到就留空，前端回退到默认名
+    if cookie:
         report_phase('正在验证登录会话…')
         try:
             who = get_json_resilient(srv['api'] + '/webapi/user/me', cookie,
                                      site=srv['site'], max_wait=20)
-            name = ''
             val = who.get('value') if isinstance(who, dict) else None
             if isinstance(val, dict):
-                name = val.get('name') or val.get('display_name') or ''
-            print('  ✓ 会话有效' + ('（%s）' % name if name else ''))
+                player_name = val.get('name') or val.get('display_name') or ''
+            print('  ✓ 会话有效' + ('（%s）' % player_name if player_name else ''))
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403):
                 print(f'  ✗ 会话无效（HTTP {e.code}）：服务器不认这次扫码得到的会话')
@@ -837,6 +837,7 @@ def main():
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, 'w', encoding='utf-8') as f:
             json.dump({'fetchedAt': int(time.time()), 'server': a.server,
+                       'playerName': player_name,
                        'difficulties': diffs, 'count': len(recs),
                        # 下次增量抓取的起点（毫秒级时间戳）
                        'latestTimePlayed': latest_ts,

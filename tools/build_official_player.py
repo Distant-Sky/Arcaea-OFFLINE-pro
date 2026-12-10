@@ -112,6 +112,7 @@ def main():
     meta = {
         'source': f"{srv['label']}官方接口",
         'server': a.server,
+        'playerName': raw.get('playerName') or '',
         'fetchedAt': raw.get('fetchedAt'),
         'count': played,
         'maxed': maxed,

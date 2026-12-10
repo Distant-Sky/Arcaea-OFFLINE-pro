@@ -245,37 +245,67 @@ def _safe_target(ov, rel):
     return dst
 
 
+def _candidate_urls(item, base_url):
+    """给一个文件列出所有可尝试的下载地址。
+
+    清单里可能同时有：
+      urls  —— 多源数组（镜像优先，GitHub 兜底）
+      url   —— 单源，老版本清单只有这个
+    都没有时按清单所在目录拼。
+    """
+    cands = []
+    urls = item.get('urls')
+    if isinstance(urls, list):
+        cands.extend([u for u in urls if isinstance(u, str) and u])
+    u = item.get('url')
+    if isinstance(u, str) and u and u not in cands:
+        cands.append(u)
+    if not cands and base_url:
+        cands.append(base_url.rsplit('/', 1)[0] + '/'
+                     + urllib.parse.quote(item['path']))
+    return cands
+
+
 def download_one(item, base_url, ov, on_progress=None):
-    """下载单个文件到 data_extra。返回 (成功?, 说明)。"""
+    """下载单个文件到 data_extra。返回 (成功?, 说明)。
+
+    多源：清单里的 urls 数组按顺序尝试，任一源成功即可；
+    全部失败才报错。sha256 是唯一裁决标准。
+    """
     rel = item['path']
     dst = _safe_target(ov, rel)
-    url = item.get('url')
-    if not url:
-        if not base_url:
-            return False, '没有下载地址'
-        url = base_url.rsplit('/', 1)[0] + '/' + urllib.parse.quote(rel)
+    candidates = _candidate_urls(item, base_url)
+    if not candidates:
+        return False, '没有下载地址'
+
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     tmp = dst + '.part'
-    try:
-        raw = _fetch(url, timeout=30)
-        want = (item.get('sha256') or '').lower()
-        if want:
-            got = hashlib.sha256(raw).hexdigest()
-            if got != want:
-                return False, '校验失败（文件可能被改动）'
-        with open(tmp, 'wb') as f:
-            f.write(raw)
-        os.replace(tmp, dst)
-        if on_progress:
-            on_progress(rel, len(raw))
-        return True, 'OK'
-    except Exception as e:
+    want = (item.get('sha256') or '').lower()
+    errors = []
+
+    for url in candidates:
         try:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-        except OSError:
-            pass
-        return False, str(e)
+            raw = _fetch(url, timeout=30)
+            if want:
+                got = hashlib.sha256(raw).hexdigest()
+                if got != want:
+                    errors.append('%s → 校验失败' % url)
+                    continue
+            with open(tmp, 'wb') as f:
+                f.write(raw)
+            os.replace(tmp, dst)
+            if on_progress:
+                on_progress(rel, len(raw))
+            return True, 'OK'
+        except Exception as e:
+            errors.append('%s → %s' % (url, e))
+            try:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            except OSError:
+                pass
+
+    return False, '；'.join(errors[:3])
 
 
 def download_all(pending, base_url, on_file=None):

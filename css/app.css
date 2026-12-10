@@ -199,16 +199,18 @@ h2 {
 h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px; color: var(--ink-dim); text-transform: uppercase; }
 
 /* ---------- 谱面卡 ---------- */
-.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
-/* 列表可能有 200 多张卡：用 minmax 自适应的多列 + contain 把重排/重绘限制在每张卡里 */
-.b50-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+/* 卡片尺寸按「标准 1920 宽一行 4 张」设计：固定 4 列，
+   窄屏逐级降到 3 / 2 / 1 列，避免 auto-fill 在不同宽度下忽多忽少。 */
+.cards { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 列表可能有 200 多张卡：用 contain 把重排/重绘限制在每张卡里 */
+.b50-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .chart-card {
   position: relative;
   display: flex; align-items: stretch; gap: 0;
-  border-radius: 16px; overflow: hidden;
+  border-radius: 12px; overflow: hidden;
   border: 1px solid var(--line);
   background: linear-gradient(115deg, rgba(26, 22, 40, .82), rgba(14, 12, 24, .66));
-  box-shadow: 0 10px 26px rgba(5, 3, 12, .42);
+  box-shadow: 0 6px 16px rgba(5, 3, 12, .4);
   cursor: pointer;
   contain: content;
   transition: border-color .18s, box-shadow .18s;
@@ -220,11 +222,11 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 }
 .chart-card:hover {
   border-color: rgba(255, 255, 255, .34);
-  box-shadow: 0 16px 34px rgba(5, 3, 12, .55), 0 0 0 1px rgba(240,168,204,.22);
+  box-shadow: 0 10px 22px rgba(5, 3, 12, .5), 0 0 0 1px rgba(240,168,204,.22);
 }
 
 .cc-jacket {
-  position: relative; width: 104px; flex: 0 0 104px;
+  position: relative; width: 84px; flex: 0 0 84px;
   background-size: cover; background-position: center;
 }
 .cc-jacket::after {
@@ -232,9 +234,9 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   background: linear-gradient(90deg, transparent 40%, rgba(18, 15, 30, .92) 100%);
 }
 .cc-rank {
-  position: absolute; top: 6px; left: 6px; z-index: 2;
-  font-size: 11px; font-weight: 600; letter-spacing: .06em;
-  padding: 2px 7px; border-radius: 6px;
+  position: absolute; top: 5px; left: 5px; z-index: 2;
+  font-size: 10px; font-weight: 600; letter-spacing: .05em;
+  padding: 1px 5px; border-radius: 5px;
   background: rgba(10, 8, 18, .72); border: 1px solid var(--line);
   color: var(--ink-dim); font-variant-numeric: tabular-nums;
 }
@@ -243,45 +245,67 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   border: 1px solid var(--label-line); font-weight: 600;
   text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
 }
-.cc-body { flex: 1; min-width: 0; padding: 11px 13px 11px 4px; position: relative; z-index: 1; }
+.cc-body { flex: 1; min-width: 0; padding: 7px 9px 7px 3px; position: relative; z-index: 1; }
 
-.cc-top { display: flex; align-items: flex-start; gap: 8px; }
+.cc-top { display: flex; align-items: flex-start; gap: 6px; }
 .cc-title {
-  font-size: 14.5px; font-weight: 500; line-height: 1.28;
+  font-size: 12px; font-weight: 500; line-height: 1.25;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 100%; flex: 1;
 }
 .cc-meta {
-  font-size: 11px; color: var(--ink-faint); letter-spacing: .04em; margin-top: 3px;
+  font-size: 10px; color: var(--ink-faint); letter-spacing: .03em; margin-top: 1px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.cc-score-row { display: flex; align-items: flex-end; gap: 10px; margin-top: 8px; }
+.cc-pack { font-size: 9.5px; }
+.cc-score-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 /* 服务器物量异常标记：黑框白字，和选中态同一套视觉语言 */
 .cc-anomaly {
-  display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px;
-  font-size: 10px; font-weight: 600; letter-spacing: .04em; vertical-align: 1px;
+  display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 5px;
+  font-size: 9px; font-weight: 600; letter-spacing: .03em; vertical-align: 1px;
   color: var(--label-ink); background: var(--label-bg);
   border: 1px solid rgba(255, 183, 94, .75);
-  box-shadow: 0 0 10px rgba(255, 168, 60, .25);
+  box-shadow: 0 0 8px rgba(255, 168, 60, .22);
+}
+/* 失分：淡紫，和分数区分开但不抢眼 */
+.cc-loss {
+  display: inline-block; margin-left: 5px; font-size: 9.5px;
+  color: #c9b6ff; letter-spacing: .02em; font-variant-numeric: tabular-nums;
 }
 .cc-score {
-  font-size: 23px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: 16px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums;
   letter-spacing: .01em;
 }
-.cc-score.dim { font-size: 15px; color: var(--ink-faint); font-weight: 400; }
+.cc-score.dim { font-size: 13px; color: var(--ink-faint); font-weight: 400; }
 .cc-score.best { background: linear-gradient(100deg,#fff,#ffd9ef 50%,#a9e2ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
-.cc-side { margin-left: auto; text-align: right; display: flex; flex-direction: column; gap: 3px; }
+/* 右侧竖排：PTT + 评级图标 */
+.cc-side { margin-left: auto; display: flex; align-items: center; gap: 7px; }
 .cc-ptt {
-  font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums;
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
   color: #ffd9ef;
 }
-.cc-ptt small { font-size: 10px; color: var(--ink-faint); letter-spacing: .1em; margin-right: 2px; }
-.cc-grade { font-size: 11px; letter-spacing: .12em; color: var(--ink-dim); }
-.cc-grade.big { font-size: 14px; color: var(--gold); font-weight: 600; }
+.cc-ptt small { font-size: 9px; color: var(--ink-faint); letter-spacing: .08em; margin-right: 1px; }
+/* 评级图标（游戏内资源，110×110 透明底）。
+   brightness/contrast 稍微提亮——原始 PNG 偏暗，深色卡片上直接缩放会发灰。 */
+.cc-grade-img {
+  height: 42px; width: auto; display: block;
+  filter: brightness(1.18) contrast(1.08) drop-shadow(0 0 7px rgba(140, 170, 255, .35));
+}
+/* PM 无图标，用文字徽章 */
+.cc-grade-pm {
+  font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  padding: 1px 6px; border-radius: 5px;
+  color: var(--gold); border: 1px solid rgba(255, 209, 220, .55);
+  background: rgba(255, 200, 220, .1);
+  box-shadow: 0 0 10px rgba(255, 180, 210, .28);
+  text-shadow: 0 0 8px rgba(255, 200, 220, .7);
+}
+.cc-grade { font-size: 10px; letter-spacing: .1em; color: var(--ink-dim); }
+.cc-grade.big { font-size: 12px; color: var(--gold); font-weight: 600; }
 
 .cc-bar {
-  position: relative; height: 4px; margin-top: 9px; border-radius: 3px;
+  position: relative; height: 3px; margin-top: 6px; border-radius: 2px;
   background: rgba(255,255,255,.08); overflow: hidden;
 }
 .cc-bar i {
@@ -721,6 +745,13 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 .dt-calc b { color: #ffd0e8; font-weight: 600; }
 .dt-note { color: var(--ink-faint); font-size: 11.5px; }
 
+/* 窄屏逐级降列：4 → 3 → 2 → 1 */
+@media (max-width: 1400px) {
+  .cards, .b50-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1040px) {
+  .cards, .b50-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
   .topbar { flex-wrap: wrap; gap: 12px; }
   .playerbar { flex-wrap: wrap; }
@@ -779,3 +810,22 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   background: rgba(255, 255, 255, .08);
 }
 .aol-input:disabled { opacity: .5; }
+/* ===== 进度统计（Arcaea Progress 风格） ===== */
+.ps-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ps-head h3 { margin: 0; }
+.ps-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ps-tab {
+  padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: transparent; color: var(--ink-dim); cursor: pointer; font-size: 12px;
+  font-family: inherit; transition: border-color .15s, background .15s, color .15s;
+}
+.ps-tab:hover { border-color: rgba(240, 168, 204, .45); color: var(--ink); }
+.ps-tab.active { background: rgba(240, 168, 204, .18); border-color: rgba(240, 168, 204, .6); color: var(--ink); }
+.ps-diff { font-size: 12px; color: var(--ink-faint); letter-spacing: .5px; margin-bottom: 8px; }
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 24px; }
+.ps-row {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 5px 0; border-bottom: 1px dashed var(--line-soft); font-size: 13px;
+}
+.ps-k { color: var(--ink-faint); }
+.ps-v { color: var(--ink); font-variant-numeric: tabular-nums; }

@@ -4,7 +4,7 @@
 """
 
 APP_NAME = 'Arcaea OFFLINE pro'
-APP_VERSION = '1.0.6'
+APP_VERSION = '1.1.0'
 APP_REPO = 'Distant-Sky/Arcaea-OFFLINE-pro'
 
 # ---------------------------------------------------------------
@@ -21,8 +21,24 @@ APP_REPO = 'Distant-Sky/Arcaea-OFFLINE-pro'
 # ---------------------------------------------------------------
 MANIFEST_ASSET_PREFIX = 'manifest-'
 
+# ---------------------------------------------------------------
+# 国内镜像（自建 ECS，IIS 静态目录）
+#
+# GitHub 系（Release 资产 / api.github.com / jsDelivr）在部分地区不稳定，
+# 这里放一个国内直连的落点，优先尝试。
+#
+# 服务器侧由 tools/sync_mirror.ps1 定时同步：它拉上游清单 + 全部资源，
+# 并把 manifest 里每个文件的 url 改写成镜像自己的地址，
+# 所以客户端拿到这份清单后，后续下载也全部走镜像。
+#
+# 地址形如 http://1.2.3.4:8080/manifest.json（IP 用弹性公网 IP，不要写内网）。
+# 留空表示不启用镜像，只走 GitHub。
+# ---------------------------------------------------------------
+MIRROR_BASE = 'http://dl.lgdydhy.top'   # 自建 ECS 镜像（80 端口，主机头分流，不碰主站）
+MIRROR_URLS = ([MIRROR_BASE.rstrip('/') + '/manifest.json'] if MIRROR_BASE else [])
+
 # Release 资产直链（稳定版指针，发版时覆盖）
-MANIFEST_URLS = [
+MANIFEST_URLS = MIRROR_URLS + [
     'https://github.com/%s/releases/download/manifest-latest/manifest.json'
     % APP_REPO,
     # 兜底：直接读仓库文件（可能滞后，但总比没有好）

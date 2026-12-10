@@ -14,19 +14,17 @@ const CFG = {
 };
 
 const RC_NAME = { 0: 'PAST', 1: 'PRESENT', 2: 'FUTURE', 3: 'BEYOND', 4: 'ETERNAL' };
-/* difficulty_selector_*.png 的尺寸与数字所占区域（像素，基于 1080p 素材）。
-   numX/numY 是**数字框左上角**：由菱形色块实测中心（rc0 = 186,57；其余 = 116,57）
-   减去半个框（numW/2、numH/2）得到，保证数字落在菱形正中，而不是整张图的中间。
-   numDy 是字体视觉重心的垂直补偿（数字默认略偏上）。 */
+/* max-recall 素材（游戏内 Full Recall 结果页的难度牌）：
+   原图 391x110，菱形主体在 x=26..125、y=5..104（中心 75.5, 54.5），
+   右侧是斜纹拖尾。tools 里预裁成 132x110（保留左侧装饰 + 完整菱形），
+   数字落在菱形正中。之前的 PST 用 difficulty_selector_0_trimmed 会切掉菱形，
+   现在统一换成 max-recall 系列，五个难度同一套视觉。 */
 const DIFF_UI = {
-  /* PST 用裁剪版素材：原图 293x124 左侧带一段游戏难度选择器的延伸装饰条，
-     放进卡片会比其他难度宽出一大截。tools/make_pst_badge.py 裁掉左侧 146px
-     并按 FTR 的宽高比补齐留白，得到 209x124。数字位置跟着整体左移。 */
-  0: { file: 'difficulty_selector_0_trimmed', w: 209, h: 124, numX: 25, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
-  1: { file: 'difficulty_selector_1', w: 218, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
-  2: { file: 'difficulty_selector_2', w: 218, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
-  3: { file: 'difficulty_selector_3', w: 209, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
-  4: { file: 'difficulty_selector_4', w: 209, h: 124, numX: 63, numY: 28, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
+  0: { file: 'diff_maxrecall_0', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
+  1: { file: 'diff_maxrecall_1', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
+  2: { file: 'diff_maxrecall_2', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
+  3: { file: 'diff_maxrecall_3', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
+  4: { file: 'diff_maxrecall_4', w: 132, h: 110, numX: 24, numY: 27, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
 };
 
 /* ---------------- 状态 ---------------- */
@@ -50,6 +48,7 @@ const state = {
   view: 'b50',
   dataSource: '',
   songsMeta: null,           // songs.json 的 meta（曲目数据对应的游戏版本）
+  packNames: {},             // idx -> 曲包显示名（来自万能查分表，优先于游戏内 pack id）
   songsByTitle: new Map(),   // 曲名 -> song（导入表格时按曲名兜底匹配）
   chartsByConst: [],         // 定数降序的谱面（B50 剪枝用）
   lastB50Stats: null,        // 上一次 B50 计算的剪枝统计（详情面板里展示）
@@ -323,6 +322,12 @@ async function loadSongData() {
   if (!res.ok) throw new Error('songs.json 载入失败：' + res.status);
   const payload = await res.json();
   state.songsMeta = payload.meta || null;
+  /* 曲包显示名：万能查分表的「曲包」列优先（玩家在表里看到的就是它），
+     取不到才退回游戏内 pack id。 */
+  try {
+    const pr = await fetch('data/pack_names.json', { cache: 'no-cache' });
+    if (pr.ok) state.packNames = await pr.json();
+  } catch (e) { state.packNames = {}; }
   state.songs = payload.songs.filter((s) => s.diff && s.diff.length);
   state.chartIndex = [];
   state.songByKey.clear();
@@ -371,6 +376,14 @@ function scoreOf(chart) {
   return (s == null || !Number.isFinite(s)) ? 0 : s;
 }
 function hasScore(chart) { return scoreOf(chart) !== 0; }
+
+/* 曲包显示名：优先万能查分表的「曲包」列（和玩家手里的表一致），
+   取不到才退回游戏内 packlist 的 id。 */
+function packOf(song) {
+  if (!song) return '';
+  const n = state.packNames && state.packNames[song.idx];
+  return n || song.pack || '';
+}
 
 function chartKey(idx, rc) { return idx + '|' + rc; }
 
@@ -745,7 +758,20 @@ function cardHTML(chart, opt) {
     const label = opt.gainLabel || '';
     gainHTML = `<div class="cc-ptt gain">${label ? `<small>${esc(label)}</small>` : ''}${opt.gain >= 0 ? '+' : ''}${opt.gain.toFixed(2)}</div>`;
   }
-  const gradeHTML = played ? `<div class="cc-grade ${perfect ? 'big' : ''}">${gradeName}</div>` : '';
+  /* 评级：PM 没有对应图标，用文字徽章；EX+ / EX / AA / A / B / C / D 用游戏内图片 */
+  let gradeHTML = '';
+  if (played) {
+    if (gradeName === 'PM') {
+      gradeHTML = '<div class="cc-grade-pm">PM</div>';
+    } else {
+      gradeHTML = `<img class="cc-grade-img" src="${gradeImgURL(gradeName)}" alt="${esc(gradeName)}" title="${esc(gradeName)}">`;
+    }
+  }
+  /* 失分：分数离「满分基准」差多少分。异常物量只影响这里，不影响准度 */
+  const lossV = played ? lossOf(chart.constant, score, chart.notes, chart.rc, null, chart.srvNotes) : null;
+  const lossHTML = (played && lossV != null)
+    ? `<span class="cc-loss" title="距理论满分差 ${lossV.toFixed(2)} 分">失分 ${lossV < 10 ? lossV.toFixed(1) : Math.round(lossV)}</span>`
+    : '';
   /* 服务器物量 bug（存在多年的老问题）：belowMax + score 超过 1e7 + 库内物量时，
      说明服务器那侧记的物量比谱面真实物量多，多出来的就是「物量异常 +N」。 */
   const anomaly = played ? notesAnomaly(chart, score) : null;
@@ -763,7 +789,7 @@ function cardHTML(chart, opt) {
       <div class="cc-top">
         <div style="min-width:0;flex:1">
           <div class="cc-title" title="${esc(dispTitle)}">${esc(dispTitle)}</div>
-          <div class="cc-meta">${esc(s.pack || '')}</div>
+          <div class="cc-meta cc-pack">${esc(packOf(s))}</div>
         </div>
         ${diffBadge(chart.rc, chart.levelLabel, scale)}
       </div>
@@ -771,7 +797,7 @@ function cardHTML(chart, opt) {
         ${scoreHTML}
         <div class="cc-side">${rightHTML}${gainHTML}${gradeHTML}</div>
       </div>
-      <div class="cc-meta" style="margin-top:6px">定数 ${chart.constant.toFixed(1)} · 物量 ${chart.notes}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}${anomalyHTML}</div>
+      <div class="cc-meta cc-foot">定数 ${chart.constant.toFixed(1)} · 物量 ${chart.notes}${lossHTML}${anomalyHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
       ${bar}
     </div>
   </article>`;
@@ -779,7 +805,7 @@ function cardHTML(chart, opt) {
 
 function gradeOf(rawScore) {
   const score = normScore(rawScore);
-  if (isPmScore(rawScore)) return 'PURE MEMORY';
+  if (isPmScore(rawScore)) return 'PM';
   if (score >= 9900000) return 'EX+';
   if (score >= 9800000) return 'EX';
   if (score >= 9500000) return 'AA';
@@ -787,6 +813,16 @@ function gradeOf(rawScore) {
   if (score >= 8900000) return 'B';
   if (score >= 8600000) return 'C';
   return 'D';
+}
+
+/* 评级图标：assets/img/grade/<name>.png（取自游戏内资源，110×110 透明底）
+   PM 没有对应图片，用文字徽章显示。 */
+const GRADE_IMG = {
+  'EX+': 'explus', 'EX': 'ex', 'AA': 'aa', 'A': 'a', 'B': 'b', 'C': 'c', 'D': 'd',
+};
+function gradeImgURL(gradeName) {
+  const n = GRADE_IMG[gradeName];
+  return n ? `assets/img/grade/${n}.png` : '';
 }
 
 /* ---------------- 视图：Best 50 ---------------- */
@@ -878,7 +914,7 @@ function renderChartList(opt) {
     const needle = q.toLowerCase();
     charts = charts.filter((c) => {
       const t = chartDisplayTitle(c).toLowerCase();
-      return t.includes(needle) || (c.song.pack || '').toLowerCase().includes(needle);
+      return t.includes(needle) || (packOf(c.song) || '').toLowerCase().includes(needle);
     });
   }
   if (onlyUnplayed) charts = charts.filter((c) => scoreOf(c) === 0);
@@ -1077,8 +1113,101 @@ function renderReco() {
 function syncBackground() { /* 背景轮换由 startBgRotation 统一负责 */ }
 
 /* ---------------- 视图：账号总览 ---------------- */
+/* ---------------- 进度统计（Arcaea Progress 风格） ----------------
+   按用户给的格式统计：游玩 / Clear / EX / EX+ / 995 / FR / PM /
+   零失分 / 理论值 / 小P / 准度 / 大P率 / LS。
+   LS = 失分 = notes - (score - 1e7)；未游玩的谱面按满物量计满失分。
+   「失分（标准）」把服务器异常物量（srvExtra）剔除，只按谱面真实物量算。 */
+let statRc = 'main';
+function renderProgressPanel() {
+  const el = $('#ps-body');
+  if (!el) return;
+  const isMain = statRc === 'main';
+  const rc = isMain ? -1 : Number(statRc);
+  const charts = state.chartIndex.filter((c) => isMain
+    ? (c.rc === 2 || c.rc === 3 || c.rc === 4) : c.rc === rc);
+  if (!charts.length) { el.innerHTML = '<p class="panel-note">这个难度下没有谱面。</p>'; return; }
+
+  const total = charts.length;
+  const played = charts.filter((c) => scoreOf(c) !== 0);
+  let clear = 0, ex = 0, exp = 0, n995 = 0, fr = 0, pm = 0, maxed = 0;
+  let lsAll = 0, lsPlayed = 0, lsStdAll = 0, lsStdPlayed = 0;
+  let smallP = 0, bigP = 0, accSum = 0, accCnt = 0;
+  let pmAccSum = 0, pmAccCnt = 0;
+
+  for (const c of charts) {
+    const s = scoreOf(c);
+    const n = c.notes || 0;
+    const extra = c.srvExtra || 0;
+    const real = normScore(s, n);
+    const lost = s === 0 ? n : Math.max(0, n - (real - PM_SCORE));
+    const stdN = Math.max(0, n - extra);
+    const stdLost = s === 0 ? stdN : Math.max(0, stdN - (real - PM_SCORE));
+    lsAll += lost;
+    lsStdAll += stdLost;
+    if (s === 0) continue;
+    lsPlayed += lost;
+    lsStdPlayed += stdLost;
+    if (real > 0) clear++;
+    if (real >= 9800000) ex++;
+    if (real >= 9900000) exp++;
+    if (real >= 9950000) n995++;
+    const det = c.detail;
+    const hasDet = !!(det && det.far != null && det.lost != null);
+    const isPm = isPmScore(s, n);
+    if (isPm) pm++;
+    if (hasDet ? (det.far === 0 && det.lost === 0) : isPm) fr++;
+    /* 零失分：官方 MAX（belowMax=0）或判定明细里 far=lost=0；
+       没有明细的离线数据只能用「分数到理论值」近似。 */
+    const isMaxed = (state.maxKeys && state.maxKeys.has(c.key)) ||
+      (hasDet && det.lost === 0 && det.far === 0) ||
+      (n > 0 && extra === 0 && real >= PM_SCORE + n);
+    if (isMaxed) maxed++;
+    const acc = accOf(s, n, det);
+    if (acc > 0) { accSum += acc; accCnt++; }
+    if (isPm && hasDet) {
+      const pTotal = Math.max(0, n - (det.far || 0) - (det.lost || 0));
+      const shiny = det.pure || 0;
+      bigP += Math.min(shiny, pTotal);
+      smallP += Math.max(0, pTotal - shiny);
+      pmAccSum += acc;
+      pmAccCnt++;
+    }
+  }
+
+  const accAvg = accCnt ? accSum / accCnt : 0;
+  const pmAccAvg = pmAccCnt ? pmAccSum / pmAccCnt : 0;
+  const bigRate = (bigP + smallP) > 0 ? bigP / (bigP + smallP) : 0;
+  const name = state.player.name || '玩家';
+  const rows = [
+    ['玩家', esc(name)],
+    ['游玩', `${played.length} / ${total}`],
+    ['Clear', `${clear} / ${total}`],
+    ['EX', `${ex} / ${total}`],
+    ['EX+', `${exp} / ${total}`],
+    ['995', `${n995} / ${total}`],
+    ['FR', `${fr} / ${total}`],
+    ['PM', `${pm} / ${total}`],
+    ['零失分完成数', `${maxed}`],
+    ['理论值', `${maxed} / ${total}`],
+    ['小 P 判定（已 PM）', pmAccCnt ? `${smallP} 个` : '—'],
+    ['曲目平均准度', accCnt ? `${(accAvg * 100).toFixed(3)}%` : '—'],
+    ['PM 曲目平均准度', pmAccCnt ? `${(pmAccAvg * 100).toFixed(3)}%` : '—'],
+    ['大 P 率', (bigP + smallP) > 0 ? `${(bigRate * 100).toFixed(3)}%` : '—'],
+    ['全部计榜 LS', lsAll.toFixed(3)],
+    ['已游玩曲目 LS', lsPlayed.toFixed(3)],
+    ['失分（标准）', lsStdAll.toFixed(3)],
+    ['已游玩失分（标准）', lsStdPlayed.toFixed(3)],
+  ];
+  const diffName = isMain ? 'FTR | BYD | ETR' : RC_NAME[rc];
+  el.innerHTML = `<div class="ps-diff">${diffName}</div>
+    <div class="ps-grid">${rows.map(([k, v]) =>
+      `<div class="ps-row"><span class="ps-k">${k}</span><span class="ps-v">${v}</span></div>`).join('')}</div>`;
+}
+
 function renderStats() {
   const p = state.player;
+  renderProgressPanel();
 
   /* PTT 构成（Best 50 = 前 50 名 + 前 10 名，再 / 60） */
   const b10Avg = p.best50.slice(0, 10).reduce((a, x) => a + x.ptt, 0) / 10;
@@ -1118,7 +1247,7 @@ function renderStats() {
       <span class="bv">${b.played}/${b.total}</span></div>`).join('');
 
   /* 评级分布 */
-  const grades = ['PURE MEMORY', 'EX+', 'EX', 'AA', 'A', 'B', 'C', 'D'];
+  const grades = ['PM', 'EX+', 'EX', 'AA', 'A', 'B', 'C', 'D'];
   const gCount = new Map(grades.map((g) => [g, 0]));
   for (const it of p.played) gCount.set(gradeOf(it.score), (gCount.get(gradeOf(it.score)) || 0) + 1);
   const maxG = Math.max(1, ...grades.map((g) => gCount.get(g)));
@@ -1197,11 +1326,19 @@ function renderAnomalyTable() {
 /* ---------------- 顶部概览 ---------------- */
 function renderPlayerBar() {
   const p = state.player;
-  $('#pb-name').textContent = p.name || '未载入数据';
-  /* 当前数据属于哪个账号（国际服 / 国服 / 查分表 …），避免两个号看串 */
+  const slot = activeSlot || '';
+  /* 离线存档（万能查分表 / st3）没有账号名，统一显示「本地存档」；
+     官方 aol / yurisaki 显示游戏内用户名。 */
+  const isOffline = !slot || slot === 'table' || slot === 'st3' || slot === 'misc';
+  const isDemo = !!state.demoMode;
+  const bigName = isDemo ? (p.name || '示例数据') : (isOffline ? '本地存档' : (p.name || '玩家'));
+
+  $('#pb-name').textContent = p.played && p.played.length ? bigName : '未载入数据';
+
+  /* 小字 = 数据来源类别：国际服官方账号 / yurisaki / 万能查分表 / st3 存档 */
   const tag = $('#pb-slot');
   if (tag) {
-    if (activeSlot && state.player.played && state.player.played.length) {
+    if (activeSlot && p.played && p.played.length) {
       tag.textContent = slotLabel(activeSlot);
       tag.className = 'pb-slot show';
     } else {
@@ -1209,15 +1346,16 @@ function renderPlayerBar() {
       tag.className = 'pb-slot';
     }
   }
-  $('#pb-avatar').textContent = (p.name || '?').slice(0, 1).toUpperCase();
-  $('#pb-ptt').textContent = p.total ? p.total.toFixed(2) : '0.00';
-  $('#pb-ptt-bonus').textContent = p.bonus ? `+${p.bonus.toFixed(2)}` : '';
+  $('#pb-avatar').textContent = (bigName || '?').slice(0, 1).toUpperCase();
+  /* PTT 用三位小数（官方也按三位显示） */
+  $('#pb-ptt').textContent = p.total ? p.total.toFixed(3) : '0.000';
+  $('#pb-ptt-bonus').textContent = p.bonus ? `+${p.bonus.toFixed(3)}` : '';
   $('#pb-count').textContent = p.played.length;
   /* PM = 分数 > 1e7（全 PURE，仍可能 FAR 以外的扣分）；MAX = 服务器 belowMax === 0（真正零扣分）。
      两者不能混用：之前把 score > 1e7 当成 MAX，虚报了 1316 张。 */
   $('#pb-pm').textContent = p.pm;
   if ($('#pb-max')) $('#pb-max').textContent = p.pmMax != null ? p.pmMax : '—';
-  $('#pb-avg').textContent = p.avgAcc ? (p.avgAcc * 100).toFixed(2) + '%' : '—';
+  $('#pb-avg').textContent = p.avgAcc ? (p.avgAcc * 100).toFixed(3) + '%' : '—';
 }
 
 function emptyHTML(title, sub) {
@@ -1261,7 +1399,7 @@ function detailHTML(chart, rank) {
       <div class="dt-jacket" style="background-image:url('${jacketUrl(chart.song, chart.rc)}')"></div>
       <div class="dt-title-box">
         <div class="dt-title">${esc(chartDisplayTitle(chart))}</div>
-        <div class="dt-sub">${esc(chart.song.pack || '')} · ${RC_NAME[chart.rc]} · 定数 ${g.toFixed(1)}</div>
+        <div class="dt-sub">${esc(packOf(chart.song))} · ${RC_NAME[chart.rc]} · 定数 ${g.toFixed(1)}</div>
         <div class="dt-badges">
           ${diffBadge(chart.rc, chart.levelLabel, 0.46)}
           <span class="dt-pill">${rankLine}</span>
@@ -1441,7 +1579,9 @@ function applyData(result, extra) {
   activeSlot = slotOf(result);
   state.scores = result.scores;
   state.player = computePlayer(result.scores, extra || result.extra || null);
-  state.player.name = (result.extra && result.extra.name) || state.player.name || 'player';
+  /* 名字可能为空（离线存档没有账号名），不要塞 'player' 占位：
+     renderPlayerBar 会按来源显示「本地存档 / 玩家」 */
+  state.player.name = (result.extra && result.extra.name) || '';
   refreshLevels();
   renderPlayerBar();
   renderLevelChips();
@@ -1474,9 +1614,10 @@ function slotOf(result) {
 function slotLabel(slot) {
   if (slot.startsWith('official:')) {
     const k = slot.slice('official:'.length);
-    return (SERVERS[k] && SERVERS[k].label) || k;
+    const lbl = (SERVERS[k] && SERVERS[k].label) || k;
+    return lbl + '官方账号';
   }
-  if (slot === 'table') return '查分表';
+  if (slot === 'table') return '万能查分表';
   if (slot === 'st3') return 'st3 存档';
   if (slot === 'yurisaki') return 'yurisaki';
   if (slot === 'demo') return '示例';
@@ -1955,7 +2096,7 @@ async function fetchYurisaki() {
     showProgress(statusEl, 100, '完成');
     ysStatus(`导入成功：${result.matched} 个谱面` +
       (result.unmatched ? `，${result.unmatched} 条未匹配` : ''), 'ok');
-    applyData(result, { name: 'yurisaki 导出' });
+    applyData(result, { name: '' });
     closeModal();
     setTimeout(() => hideProgress(statusEl), 1200);
   } catch (err) {
@@ -1983,7 +2124,7 @@ function pickYurisakiFile() {
       if (!result.matched) { ysStatus('没有匹配上任何谱面', 'bad'); return; }
       result.slot = 'yurisaki';
       ysStatus(`导入成功：${result.matched} 个谱面`, 'ok');
-      applyData(result, { name: 'yurisaki 导出' });
+      applyData(result, { name: '' });
       closeModal();
     } catch (err) {
       ysStatus('读取失败：' + (err && err.message ? err.message : err), 'bad');
@@ -2621,7 +2762,9 @@ async function useOfficialData(silent) {
   state.officialMax = maxed;
   state.maxKeys = maxKeys;
   state.belowMax = belowMax;
-  const name = srv.label + '官方账号';
+  /* 官方接口抓取完成后：把游戏内昵称带进来（fetch_official_scores.py 会写 meta.playerName），
+     没有昵称就留空，顶部条回退到「玩家」。 */
+  const name = (meta && meta.playerName) || '';
   applyData({ scores, matched: scores.size, unmatched: skipped, source: name,
     extra: { name }, server: a_server }, { name });
   if (!silent) {
@@ -2829,6 +2972,9 @@ async function loadDemo() {
   applyData(result, { name });
   /* 示例数据 = 程序生成的假数据：不需要限制下载，只标注来源 */
   setDemoMode(true);
+  /* applyData 里为了切数据源先把 demoMode 关了，这里重新打开后要重画顶部条，
+     否则会一直显示「本地存档」 */
+  renderPlayerBar();
   const ver = state.songsMeta && state.songsMeta.gameVersion;
   const meta = payload.meta || {};
   const maxed = meta.maxed != null ? `（其中 MAX ${meta.maxed} 条）` : '';
@@ -2858,6 +3004,16 @@ async function boot() {
     const btn = e.target.closest('.tab'); if (!btn) return;
     switchView(btn.dataset.view);
   });
+  /* 进度统计的难度切换 */
+  const psTabs = $('#ps-tabs');
+  if (psTabs) {
+    psTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ps-tab'); if (!btn) return;
+      statRc = btn.dataset.rc;
+      psTabs.querySelectorAll('.ps-tab').forEach((b) => b.classList.toggle('active', b === btn));
+      renderProgressPanel();
+    });
+  }
   $('#btn-load').addEventListener('click', openModal);
   $('#btn-demo').addEventListener('click', loadDemo);
 

@@ -44,7 +44,10 @@ else:
     BUNDLE = ROOT
 WRITE_ROOT = ROOT
 TOOLS = os.path.join(BUNDLE, 'tools')
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+# 端口：直接跑 serve.py 时取第一个参数；被 start.py import 时 args 是启动器的
+# 参数（--no-browser 之类），非数字就回退默认值，由 start.py 再覆盖 PORT。
+_ARG = sys.argv[1] if len(sys.argv) > 1 else ''
+PORT = int(_ARG) if _ARG.isdigit() else 8765
 
 
 def overlay_root():

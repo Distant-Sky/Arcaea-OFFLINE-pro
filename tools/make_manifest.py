@@ -44,6 +44,30 @@ RAW_BASE = 'https://cdn.jsdelivr.net/gh/%s@main/' % app_config.APP_REPO
 RAW_FALLBACK = 'https://raw.githubusercontent.com/%s/main/' % app_config.APP_REPO
 
 
+def url_list(rel):
+    """一个文件的全部下载候选，按优先级排列。
+
+    镜像在前：国内直连更稳；镜像没配或挂了，客户端会自动退到
+    jsDelivr / raw。这三条地址指向同一份内容，sha256 一致。
+    """
+    urls = []
+    if app_config.MIRROR_BASE:
+        urls.append(app_config.MIRROR_BASE.rstrip('/') + '/' + rel)
+    urls.append(RAW_BASE + rel)
+    urls.append(RAW_FALLBACK + rel)
+    return urls
+
+
+def exe_url_list(exe_release_url):
+    """exe 的下载候选。"""
+    urls = []
+    if app_config.MIRROR_BASE:
+        urls.append(app_config.MIRROR_BASE.rstrip('/') + '/ArcaeaOFFLINEpro.exe')
+    if exe_release_url:
+        urls.append(exe_release_url)
+    return urls
+
+
 def sha256_of(path):
     h = hashlib.sha256()
     with open(path, 'rb') as f:
@@ -114,6 +138,7 @@ def main():
             'size': size,
             'sha256': sha256_of(full),
             'url': RAW_BASE + rel,
+            'urls': url_list(rel),
         })
 
     # 读当前版本
@@ -128,13 +153,17 @@ def main():
             except Exception:
                 pass
 
-    exe_url = a.exe or ('https://github.com/%s/releases/tag/v%s'
-                        % (app_config.APP_REPO, ver))
+    # exe 的对外地址一律是 GitHub Release 直链（发布时 release.py 会再对齐一次），
+    # 绝不能把本地 dist 路径写进清单——客户端会拿着它去下载，必然 404。
+    exe_release_url = (
+        'https://github.com/%s/releases/download/v%s/ArcaeaOFFLINEpro.exe'
+        % (app_config.APP_REPO, ver))
+    exe_url = exe_release_url
     # 优先用显式给定的哈希；否则从本地 dist 下的 exe 现算，
     # 这样发布时清单里的校验值一定和实际发布的文件一致
     exe_sha = a.exe_sha256
     if not exe_sha:
-        local_exe = os.path.join(ROOT, 'dist', '查分站.exe')
+        local_exe = os.path.join(ROOT, 'dist', 'ArcaeaOFFLINEpro.exe')
         if os.path.isfile(local_exe):
             exe_sha = sha256_of(local_exe)
             print('  本地 exe 哈希：%s…' % exe_sha[:16])
@@ -149,7 +178,9 @@ def main():
             'version': ver,
             'url': exe_url,
             # download 是 exe 的直链，用于自动整包升级
-            'download': a.exe or '',
+            'download': exe_release_url,
+            # 多源候选：镜像优先，然后 Release 直链
+            'urls': exe_url_list(exe_release_url),
             'sha256': exe_sha,
             # codeChanged=True 才要求用户换整个 exe。
             # 只加歌/换封面时它是 False，老版本程序照样能读增量资源，

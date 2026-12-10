@@ -601,14 +601,30 @@ function parseJsonScores(data, fileName) {
     if (!chart) { unmatched++; continue; }
     matched++;
     scores.set(chart.key, score === -1 ? -1 : score);
+    /* 官方数据文件带 Pure/Far/Miss 判定明细（miss 就是 LOST），
+       存到谱面上供 FR 等判定使用。 */
+    if (chart.detail == null
+        && (item.pure != null || item.far != null
+            || item.miss != null || item.lost != null)) {
+      chart.detail = {
+        pure: Number(item.pure) || 0,
+        far: Number(item.far) || 0,
+        lost: Number(item.miss != null ? item.miss : item.lost) || 0,
+        clear: item.clear != null ? Number(item.clear) : null,
+        time: item.time != null ? Number(item.time) : null,
+      };
+    }
   }
   const extra = {};
+  let server = null;
   if (!Array.isArray(data) && data) {
+    const meta = data.meta || {};
+    if (meta.server) server = String(meta.server);   // 官方数据文件带 meta.server
     if (data.player) Object.assign(extra, data.player);
     if (data.ptt != null) extra.ptt = Number(data.ptt);
     if (data.name) extra.name = String(data.name);
   }
-  return { scores, matched, unmatched, unmatchedTitles: [], source: fileName, extra };
+  return { scores, matched, unmatched, unmatchedTitles: [], source: fileName, extra, server };
 }
 
 /* ---------------- 计算玩家数据 ---------------- */
@@ -1124,6 +1140,11 @@ function renderProgressPanel() {
   if (!el) return;
   const isMain = statRc === 'main';
   const rc = isMain ? -1 : Number(statRc);
+  /* FR（无 MISS）只有带判定明细的来源才可信：
+     aol 官方账号（official:*）与 yurisaki 导出有 Pure/Far/Lost；
+     万能查分表 / st3 存档没有明细，FR 一律置空。 */
+  const frSourceOk = !!activeSlot
+    && (activeSlot.startsWith('official:') || activeSlot === 'yurisaki');
   const charts = state.chartIndex.filter((c) => isMain
     ? (c.rc === 2 || c.rc === 3 || c.rc === 4) : c.rc === rc);
   if (!charts.length) { el.innerHTML = '<p class="panel-note">这个难度下没有谱面。</p>'; return; }
@@ -1160,10 +1181,11 @@ function renderProgressPanel() {
     const hasDet = !!(det && det.far != null && det.lost != null);
     const isPm = isPmScore(s, n);
     if (isPm) pm++;
-    if (hasDet ? (det.far === 0 && det.lost === 0) : isPm) fr++;
-    /* 零失分完成数：谱面失分为 0 的数量（查分表 N 列口径，PST/PRS 不参与）。
-       未游玩谱面失分为满额（>0），自然不会被计入。 */
-    if (c.rc >= 2 && stdLost === 0) maxed++;
+    /* FR = 没有 MISS（LOST）的谱面，FAR 允许；仅 aol / yurisaki 源可判定 */
+    if (frSourceOk && hasDet && det.lost === 0) fr++;
+    /* 理论值完成数：只有 MAX 分数（1e7 + 物量）的谱面才计入；PST/PRS 不参与 */
+    const isMaxed = s === -1 || (n > 0 && real >= PM_SCORE + n);
+    if (c.rc >= 2 && isMaxed) maxed++;
     const acc = accOf(s, n, det);
     if (acc > 0) { accSum += acc; accCnt++; }
     if (isPm) {
@@ -1185,9 +1207,9 @@ function renderProgressPanel() {
       ['EX', `${ex} / ${total}`],
       ['EX+', `${exp} / ${total}`],
       ['995', `${n995} / ${total}`],
-      ['FR', `${fr} / ${total}`],
+      ['FR', frSourceOk ? `${fr} / ${total}` : '—'],
       ['PM', `${pm} / ${total}`],
-      ['零失分完成数', `${maxed}`],
+      ['理论值完成数', `${maxed}`],
     ]],
     ['精度', [
       ['曲目平均准度', accCnt ? `${(accAvg * 100).toFixed(3)}%` : '—'],

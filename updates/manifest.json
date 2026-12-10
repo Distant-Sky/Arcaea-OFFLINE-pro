@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.1.1",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.1/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.1/ArcaeaOFFLINEpro.exe",
+  "version": "1.1.2",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.2/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.2/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.1/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.2/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "781fab102da7b4c36b3e38d55aa35358a9f05cf3d89ae753d6b8c89fca2efb53",
+  "sha256": "0a9bd458a8050e57bc5a31363d30a8cd42a1f83fc3ed4c0a38ebc8d0722642e4",
   "codeChanged": true,
-  "notes": "v1.1.1 更新：账号总览性能优化（移除高开销模糊合成、进度统计改为概览+分组）、失分改用查分表 N 列公式、PM 平均准度/小 P 数量口径修正、零失分完成数改为失分为0口径、PST/PRS 不参与失分、界面「检查更新」按钮（3秒超时转后台、弹窗确认、自动重启）"
+  "notes": "v1.1.2 更新：刷新/重启后继承上次数据源（不再跳回本地存档）、缓存判定明细（FR 等统计恢复后不失效）、官方数据文件识别服务器与用户名、理论值完成数改为 MAX 口径、FR 仅对官方/yurisaki 源生效"
  },
  "assets": {
   "gameVersion": "6.0.0",
-  "updatedAt": 1796888070
+  "updatedAt": 1796889474
  },
  "files": [
   {

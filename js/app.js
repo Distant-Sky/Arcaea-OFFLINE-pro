@@ -1161,12 +1161,9 @@ function renderProgressPanel() {
     const isPm = isPmScore(s, n);
     if (isPm) pm++;
     if (hasDet ? (det.far === 0 && det.lost === 0) : isPm) fr++;
-    /* 零失分：官方 MAX（belowMax=0）或判定明细里 far=lost=0；
-       没有明细的离线数据只能用「分数到理论值」近似。 */
-    const isMaxed = (state.maxKeys && state.maxKeys.has(c.key)) ||
-      (hasDet && det.lost === 0 && det.far === 0) ||
-      (n > 0 && extra === 0 && real >= PM_SCORE + n);
-    if (isMaxed) maxed++;
+    /* 零失分完成数：谱面失分为 0 的数量（查分表 N 列口径，PST/PRS 不参与）。
+       未游玩谱面失分为满额（>0），自然不会被计入。 */
+    if (c.rc >= 2 && stdLost === 0) maxed++;
     const acc = accOf(s, n, det);
     if (acc > 0) { accSum += acc; accCnt++; }
     if (isPm) {

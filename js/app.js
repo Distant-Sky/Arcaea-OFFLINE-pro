@@ -1178,58 +1178,51 @@ function renderProgressPanel() {
   const accAvg = accCnt ? accSum / accCnt : 0;
   const pmAccAvg = pmAccCnt ? pmAccSum / pmAccCnt : 0;
   const bigRate = (bigP + smallP) > 0 ? bigP / (bigP + smallP) : 0;
-  const name = state.player.name || '玩家';
-  const rows = [
-    ['玩家', esc(name)],
-    ['游玩', `${played.length} / ${total}`],
-    ['Clear', `${clear} / ${total}`],
-    ['EX', `${ex} / ${total}`],
-    ['EX+', `${exp} / ${total}`],
-    ['995', `${n995} / ${total}`],
-    ['FR', `${fr} / ${total}`],
-    ['PM', `${pm} / ${total}`],
-    ['零失分完成数', `${maxed}`],
-    ['理论值', `${maxed} / ${total}`],
-    ['小 P 判定（已 PM）', pmAccCnt ? `${smallP} 个` : '—'],
-    ['曲目平均准度', accCnt ? `${(accAvg * 100).toFixed(3)}%` : '—'],
-    ['PM 曲目平均准度', pmAccCnt ? `${(pmAccAvg * 100).toFixed(3)}%` : '—'],
-    ['大 P 率', (bigP + smallP) > 0 ? `${(bigRate * 100).toFixed(3)}%` : '—'],
-    ['全部计榜 LS', lsAll.toFixed(3)],
-    ['已游玩曲目 LS', lsPlayed.toFixed(3)],
-    ['失分（标准）', lsStdAll.toFixed(3)],
-    ['已游玩失分（标准）', lsStdPlayed.toFixed(3)],
-  ];
   const diffName = isMain ? 'FTR | BYD | ETR' : RC_NAME[rc];
+  const groups = [
+    ['完成度', [
+      ['Clear', `${clear} / ${total}`],
+      ['EX', `${ex} / ${total}`],
+      ['EX+', `${exp} / ${total}`],
+      ['995', `${n995} / ${total}`],
+      ['FR', `${fr} / ${total}`],
+      ['PM', `${pm} / ${total}`],
+      ['零失分完成数', `${maxed}`],
+    ]],
+    ['精度', [
+      ['曲目平均准度', accCnt ? `${(accAvg * 100).toFixed(3)}%` : '—'],
+      ['PM 曲目平均准度', pmAccCnt ? `${(pmAccAvg * 100).toFixed(3)}%` : '—'],
+      ['大 P 率', (bigP + smallP) > 0 ? `${(bigRate * 100).toFixed(3)}%` : '—'],
+      ['小 P 判定（已 PM）', pmAccCnt ? `${smallP} 个` : '—'],
+    ]],
+    ['失分（标准）', [
+      ['全部计榜 LS', lsAll.toFixed(3)],
+      ['已游玩曲目 LS', lsPlayed.toFixed(3)],
+      ['失分（标准）', lsStdAll.toFixed(3)],
+      ['已游玩失分（标准）', lsStdPlayed.toFixed(3)],
+    ]],
+  ];
+  const pct = total ? (played.length / total * 100) : 0;
   el.innerHTML = `<div class="ps-diff">${diffName}</div>
-    <div class="ps-grid">${rows.map(([k, v]) =>
-      `<div class="ps-row"><span class="ps-k">${k}</span><span class="ps-v">${v}</span></div>`).join('')}</div>`;
+    <div class="ps-hero">
+      <div class="ps-stat"><b>${played.length}</b><span>游玩 / ${total}</span></div>
+      <div class="ps-stat accent"><b>${pm}</b><span>PM</span></div>
+      <div class="ps-stat gold"><b>${maxed}</b><span>理论值</span></div>
+    </div>
+    <div class="ps-progress"><div class="ps-progress-fill" style="width:${pct.toFixed(1)}%"></div></div>
+    ${groups.map(([title, rows]) => `
+      <div class="ps-group">
+        <h4>${title}</h4>
+        <div class="ps-grid">${rows.map(([k, v]) =>
+          `<div class="ps-row"><span class="ps-k">${k}</span><span class="ps-v">${v}</span></div>`).join('')}</div>
+      </div>`).join('')}`;
 }
 
 function renderStats() {
   const p = state.player;
   renderProgressPanel();
 
-  /* PTT 构成（Best 50 = 前 50 名 + 前 10 名，再 / 60） */
-  const b10Avg = p.best50.slice(0, 10).reduce((a, x) => a + x.ptt, 0) / 10;
-  const restAvg = p.best50.slice(10).length
-    ? p.best50.slice(10).reduce((a, x) => a + x.ptt, 0) / p.best50.slice(10).length : 0;
-  const maxPossible = Math.max(1, p.best50.length ? p.best50[0].chart.constant + 2.2 : 12, p.total);
-  $('#ptt-diagram').innerHTML = `
-    <div class="pd-row">
-      <div class="pd-arc" style="--v:${Math.min(1, p.total / maxPossible).toFixed(3)}"><div class="inner">${p.total.toFixed(2)}</div></div>
-      <div class="pd-info">
-        <b>Best 50 = (Σ前50 + Σ前10) / 60</b><br>
-        前 10 平均 <b>${p.best50.length ? b10Avg.toFixed(2) : '—'}</b> · 11~50 平均 <b>${p.best50.length > 10 ? restAvg.toFixed(2) : '—'}</b><br>
-        Σ 前50 <b>${p.sum50.toFixed(2)}</b> · Σ 前10 <b>${p.sum10.toFixed(2)}</b>
-      </div>
-    </div>
-    <div class="pd-row">
-      <div class="pd-arc blue" style="--v:${(p.best50.length / 50).toFixed(3)}"><div class="inner">${p.best50.length}/50</div></div>
-      <div class="pd-info">Best 50 收录进度：还需 <b>${Math.max(0, 50 - p.best50.length)}</b> 张谱面填满<br>
-        PM <b>${p.pm}</b> · 平均准度 <b>${(p.avgAcc * 100).toFixed(2)}%</b></div>
-    </div>`;
-
-  /* 等级分布 */
+  /* 等级分布：只保留计算（供下方「达标进度」用），不再画分布图 */
   const byLevel = new Map();
   for (const c of state.chartIndex) {
     const lv = c.level; if (!Number.isFinite(lv)) continue;
@@ -1240,35 +1233,6 @@ function renderStats() {
     if (isPmScore(s, c.notes)) b.pm++;
   }
   const lvRows = Array.from(byLevel.entries()).sort((a, b) => b[0] - a[0]).slice(0, 16);
-  const maxTotal = Math.max(1, ...lvRows.map((r) => r[1].total));
-  $('#lv-bars').innerHTML = lvRows.map(([lv, b]) =>
-    `<div class="bar-row"><span class="bl">${levelToLabel(lv)}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${(b.played / maxTotal * 100).toFixed(1)}%"></div></div>
-      <span class="bv">${b.played}/${b.total}</span></div>`).join('');
-
-  /* 评级分布 */
-  const grades = ['PM', 'EX+', 'EX', 'AA', 'A', 'B', 'C', 'D'];
-  const gCount = new Map(grades.map((g) => [g, 0]));
-  for (const it of p.played) gCount.set(gradeOf(it.score), (gCount.get(gradeOf(it.score)) || 0) + 1);
-  const maxG = Math.max(1, ...grades.map((g) => gCount.get(g)));
-  $('#grade-bars').innerHTML = grades.map((g) =>
-    `<div class="bar-row"><span class="bl">${g}</span>
-      <div class="bar-track"><div class="bar-fill" style="width:${(gCount.get(g) / maxG * 100).toFixed(1)}%"></div></div>
-      <span class="bv">${gCount.get(g)}</span></div>`).join('');
-
-  /* 各难度统计 */
-  const rows = [];
-  for (const rc of [0, 1, 2, 3, 4]) {
-    const all = state.chartIndex.filter((c) => c.rc === rc);
-    if (!all.length) continue;
-    const played = all.filter((c) => scoreOf(c) !== 0);
-    const pm = all.filter((c) => isPmScore(scoreOf(c), c.notes));
-    const avg = played.length ? played.reduce((a, c) => a + normScore(scoreOf(c), c.notes), 0) / played.length : 0;
-    const avgPtt = played.length ? played.reduce((a, c) => a + scoreToPtt(c.constant, scoreOf(c), c.notes), 0) / played.length : 0;
-    const avgAcc = played.length ? played.reduce((a, c) => a + accOf(scoreOf(c), c.notes, c.detail), 0) / played.length : 0;
-    rows.push(`<tr><td>${RC_NAME[rc]}</td><td>${played.length}/${all.length}</td><td>${pm.length}</td><td>${played.length ? fmtScore(Math.round(avg)) : '—'}</td><td>${played.length ? (avgAcc * 100).toFixed(2) + '%' : '—'}</td><td>${played.length ? avgPtt.toFixed(2) : '—'}</td></tr>`);
-  }
-  $('#diff-table').innerHTML = `<thead><tr><th>难度</th><th>游玩</th><th>PM</th><th>平均分</th><th>平均准度</th><th>平均 PTT</th></tr></thead><tbody>${rows.join('')}</tbody>`;
 
   /* 达标进度（按等级） */
   const prog = lvRows.slice(0, 10).map(([lv, b]) => {

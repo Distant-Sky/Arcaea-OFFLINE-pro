@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Arcaea 查分台 — 视觉层
    全部素材取自游戏：world 背景 / songselect 难度 UI / Exo 字体
    ============================================================ */
@@ -93,9 +93,9 @@ html, body {
   position: sticky; top: 0; z-index: 40;
   display: flex; align-items: center; gap: 26px;
   padding: 14px clamp(16px, 3.4vw, 44px);
-  background: linear-gradient(180deg, rgba(10, 8, 18, 0.92), rgba(10, 8, 18, 0.55) 70%, transparent);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  /* 不用 backdrop-filter：sticky 顶栏每帧都要重算整屏模糊，滚动掉帧的主因。
+     改用不透明度更高的渐变，视觉几乎无差。 */
+  background: linear-gradient(180deg, rgba(10, 8, 18, 0.97), rgba(10, 8, 18, 0.88) 70%, rgba(10, 8, 18, 0.6));
 }
 .brand { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
 .brand-mark {
@@ -143,10 +143,8 @@ html, body {
   padding: 16px 24px;
   border-radius: 18px;
   border: 1px solid var(--line);
-  background: linear-gradient(120deg, rgba(30, 26, 46, .78), rgba(16, 14, 26, .52));
+  background: linear-gradient(120deg, rgba(30, 26, 46, .92), rgba(16, 14, 26, .8));
   box-shadow: var(--shadow);
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
   position: relative; overflow: hidden;
 }
 .playerbar::before {
@@ -411,9 +409,9 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 .panel {
   padding: 20px 22px; border-radius: 18px;
   border: 1px solid var(--line);
-  background: linear-gradient(140deg, rgba(26,22,40,.78), rgba(14,12,24,.55));
-  backdrop-filter: blur(16px) saturate(1.2);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  /* 不用 backdrop-filter：账号总览面板多，滚动时每块模糊都在重合成，帧数骤降。
+     提高背景不透明度即可保持观感。 */
+  background: linear-gradient(140deg, rgba(26,22,40,.9), rgba(14,12,24,.78));
   box-shadow: var(--shadow);
 }
 .panel.wide { grid-column: 1 / -1; }
@@ -487,9 +485,15 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 .modal {
   position: fixed; inset: 0; z-index: 80; display: none;
   place-items: center; padding: 20px;
-  background: rgba(6, 4, 12, .72); backdrop-filter: blur(8px);
+  background: rgba(6, 4, 12, .82);
 }
-.modal.show { display: grid; }
+.modal.show { display: grid; animation: modalFade .18s ease-out; }
+  .modal.show .modal-card { animation: modalCardIn .22s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modalCardIn {
+    from { opacity: 0; transform: translateY(10px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
 .modal-card {
   width: min(560px, 100%); padding: 26px 28px 22px;
   border-radius: 20px; border: 1px solid var(--line);
@@ -822,6 +826,21 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 .ps-tab:hover { border-color: rgba(240, 168, 204, .45); color: var(--ink); }
 .ps-tab.active { background: rgba(240, 168, 204, .18); border-color: rgba(240, 168, 204, .6); color: var(--ink); }
 .ps-diff { font-size: 12px; color: var(--ink-faint); letter-spacing: .5px; margin-bottom: 8px; }
+/* 进度统计的视觉强化：大数字概览 + 总进度条 + 分组 */
+.ps-hero { display: flex; gap: 12px; margin: 14px 0; }
+.ps-hero .ps-stat {
+  flex: 1; text-align: center; padding: 14px 10px; border-radius: 12px;
+  background: linear-gradient(150deg, rgba(216,107,160,.16), rgba(122,167,255,.08));
+  border: 1px solid rgba(255,255,255,.08);
+}
+.ps-hero .ps-stat b { display: block; font-size: 28px; font-weight: 700; color: #fff; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ps-hero .ps-stat span { font-size: 11px; color: var(--ink-faint); letter-spacing: .08em; }
+.ps-hero .ps-stat.accent b { color: #f0a8cc; }
+.ps-hero .ps-stat.gold b { color: var(--gold); }
+.ps-progress { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin-bottom: 14px; }
+.ps-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f0a8cc, #9ad7ff); }
+.ps-group { margin-top: 12px; }
+.ps-group h4 { font-size: 11px; color: var(--ink-faint); letter-spacing: .12em; margin: 0 0 6px; font-weight: 500; }
 .ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 24px; }
 .ps-row {
   display: flex; justify-content: space-between; gap: 12px;

@@ -620,9 +620,10 @@ function parseJsonScores(data, fileName) {
   if (!Array.isArray(data) && data) {
     const meta = data.meta || {};
     if (meta.server) server = String(meta.server);   // 官方数据文件带 meta.server
+    if (meta.playerName) extra.name = String(meta.playerName);
     if (data.player) Object.assign(extra, data.player);
     if (data.ptt != null) extra.ptt = Number(data.ptt);
-    if (data.name) extra.name = String(data.name);
+    if (data.name && !extra.name) extra.name = String(data.name);
   }
   return { scores, matched, unmatched, unmatchedTitles: [], source: fileName, extra, server };
 }
@@ -1564,6 +1565,7 @@ function applyData(result, extra) {
    示例数据（demo）不存：它是程序生成、随时可重建的。 */
 const CACHE_PREFIX = 'arcaea.scoreSlot.v1:';
 const CACHE_LEGACY = 'arcaea.scoreCache.v1';   /* 旧版单一缓存，启动时迁移 */
+const ACTIVE_SLOT_KEY = 'arcaea.activeSlot.v1'; /* 上次使用的槽：刷新/重启后优先恢复它 */
 const CACHE_MAX_AGE = 60 * 24 * 3600 * 1000;   /* 60 天内的缓存仍然自动恢复 */
 
 /* 当前数据属于哪个槽：官方数据 = 服务器名，其他为固定槽 */
@@ -1604,8 +1606,18 @@ function saveUserData(result, extra) {
       if (!Number.isFinite(score)) continue;
       rows.push([key, score]);
     }
+    /* 判定明细（Pure/Far/Miss）一并保存：
+       否则刷新恢复后 FR / 零失分等依赖明细的统计会全部失效 */
+    const details = {};
+    for (const c of state.chartIndex || []) {
+      if (!result.scores.has(c.key) || !c.detail) continue;
+      details[c.key] = {
+        pure: c.detail.pure, far: c.detail.far, lost: c.detail.lost,
+        clear: c.detail.clear, time: c.detail.time,
+      };
+    }
     const payload = {
-      v: 2,
+      v: 3,
       slot,
       savedAt: Date.now(),
       name,
@@ -1613,11 +1625,15 @@ function saveUserData(result, extra) {
       matched: result.matched || rows.length,
       unmatched: result.unmatched || 0,
       rows,
+      details,
     };
     const json = JSON.stringify(payload);
     /* 太大就别塞了（localStorage 一般 5MB），避免把站点配额撑爆 */
     if (json.length > 3.5 * 1024 * 1024) return;
     localStorage.setItem(CACHE_PREFIX + slot, json);
+    /* 记住「上次使用的槽」，刷新/重启 exe 后优先恢复它，
+       不会因为后保存的其它槽而跳到「本地存档」 */
+    localStorage.setItem(ACTIVE_SLOT_KEY, slot);
   } catch (e) {
     /* 隐私模式/配额满：静默失败，不影响使用 */
   }
@@ -1666,7 +1682,7 @@ function loadSlot(slot) {
     }
     const scores = new Map();
     for (const [k, s] of p.rows) scores.set(k, s);
-    return { payload: p, scores };
+    return { payload: p, scores, details: p.details || {} };
   } catch (e) {
     return null;
   }
@@ -1767,7 +1783,7 @@ function renderCacheState() {
 function useSlot(slot) {
   const got = loadSlot(slot);
   if (!got) { toast('该缓存已失效'); return; }
-  const { payload, scores } = got;
+  const { payload, scores, details } = got;
   const maxKeys = new Set();
   for (const [k, s] of scores) if (s === -1) maxKeys.add(k);
   state.maxKeys = maxKeys;
@@ -1777,16 +1793,31 @@ function useSlot(slot) {
   applyData({ scores, matched: scores.size, unmatched: payload.unmatched || 0,
     source: payload.source || name, extra: { name }, noCache: true,
     slot, server: slot.startsWith('official:') ? slot.slice(9) : null }, { name });
+  /* 恢复判定明细（FR / 零失分等统计依赖） */
+  if (details) {
+    for (const c of state.chartIndex || []) {
+      if (details[c.key]) c.detail = { ...details[c.key] };
+    }
+  }
+  try { localStorage.setItem(ACTIVE_SLOT_KEY, slot); } catch (e) { /* ignore */ }
   closeModal();
   toast(`已切换到 ${slotLabel(slot)}：${scores.size} 条成绩`);
   renderCacheState();
 }
 
-/* 用缓存恢复上次的成绩 */
+/* 用缓存恢复上次的成绩（刷新 / 重启 exe 后自动执行）
+   优先恢复「上次使用的槽」ACTIVE_SLOT_KEY；找不到才退回最近保存的槽。
+   同时恢复槽位标识（official:* / yurisaki 等）和判定明细。 */
 function restoreUserData() {
-  const got = loadUserData();
-  if (!got) return false;
+  let lastSlot = null;
+  try { lastSlot = localStorage.getItem(ACTIVE_SLOT_KEY); } catch (e) { /* ignore */ }
+  let got = lastSlot ? loadSlot(lastSlot) : null;
+  if (!got) {
+    got = loadUserData();
+    if (!got) return false;
+  }
   const { payload, scores } = got;
+  const slot = payload.slot || lastSlot || 'misc';
   const maxKeys = new Set();
   for (const [k, s] of scores) if (s === -1) maxKeys.add(k);
   state.maxKeys = maxKeys;
@@ -1794,10 +1825,16 @@ function restoreUserData() {
   const name = payload.name || '上次的数据';
   /* noCache：恢复时不要再写一次缓存，否则会把「保存时间」刷新成现在 */
   applyData({ scores, matched: scores.size, unmatched: payload.unmatched || 0,
-    source: payload.source || name, extra: { name }, noCache: true }, { name });
+    source: payload.source || name, extra: { name }, noCache: true,
+    slot, server: slot.startsWith('official:') ? slot.slice(9) : null }, { name });
+  /* 恢复判定明细：FR / 零失分等统计依赖 Pure/Far/Miss */
+  const details = payload.details || {};
+  for (const c of state.chartIndex || []) {
+    if (details[c.key]) c.detail = { ...details[c.key] };
+  }
   const when = new Date(payload.savedAt);
   const stamp = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
-  toast(`已恢复 ${stamp} 载入的数据：${scores.size} 条成绩`);
+  toast(`已恢复 ${slotLabel(slot)}（${stamp} 载入）：${scores.size} 条成绩`);
   return true;
 }
 

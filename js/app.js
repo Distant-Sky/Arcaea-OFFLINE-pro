@@ -1140,10 +1140,15 @@ function renderProgressPanel() {
     const n = c.notes || 0;
     const extra = c.srvExtra || 0;
     const real = normScore(s, n);
-    const lost = s === 0 ? n : Math.max(0, n - (real - PM_SCORE));
-    const stdN = Math.max(0, n - extra);
-    const stdLost = s === 0 ? stdN : Math.max(0, stdN - (real - PM_SCORE));
+    /* 失分（LOST 数）= (10,000,000 - 实际分) × 物量 / 10,000,000。
+       旧公式把「分数差」直接当 NOTE 数（n - (real - PM_SCORE)），
+       量纲错了——一个 99.5% 的 1200 物量谱面会被算成一万多个失分，
+       LS 当然会到百万级。MAX（real = 1000万+物量）算出来是负数，
+       取 max(0) 正好为 0。 */
+    const lost = s === 0 ? n : Math.max(0, (PM_SCORE - real) * n / PM_SCORE);
     lsAll += lost;
+    const stdN = Math.max(0, n - extra);
+    const stdLost = s === 0 ? stdN : Math.max(0, (PM_SCORE - real) * stdN / PM_SCORE);
     lsStdAll += stdLost;
     if (s === 0) continue;
     lsPlayed += lost;

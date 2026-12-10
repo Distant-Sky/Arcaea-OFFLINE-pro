@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.1.0",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.0/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.0/ArcaeaOFFLINEpro.exe",
+  "version": "1.1.1",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.1/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.1/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.0/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.1/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "6de156133dcd916e872c067d1837145ae262d3c93af50f98eec12a638cc7b664",
+  "sha256": "781fab102da7b4c36b3e38d55aa35358a9f05cf3d89ae753d6b8c89fca2efb53",
   "codeChanged": true,
-  "notes": "v1.1.0：账号卡片/统计面板重做、max-recall 难度贴图、曲包名改用查分表、ECS 镜像优先"
+  "notes": "v1.1.1 更新：账号总览性能优化（移除高开销模糊合成、进度统计改为概览+分组）、失分改用查分表 N 列公式、PM 平均准度/小 P 数量口径修正、零失分完成数改为失分为0口径、PST/PRS 不参与失分、界面「检查更新」按钮（3秒超时转后台、弹窗确认、自动重启）"
  },
  "assets": {
   "gameVersion": "6.0.0",
-  "updatedAt": 1796884435
+  "updatedAt": 1796888070
  },
  "files": [
   {

@@ -1132,7 +1132,7 @@ function renderProgressPanel() {
   const played = charts.filter((c) => scoreOf(c) !== 0);
   let clear = 0, ex = 0, exp = 0, n995 = 0, fr = 0, pm = 0, maxed = 0;
   let lsAll = 0, lsPlayed = 0, lsStdAll = 0, lsStdPlayed = 0;
-  let smallP = 0, bigP = 0, accSum = 0, accCnt = 0;
+  let smallP = 0, accSum = 0, accCnt = 0;
   let pmAccSum = 0, pmAccCnt = 0;
 
   for (const c of charts) {
@@ -1169,19 +1169,18 @@ function renderProgressPanel() {
     if (isMaxed) maxed++;
     const acc = accOf(s, n, det);
     if (acc > 0) { accSum += acc; accCnt++; }
-    if (isPm && hasDet) {
-      const pTotal = Math.max(0, n - (det.far || 0) - (det.lost || 0));
-      const shiny = det.pure || 0;
-      bigP += Math.min(shiny, pTotal);
-      smallP += Math.max(0, pTotal - shiny);
+    if (isPm) {
+      /* PM 曲目平均准度：所有 PM 谱面的准度取平均；
+         PM 曲目小 P 判定数量：所有 PM 谱面「距离满分的值」之和，
+         即 (1e7 + 真实物量) - 归一化分数（不计异常物量）。 */
       pmAccSum += acc;
       pmAccCnt++;
+      smallP += Math.max(0, (PM_SCORE + n) - normScore(s, n));
     }
   }
 
   const accAvg = accCnt ? accSum / accCnt : 0;
   const pmAccAvg = pmAccCnt ? pmAccSum / pmAccCnt : 0;
-  const bigRate = (bigP + smallP) > 0 ? bigP / (bigP + smallP) : 0;
   const diffName = isMain ? 'FTR | BYD | ETR' : RC_NAME[rc];
   const groups = [
     ['完成度', [
@@ -1196,8 +1195,7 @@ function renderProgressPanel() {
     ['精度', [
       ['曲目平均准度', accCnt ? `${(accAvg * 100).toFixed(3)}%` : '—'],
       ['PM 曲目平均准度', pmAccCnt ? `${(pmAccAvg * 100).toFixed(3)}%` : '—'],
-      ['大 P 率', (bigP + smallP) > 0 ? `${(bigRate * 100).toFixed(3)}%` : '—'],
-      ['小 P 判定（已 PM）', pmAccCnt ? `${smallP} 个` : '—'],
+      ['PM 曲目小 P 判定数量', pmAccCnt ? `${smallP} 个` : '—'],
     ]],
     ['失分（标准）', [
       ['全部计榜 LS', lsAll.toFixed(3)],
@@ -1226,26 +1224,7 @@ function renderStats() {
   const p = state.player;
   renderProgressPanel();
 
-  /* 等级分布：只保留计算（供下方「达标进度」用），不再画分布图 */
-  const byLevel = new Map();
-  for (const c of state.chartIndex) {
-    const lv = c.level; if (!Number.isFinite(lv)) continue;
-    if (!byLevel.has(lv)) byLevel.set(lv, { total: 0, played: 0, pm: 0 });
-    const b = byLevel.get(lv); b.total++;
-    const s = scoreOf(c);
-    if (s !== 0) b.played++;
-    if (isPmScore(s, c.notes)) b.pm++;
-  }
-  const lvRows = Array.from(byLevel.entries()).sort((a, b) => b[0] - a[0]).slice(0, 16);
-
-  /* 达标进度（按等级） */
-  const prog = lvRows.slice(0, 10).map(([lv, b]) => {
-    const pct = b.total ? (b.played / b.total * 100) : 0;
-    return `<div class="pg-row"><span class="pl">${levelToLabel(lv)}</span>
-      <div class="pg-track"><div class="pg-fill" style="width:${pct.toFixed(1)}%"></div></div>
-      <span class="pv">${b.played}/${b.total} · PM ${b.pm}</span></div>`;
-  });
-  $('#progress-list').innerHTML = prog.join('');
+  /* 删除「达标(理论值)进度」面板后，等级分布不再需要计算 */
   renderAnomalyTable();
 }
 

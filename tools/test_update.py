@@ -47,8 +47,12 @@ class TestManifest(unittest.TestCase):
         with open(p, encoding='utf-8') as f:
             cls.m = json.load(f)
 
-    def test_app_version(self):
-        self.assertEqual(self.m['app']['version'], app_config.APP_VERSION)
+    def test_dev_version_above_manifest(self):
+        # 开发版（1.1.1-dev）必须不低于清单里的正式版（1.1.0），
+        # 否则 updater 的版本护栏失效，本地改动会被线上覆盖。
+        self.assertGreaterEqual(
+            updater.parse_version(app_config.APP_VERSION),
+            updater.parse_version(self.m['app']['version']))
 
     def test_files_have_multi_source_urls(self):
         files = self.m.get('files') or []

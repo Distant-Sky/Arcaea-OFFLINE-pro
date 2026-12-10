@@ -54,7 +54,8 @@ def set_version(ver):
 
 def main():
     ap = argparse.ArgumentParser(description='一键发版')
-    ap.add_argument('--version', required=True, help='启动器版本，如 1.0.1')
+    ap.add_argument('--version', default='',
+                    help='启动器版本；省略时自动取当前 dev 版本去掉 -dev')
     ap.add_argument('--game-version', default='', help='曲目数据版本，如 6.1.0')
     ap.add_argument('--notes', default='', help='更新说明')
     ap.add_argument('--skip-build', action='store_true', help='跳过打包（复用 dist 里的 exe）')
@@ -66,6 +67,14 @@ def main():
     a = ap.parse_args()
 
     ver = a.version.lstrip('vV')
+    # 没指定版本时，从当前 dev 版本推导：1.1.1-dev → 1.1.1
+    if not ver:
+        dev = app_config.APP_VERSION
+        ver = dev[:-4] if dev.endswith('-dev') else dev
+        if not re.fullmatch(r'\d+\.\d+\.\d+', ver):
+            print('当前版本 %r 不是 dev 格式（应形如 1.1.1-dev），请显式给 --version'
+                  % app_config.APP_VERSION)
+            return 1
     print('=== 发版 %s ===' % ver)
 
     # 1. 版本号
@@ -139,7 +148,26 @@ def main():
 
     print('\n完成：https://github.com/%s/releases/tag/%s'
           % (app_config.APP_REPO, tag))
+
+    # 发版完成 → 本地转成下一个 dev 版本，保证开发版永远高于线上。
+    try:
+        next_dev = _next_dev(ver)
+        set_version(next_dev)
+        sh(['git', 'add', 'tools/app_config.py'])
+        sh(['git', 'commit', '-m', 'chore: 开发版版本号 → %s' % next_dev],
+           check=False)
+        sh(['git', 'push', 'origin', 'main'], check=False)
+        print('本地开发版 → %s（高于线上 %s）' % (next_dev, ver))
+    except Exception as e:
+        print('! 自动切回 dev 版本失败：%s' % e)
     return 0
+
+
+def _next_dev(ver):
+    """发版后的开发版版本号：1.1.1 → 1.1.2-dev（永远高于线上）。"""
+    parts = [int(x) for x in ver.split('.')]
+    parts[-1] += 1
+    return '.'.join(str(x) for x in parts) + '-dev'
 
 
 if __name__ == '__main__':

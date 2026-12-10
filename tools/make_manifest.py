@@ -143,6 +143,8 @@ def main():
 
     # 读当前版本
     ver = app_config.APP_VERSION
+    if ver.endswith('-dev'):
+        print('  ! 当前是开发版 %s；发布请用 tools/release.py（会自动转正式版）' % ver)
     game_ver = a.game_version
     if not game_ver:
         songs = os.path.join(ROOT, 'data', 'songs.json')

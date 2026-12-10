@@ -4,7 +4,12 @@
 """
 
 APP_NAME = 'Arcaea OFFLINE pro'
-APP_VERSION = '1.1.0'
+# 开发版版本号：永远比 GitHub 上的最新正式版高一个 patch，并带 -dev 后缀。
+#   线上 v1.1.0 → 开发版 1.1.1-dev
+#   发布 1.1.1 后，本地自动变回 1.1.2-dev（tools/release.py 处理）
+# 这样 updater 的「版本护栏」永远生效：开发者本地改过的资源
+# 不会被线上旧文件判定成「有更新」而覆盖掉。
+APP_VERSION = '1.1.1-dev'
 APP_REPO = 'Distant-Sky/Arcaea-OFFLINE-pro'
 
 # ---------------------------------------------------------------

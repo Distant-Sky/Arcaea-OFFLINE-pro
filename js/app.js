@@ -1140,15 +1140,14 @@ function renderProgressPanel() {
     const n = c.notes || 0;
     const extra = c.srvExtra || 0;
     const real = normScore(s, n);
-    /* 失分（LOST 数）= (10,000,000 - 实际分) × 物量 / 10,000,000。
-       旧公式把「分数差」直接当 NOTE 数（n - (real - PM_SCORE)），
-       量纲错了——一个 99.5% 的 1200 物量谱面会被算成一万多个失分，
-       LS 当然会到百万级。MAX（real = 1000万+物量）算出来是负数，
-       取 max(0) 正好为 0。 */
-    const lost = s === 0 ? n : Math.max(0, (PM_SCORE - real) * n / PM_SCORE);
+    /* 查分表 N 列「失分数」（lossOf）：
+       min(28.5G, (1e7-H)/1e7*100*28.5G) + min(9.5G, (0.995J-K)/J*100*G)
+       ——和查分表原表完全一致，未游玩谱面代入 H=0,K=0 自动得满额失分。
+       含服务器异常物量的口径用 base = n + extra。 */
+    const lost = lossOf(c.constant, s, n, c.rc, null, n + extra) || 0;
+    /* 标准口径：去掉服务器异常物量（base = 真实物量） */
+    const stdLost = lossOf(c.constant, s, n, c.rc) || 0;
     lsAll += lost;
-    const stdN = Math.max(0, n - extra);
-    const stdLost = s === 0 ? stdN : Math.max(0, (PM_SCORE - real) * stdN / PM_SCORE);
     lsStdAll += stdLost;
     if (s === 0) continue;
     lsPlayed += lost;

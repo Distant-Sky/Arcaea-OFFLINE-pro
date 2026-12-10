@@ -101,28 +101,48 @@ def _manifest_from_api():
 
 
 def fetch_manifest():
-    """拉取更新清单。依次尝试 API 与各静态源，都失败返回 (None, 错误信息)。"""
+    """拉取更新清单：多源各试一次，取版本最高的那份。
+
+    顺序：静态源（ECS 镜像 → Release 清单 → raw）→ Release API 兜底。
+    镜像优先是因为国内直连快；但镜像可能滞后（定时同步没跑），
+    这时不能直接用它（客户端会把旧版本当成「已最新」），
+    所以一旦发现镜像版本低于本地，就继续试下一个源，最后取最高版本。
+    """
     errors = []
+    candidates = []
 
-    # 首选：Release API（实时、无 CDN 缓存）
-    try:
-        return _manifest_from_api()
-    except Exception as e:
-        errors.append('Release API → %s' % e)
+    def pick(url):
+        raw = _fetch(url)
+        data = json.loads(raw.decode('utf-8'))
+        if not isinstance(data, dict) or 'files' not in data:
+            raise ValueError('清单格式不正确')
+        ver = parse_version((data.get('app') or {}).get('version'))
+        return ver, data, url.rsplit('/', 1)[0]
 
-    base = None
+    local = parse_version(app_config.APP_VERSION)
     for url in app_config.MANIFEST_URLS:
         try:
-            raw = _fetch(url)
-            data = json.loads(raw.decode('utf-8'))
-            if not isinstance(data, dict) or 'files' not in data:
-                raise ValueError('清单格式不正确')
-            base = url.rsplit('/', 1)[0]
-            return data, base
+            ver, data, base = pick(url)
+            candidates.append((ver, data, base))
+            # 已经拿到不低于本地的清单，没必要再试更慢的源
+            if ver and local and ver >= local:
+                return data, base
         except urllib.error.HTTPError as e:
             errors.append('%s → HTTP %s' % (url, e.code))
         except Exception as e:
             errors.append('%s → %s' % (url, e))
+
+    # 兜底：Release API（实时、无 CDN 缓存，但国内可能很慢）
+    try:
+        data, base = _manifest_from_api()
+        ver = parse_version((data.get('app') or {}).get('version'))
+        candidates.append((ver, data, base))
+    except Exception as e:
+        errors.append('Release API → %s' % e)
+
+    if candidates:
+        best = max(candidates, key=lambda c: c[0])
+        return best[1], best[2]
     return None, '\n'.join(errors)
 
 

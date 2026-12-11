@@ -60,7 +60,7 @@ TOOLS_ALLOW = [
 #   jackets      164.3MB  曲封原图（网页只用缩略图）
 #   img/world     24.9MB  游戏背景原图（已改为渐变兜底）
 ASSETS_KEEP = ['fonts', 'jackets_sm', 'tables']
-ASSETS_KEEP_SUB = ['img/layouts']     # assets 下的二级目录白名单
+ASSETS_KEEP_SUB = ['img/layouts', 'img/grade']     # assets 下的二级目录白名单（grade = 评级图标）
 
 # 排掉的重型库：本项目的实际运行路径完全用不到它们。
 # （playwright/PIL 是我调试期装的分析工具，cryptography 是读 cookie 时的备选，
@@ -163,6 +163,10 @@ def build_asset_args(sep):
         p = os.path.join(assets, sub.replace('/', os.sep))
         if os.path.isdir(p):
             args += ['--add-data', f'{p}{sep}assets/{sub}']
+    # XD 登录 SDK 本地副本（国服扫码用，避免依赖外网 CDN）
+    sdk = os.path.join(assets, 'xd-login-sdk.js')
+    if os.path.isfile(sdk):
+        args += ['--add-data', f'{sdk}{sep}assets']
     return args
 
 

@@ -2145,6 +2145,7 @@ function pickYurisakiFile() {
        })  →  { data: { data: { kid, macKey } } }
    拿到 kid + macKey 后交给 /authapi/auth/login/exchange 换会话。
    这里只负责把用户引导到官方登录窗口并拿到凭证，账号密码全程不经过本站。 */
+const XD_SDK_LOCAL = 'assets/xd-login-sdk.js';
 const XD_SDK_URL = 'https://website.xdcdn.net/xd-login-sdk/pro/index.js';
 const XD_CLIENT_ID = 'jurvwqrjelc1qoycqb';
 
@@ -2154,19 +2155,31 @@ function loadXDSdk() {
   if (window.XDAuth) return Promise.resolve(window.XDAuth);
   if (xdSdkPromise) return xdSdkPromise;
   xdSdkPromise = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = XD_SDK_URL;
-    s.async = true;
-    s.onload = () => {
-      if (window.XDAuth) return resolve(window.XDAuth);
-      let n = 0;
-      const t = setInterval(() => {
-        if (window.XDAuth) { clearInterval(t); resolve(window.XDAuth); }
-        else if (++n > 40) { clearInterval(t); reject(new Error('XD SDK 加载超时')); }
-      }, 100);
+    /* 先加载随程序打包的本地副本，不依赖网络；本地失败才回退官方 CDN。
+       之前只依赖 xdcdn.net，网络稍微不稳就报「无法加载 XD 登录 SDK」。 */
+    const tryLoad = (src, fallback) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = () => {
+        if (window.XDAuth) return resolve(window.XDAuth);
+        let n = 0;
+        const t = setInterval(() => {
+          if (window.XDAuth) { clearInterval(t); resolve(window.XDAuth); }
+          else if (++n > 40) {
+            clearInterval(t);
+            if (fallback) tryLoad(fallback);
+            else reject(new Error('XD SDK 加载超时'));
+          }
+        }, 100);
+      };
+      s.onerror = () => {
+        if (fallback) tryLoad(fallback);
+        else reject(new Error('无法加载 XD 登录 SDK（本地与官方源均失败）'));
+      };
+      document.head.appendChild(s);
     };
-    s.onerror = () => reject(new Error('无法加载 XD 登录 SDK（网络问题？）'));
-    document.head.appendChild(s);
+    tryLoad(XD_SDK_LOCAL, XD_SDK_URL);
   });
   return xdSdkPromise;
 }

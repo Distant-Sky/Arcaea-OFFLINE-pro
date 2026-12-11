@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -219,13 +220,17 @@ class LoginError(Exception):
     """国际服登录失败（凭据不对、账号没开通 Online 等），消息可直接展示给用户。"""
 
 
-def lowiro_login(account, password, timeout=25):
+def lowiro_login(account, password, timeout=30):
     """用 Arcaea Online 的账号密码登录，返回可直接用于抓取的 Cookie 串。
 
     走的是官网前端自己在用的接口：
         POST https://webapi.lowiro.com/auth/login
         body {"email": <账号>, "password": <密码>}
     账号可以填邮箱、用户名或用户 ID，接口本身都认。
+
+    ★ 国际服接口在海外，国内网络直连经常超时/URLError。
+      这里对网络类错误自动重试 2 次，并把「超时 / 不可达 / DNS」区分开，
+      让用户一眼看出是该换网络，还是账号问题。
 
     成功时服务端通过 Set-Cookie 下发会话（sid），本站只需要那个值。
     密码用完即弃：不写盘、不进日志、不留在任何变量之外。
@@ -245,24 +250,48 @@ def lowiro_login(account, password, timeout=25):
             'Referer': 'https://arcaea.lowiro.com/zh/login',
         })
 
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw_cookies = r.headers.get_all('Set-Cookie') or []
-            body = r.read().decode('utf-8', 'replace')
-    except urllib.error.HTTPError as e:
-        raw = ''
+    raw_cookies = []
+    body = ''
+    last_net_err = None
+    for attempt in range(3):
         try:
-            raw = e.read().decode('utf-8', 'replace')
-        except Exception:
-            pass
-        if e.code in (401, 403):
-            # 官方对「账号或密码不对」也回 403 + error_code 104
-            raise LoginError(_aol_error_text(_error_code_of(raw) or 104))
-        if e.code == 429:
-            raise LoginError('尝试太频繁，请等一会儿再试。')
-        raise LoginError(f'官方登录接口返回 HTTP {e.code}，请稍后再试。（{raw[:80]}）')
-    except Exception as e:
-        raise LoginError(f'连不上官方登录接口：{type(e).__name__}') from e
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw_cookies = r.headers.get_all('Set-Cookie') or []
+                body = r.read().decode('utf-8', 'replace')
+            break
+        except urllib.error.HTTPError as e:
+            raw = ''
+            try:
+                raw = e.read().decode('utf-8', 'replace')
+            except Exception:
+                pass
+            if e.code in (401, 403):
+                # 官方对「账号或密码不对」也回 403 + error_code 104
+                raise LoginError(_aol_error_text(_error_code_of(raw) or 104))
+            if e.code == 429:
+                raise LoginError('尝试太频繁，请等一会儿再试。')
+            raise LoginError(f'官方登录接口返回 HTTP {e.code}，请稍后再试。（{raw[:80]}）')
+        except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
+            last_net_err = e
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            break
+        except Exception as e:
+            raise LoginError(f'连不上官方登录接口：{type(e).__name__}: {e}') from e
+
+    if last_net_err is not None:
+        reason = getattr(last_net_err, 'reason', last_net_err)
+        text = str(reason)
+        if isinstance(reason, socket.timeout) or 'timed out' in text.lower():
+            raise LoginError(
+                '连接官方登录接口超时（国际服在海外，国内网络直连不稳定）。\n'
+                '▶ 请检查网络，或开代理后重试；\n'
+                '▶ 也可以改用「在浏览器打开官网」登录后读取浏览器登录状态。')
+        raise LoginError(
+            f'连不上官方登录接口：{text}\n'
+            '▶ 请确认能访问 arcaea.lowiro.com 与 webapi.lowiro.com\n'
+            '▶（国际服接口在海外，部分网络需要代理）')
 
     # 从 Set-Cookie 里挑出会话 cookie（通常叫 sid）
     jar = {}

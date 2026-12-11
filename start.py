@@ -366,6 +366,10 @@ def _run_in_process(script, *args, timeout=None):
 
 def step_check_python():
     log('[1/7] 检查运行环境')
+    # exe 模式：Python 运行时与所需依赖全部内置，绝不能再去 pip 下载（无网/无 Python 的电脑也要能直接用）
+    if getattr(sys, 'frozen', False):
+        log('    ✓ 内置运行时（exe 自带，无需外部 Python 或联网）')
+        return True
     if sys.version_info < (3, 8):
         log('    ✗ Python 版本过低：%s（需要 3.8+）' % sys.version.split()[0])
         return False

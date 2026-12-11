@@ -45,3 +45,8 @@ desktop.ini
 config.local.json
 # °æ±¾»¯Çåµ¥£¨·¢°æ½Å±¾Éú³É£¬²»µ¥¶ÀÈë¿â£©
 updates/manifest-*.json
+# äº¤ä»˜ç‰© / ä¸´æ—¶äº§ç‰©ï¼ˆä¸å…¥åº“ï¼‰
+*.zip
+_pkg/
+_ziptest/
+_shots/

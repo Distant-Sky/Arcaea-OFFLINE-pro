@@ -2198,11 +2198,17 @@ async function startTapTapLogin() {
   try {
     const XDAuth = await loadXDSdk();
     setQrStatus('请在弹出窗口里用 TapTap App 扫码');
-    const res = await XDAuth.signInWithPopup({
-      env: 'prod',
-      xd_client_id: XD_CLIENT_ID,
-      clients: [{ platform: 'taptap', client_id: XD_CLIENT_ID }],
-    });
+    const res = await Promise.race([
+      XDAuth.signInWithPopup({
+        env: 'prod',
+        xd_client_id: XD_CLIENT_ID,
+        clients: [{ platform: 'taptap', client_id: XD_CLIENT_ID }],
+      }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error(
+        '登录窗口 90 秒无响应：可能是登录页资源加载慢或被浏览器拦截。\n'
+        + '▶ 请刷新弹窗重试，或换 Edge/Chrome 最新版再试；\n'
+        + '▶ 也可以直接在浏览器打开 arcaea.xd.cn 登录后，回来点「读取浏览器登录状态」。')), 90000)),
+    ]);
     const data = res && res.data && res.data.data;
     const kid = data && data.kid;
     /* macKey 字段名在不同 SDK 版本里可能是 macKey / mackey / mac_key，
@@ -2277,6 +2283,41 @@ async function exchangeXDSession(kid, macKey) {
       setQrStatus('浏览器跨域被拦截，且本地服务未启动。' +
         '请确认程序窗口还开着（服务在 8000 端口）。', 'warn');
     }
+  }
+}
+
+/* 扫码走不通时的兜底：用户在浏览器里登录过国服官网后，
+   让本地服务直接读浏览器 cookie 抓取（不传凭证 = 后端走「读浏览器」分支）。 */
+async function fetchCNFromBrowser() {
+  const btn = $('#btn-cn-cookie');
+  if (btn) btn.disabled = true;
+  setQrStatus('正在读取浏览器登录状态…');
+  try {
+    const ping = await fetch('/__local/ping', { cache: 'no-store' });
+    if (!ping.ok) {
+      setQrStatus('本地服务未启动，请用 start.py / exe 启动后再试', 'bad');
+      return;
+    }
+    const res = await fetch('/__local/fetch-cn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.async && data.job) {
+      try {
+        await pollFetchJob(data.job, null, null, $('#qr-status'), false);
+      } catch (e) {
+        setQrStatus('读取过程中出错：' + (e && e.message ? e.message : String(e))
+          + '　若仍无数据，请确认浏览器里已登录 arcaea.xd.cn 后重试。', 'warn');
+      }
+      return;
+    }
+    setQrStatus(data.error || data.message || '读取失败（浏览器里没找到国服登录状态？）', 'bad');
+  } catch (e) {
+    setQrStatus('读取失败：' + (e && e.message ? e.message : e), 'bad');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -3181,6 +3222,9 @@ async function boot() {
   /* TapTap 扫码登录 */
   const qqBtn = $('#btn-qq-login');
   if (qqBtn) qqBtn.addEventListener('click', startTapTapLogin);
+  /* 扫码走不通时：读取浏览器登录状态 */
+  const cnCookieBtn = $('#btn-cn-cookie');
+  if (cnCookieBtn) cnCookieBtn.addEventListener('click', fetchCNFromBrowser);
   /* yurisaki */
   const ysBtn = $('#btn-ys-fetch');
   if (ysBtn) ysBtn.addEventListener('click', fetchYurisaki);

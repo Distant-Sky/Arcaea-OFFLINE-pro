@@ -2191,12 +2191,17 @@ async function startTapTapLogin() {
       clients: [{ platform: 'taptap', client_id: XD_CLIENT_ID }],
     });
     const data = res && res.data && res.data.data;
-    if (!data || !data.kid) {
-      setQrStatus('登录未完成（没有拿到凭证）', 'bad');
+    const kid = data && data.kid;
+    /* macKey 字段名在不同 SDK 版本里可能是 macKey / mackey / mac_key，
+       统一容错；两个都缺就明确提示，避免拿空凭证去换会话被 401。 */
+    const macKey = data && (data.macKey || data.mackey || data.mac_key);
+    if (!kid || !macKey) {
+      setQrStatus('登录未完成（没有拿到凭证：'
+        + JSON.stringify(data || {}).slice(0, 200) + '）', 'bad');
       return;
     }
     setQrStatus('扫码成功，正在换取会话…', 'ok');
-    await exchangeXDSession(data.kid, data.macKey);
+    await exchangeXDSession(kid, macKey);
   } catch (err) {
     console.error('TapTap 登录失败', err);
     setQrStatus('登录失败：' + (err && err.message ? err.message : '未知错误'), 'bad');
@@ -2989,7 +2994,7 @@ async function loadDemo() {
    用户想立刻确认版本时点这个按钮：本地服务会再查一次（同样 3 秒上限），
    有新版本就弹窗询问是否下载；整包更新会替换 exe 并自动重启。 */
 async function checkUpdateNow() {
-  const btn = $('#btn-update');
+  const btn = $('#btn-check');
   if (!btn) return;
   const old = btn.textContent;
   btn.disabled = true;
@@ -3090,7 +3095,7 @@ async function boot() {
   }
   $('#btn-load').addEventListener('click', openModal);
   $('#btn-demo').addEventListener('click', loadDemo);
-  const btnUpdate = $('#btn-update');
+  const btnUpdate = $('#btn-check');
   if (btnUpdate) btnUpdate.addEventListener('click', checkUpdateNow);
 
   /* 查分表下载菜单：空白模板 / 带成绩导出 */

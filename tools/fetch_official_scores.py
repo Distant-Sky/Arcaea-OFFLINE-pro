@@ -126,6 +126,8 @@ def exchange_xd_session(api, site, kid, mac_key):
     payload = (''.join(parts) + f'--{boundary}--\r\n').encode('utf-8')
 
     url = f'{api}/authapi/auth/login/oauth/taptap'
+    print(f'  · 登录凭证: kid={str(kid)[:8]}…（长度 {len(str(kid))}），'
+          f'mac_key 长度 {len(str(mac_key))}')
     req = urllib.request.Request(url, data=payload, method='POST', headers={
         'Content-Type': f'multipart/form-data; boundary={boundary}',
         'User-Agent': UA,

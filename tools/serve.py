@@ -316,37 +316,57 @@ def lowiro_login(account, password, timeout=30):
     return cookie
 
 
-def _check_aol_access(cookie, timeout=25):
+def _check_aol_access(cookie, timeout=30):
     """确认这个会话真能读成绩。没有 Arcaea Online 的账号会被官方拒绝。
 
     失败时抛 LoginError，消息直接给用户看。
+    ★ 网络错误（URLError/超时）必须和「没开通 Online」区分开——
+      之前统一报「验证成绩读取权限失败：URLError」，会让人误以为账号没会员。
     """
     url = ('https://webapi.lowiro.com/webapi/score/song/me/all?'
            'difficulty=2&page=1&sort=date&term=')
-    try:
-        req = urllib.request.Request(url, headers={
-            'Cookie': cookie, 'User-Agent': UA,
-            'Accept': 'application/json',
-            'Referer': 'https://arcaea.lowiro.com/zh/profile/scores',
-            'Origin': 'https://arcaea.lowiro.com'})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            d = json.loads(r.read().decode('utf-8', 'replace'))
-    except urllib.error.HTTPError as e:
-        body = ''
+    d = None
+    last_net_err = None
+    for attempt in range(3):
         try:
-            body = e.read().decode('utf-8', 'replace')
-        except Exception:
-            pass
-        if e.code in (401, 403):
-            raise LoginError(
-                '这个账号没有开通 Arcaea Online，无法读取成绩。')
-        # 400 也要看具体错误码：未登录是 203、无 Online 是 1401
-        code = _error_code_of(body)
-        raise LoginError(_aol_error_text(code, e.code))
-    except LoginError:
-        raise
-    except Exception as e:
-        raise LoginError(f'验证成绩读取权限失败：{type(e).__name__}') from e
+            req = urllib.request.Request(url, headers={
+                'Cookie': cookie, 'User-Agent': UA,
+                'Accept': 'application/json',
+                'Referer': 'https://arcaea.lowiro.com/zh/profile/scores',
+                'Origin': 'https://arcaea.lowiro.com'})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                d = json.loads(r.read().decode('utf-8', 'replace'))
+            break
+        except urllib.error.HTTPError as e:
+            body = ''
+            try:
+                body = e.read().decode('utf-8', 'replace')
+            except Exception:
+                pass
+            if e.code in (401, 403):
+                raise LoginError(
+                    '这个账号没有开通 Arcaea Online，无法读取成绩。')
+            # 400 也要看具体错误码：未登录是 203、无 Online 是 1401
+            code = _error_code_of(body)
+            raise LoginError(_aol_error_text(code, e.code))
+        except LoginError:
+            raise
+        except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
+            last_net_err = e
+            if attempt < 2:
+                time.sleep(2 * (attempt + 1))
+                continue
+            break
+        except Exception as e:
+            raise LoginError(f'验证成绩读取权限失败：{type(e).__name__}: {e}') from e
+
+    if last_net_err is not None:
+        reason = getattr(last_net_err, 'reason', last_net_err)
+        raise LoginError(
+            f'无法验证成绩读取权限：网络连接失败（{str(reason)[:100]}）。\n'
+            '  这是网络问题，不是账号权限问题。\n'
+            '  ▶ 国际服接口在海外，国内直连不稳定，请检查网络或开代理后重试；\n'
+            '  ▶ 也可以改用「在浏览器打开官网」登录后读取浏览器登录状态。')
 
     # 官方有时回 200 但 success=false
     if not isinstance(d, dict):

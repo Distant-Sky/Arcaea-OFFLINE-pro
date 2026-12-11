@@ -7,6 +7,13 @@
 产物：
     dist/ArcaeaOFFLINEpro.exe
 
+⚠ 兼容性（Win7 ~ Win11）：
+  * Win7 用户必须用 **Python 3.8 + PyInstaller 5.13.2** 打包（Python 3.9+ 不支持 Win7）。
+  * 本机示例：D:\\py38\\python.exe build_exe.py（该环境装有 pyinstaller==5.13.2）。
+  * 产物 PE 子系统版本 5.2（<= 6.1），Win7 SP1 及以上可运行；
+    Win7 建议装有 VC++ 2015-2019 运行时（PyInstaller 会尽量内置 vcruntime140.dll）。
+  * 用 Python 3.12 打包的 exe 仅支持 Win8.1+，不要在 Win7 上分发。
+
 说明：
   * 打包进去的只是「启动器」——网页、data、tools 都是数据文件，会一起打进去。
   * 用户双击 exe 后：解包到临时目录 → 起本地 HTTP 服务 → 自动开浏览器。

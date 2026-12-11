@@ -617,21 +617,59 @@ def _spawn_background_update():
 
 
 def run_background_update():
-    """--bg-update 入口：只在后台跑检查 + 下载，不启动服务。"""
+    """--bg-update 入口：检查 + 下载资源更新，带实时进度输出。
+
+    ★ 之前完全静默（stdout 重定向到 DEVNULL），ECS 上跑了什么都看不到。
+      现在每一步都打印，前台 CMD 里能实时看到进度（配合「更新任务-实时进度.bat」）。
+    """
+    import time
+    log('=' * 56)
+    log(' 自动更新任务  %s' % time.strftime('%Y-%m-%d %H:%M:%S'))
+    log('=' * 56)
     try:
         sys.path.insert(0, TOOLS)
         import updater
+    except Exception as e:
+        log('  ✗ 更新模块不可用：%s' % e)
+        return 1
+
+    log('[1/3] 检查更新…')
+    try:
         r = updater.check_updates()
-        if not r.get('ok'):
-            return 0
-        pending = r.get('pending') or []
-        if not pending and not r.get('exe_newer'):
-            return 0
-        # 资源类更新可以直接下（不重启）；整包更新留给用户下次启动
-        if pending and not r.get('exe_newer'):
-            updater.apply_updates(r)
-    except Exception:
-        pass
+    except Exception as e:
+        log('  ✗ 检查异常：%s' % e)
+        return 1
+    if not r.get('ok'):
+        log('  ✗ 检查失败：%s' % (r.get('error') or '未知错误'))
+        return 1
+
+    pending = r.get('pending') or []
+    local_v = r.get('local_version') or '?'
+    remote_v = r.get('remote_version') or '?'
+    if not pending and not r.get('exe_newer'):
+        log('  ✓ 已是最新（本地 v%s，远端 v%s）' % (local_v, remote_v))
+        return 0
+    log('  发现更新：本地 v%s → 远端 v%s' % (local_v, remote_v))
+    if r.get('exe_newer'):
+        log('  ▶ 整包更新（约 20MB）：--bg-update 不自动替换，'
+            '下次启动程序时由启动器下载')
+        return 0
+
+    if pending:
+        log('[2/3] 下载 %d 个资源文件…' % len(pending))
+        done = {'n': 0, 'total': len(pending)}
+
+        def on_file(rel, status):
+            done['n'] += 1
+            tag = '✓' if status == 'ok' else '✗'
+            log('  [%d/%d] %s %s' % (done['n'], done['total'], tag, rel))
+
+        ok, fails = updater.apply_updates(r, on_file=on_file)
+        log('[3/3] 完成：成功 %d，失败 %d' % (ok, len(fails)))
+        if fails:
+            for path, msg in fails[:5]:
+                log('  ✗ %s：%s' % (path, msg))
+            return 2
     return 0
 
 

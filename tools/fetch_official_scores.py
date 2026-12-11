@@ -454,20 +454,29 @@ def _fetch_range(cookie, rc, api, site, pages, sort='date', verbose=False,
     """
     results = []
 
-    def one(pg):
+    def one(pg, attempts=3):
         url = _page_url(api, rc, pg, sort)
-        try:
-            # 单页 20 秒封顶：并发时网关更容易慢，但也不能让一页拖住整批
-            data = get_json_resilient(url, cookie, site=site, max_wait=15)
-        except urllib.error.HTTPError as e:
-            # 400/401/403 不能当成「这页失败」混过去，否则整档数据悄悄缺光，
-            # 外层还以为账号没成绩。国服对无效会话回的是 400。
-            if e.code in (400, 401, 403):
-                raise AuthExpired(
-                    f'会话失效（HTTP {e.code}），服务器不认这次登录') from None
-            return pg, None
-        except Exception:
-            return pg, None
+        for attempt in range(attempts):
+            try:
+                # 单页 20 秒封顶：并发时网关更容易慢，但也不能让一页拖住整批
+                data = get_json_resilient(url, cookie, site=site, max_wait=15)
+                break
+            except urllib.error.HTTPError as e:
+                # 400/401/403 不能当成「这页失败」混过去，否则整档数据悄悄缺光，
+                # 外层还以为账号没成绩。国服对无效会话回的是 400。
+                if e.code in (400, 401, 403):
+                    raise AuthExpired(
+                        f'会话失效（HTTP {e.code}），服务器不认这次登录') from None
+                # 网关 5xx/限流：退避重试，避免整页成绩悄悄缺失
+                if attempt < attempts - 1:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                return pg, None
+            except Exception:
+                if attempt < attempts - 1:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                return pg, None
         val = data.get('value') if isinstance(data, dict) else None
         if not val:
             return pg, []

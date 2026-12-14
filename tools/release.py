@@ -22,6 +22,15 @@ import re
 import subprocess
 import sys
 
+# 发版日志里会带 build_exe 输出的 ✓ 等符号；stdout 被管道/重定向时 Windows
+# 默认 GBK，会在打印时 UnicodeEncodeError（此时 exe 已经打包完，留下半发版状态）。
+# 统一切 UTF-8，保证脚本能完整跑到最后一步。
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)

@@ -964,7 +964,7 @@ function cardHTML(chart, opt) {
      说明服务器那侧记的物量比谱面真实物量多，多出来的就是「物量异常 +N」。 */
   const anomaly = played ? notesAnomaly(chart, score) : null;
   const anomalyHTML = anomaly > 0
-    ? `<div class="cc-anomaly" title="服务器物量异常：服务器比谱面实际物量多 ${anomaly}，导致分数超过正常上限">物量异常+${anomaly}</div>`
+    ? `<span class="cc-anomaly" title="服务器物量异常：服务器比谱面实际物量多 ${anomaly}，导致分数超过正常上限">异常 +${anomaly}</span>`
     : '';
 
   const rank = opt.rank ? `<div class="cc-rank ${opt.rank <= 10 ? 'gold' : ''}">#${opt.rank}</div>` : '';
@@ -988,7 +988,7 @@ function cardHTML(chart, opt) {
         ${scoreHTML}
         <div class="cc-side">${rightHTML}${gainHTML}${gradeHTML}</div>
       </div>
-      <div class="cc-meta cc-foot">定数 ${constText} · 物量 ${notesText}${lossHTML}${anomalyHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
+      <div class="cc-meta cc-foot">定数 ${constText} · 物量 ${notesText}${anomalyHTML}${lossHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
       ${bar}
     </div>
   </article>`;
@@ -1561,6 +1561,13 @@ function detailHTML(chart, rank) {
   const rankLine = rank != null ? `第 ${rank} 名`
     : (inB50 >= 0 ? `Best 50 第 ${inB50 + 1} 名` : (played ? '未进 Best 50' : '未游玩'));
 
+  /* 距离满分：以前是单独一行，现在作为分数下的小字（-192 = 还差 192 分）。
+     MAX 时是 0；悬停才展开「距离满分 xx 分」的说明。 */
+  const slackTxt = slack == null ? '' : (slack > 0 ? '-' + fmtScore(Math.round(slack)) : '0');
+  const slackNote = slackTxt
+    ? `<span title="距离满分 ${slack > 0 ? fmtScore(Math.round(slack)) : '0'} 分">${slackTxt}</span>`
+    : '';
+
   return `
     <button class="dt-close" id="dt-close" aria-label="关闭">✕</button>
     <div class="dt-head">
@@ -1577,13 +1584,13 @@ function detailHTML(chart, rank) {
     </div>
     <div class="dt-grid">
       ${chart.unknown ? row('来源', '未收录谱面', '官方刚更新、曲库还没有这张谱面') : ''}
-      ${row('物量', hasN ? String(n) + (played && notesAnomaly(chart, raw) > 0 ? ` <span class="cc-anomaly">物量异常+${notesAnomaly(chart, raw)}</span>` : '') : '?')}
-      ${row('分数', played ? (pm ? `<span style="color:var(--ink-faint)">${fmtScore(norm)}（PM）</span>` : fmtScore(norm)) : '—')}
+      ${row('物量', hasN ? String(n) + (played && notesAnomaly(chart, raw) > 0 ? ` <span class="cc-anomaly" title="服务器物量异常：服务器比谱面实际物量多 ${notesAnomaly(chart, raw)}">异常 +${notesAnomaly(chart, raw)}</span>` : '') : '?')}
+      ${row('分数', played ? (pm ? `<span style="color:var(--ink-faint)">${fmtScore(norm)}（PM）</span>` : fmtScore(norm)) : '—',
+        slackNote)}
       ${row('ptt', played && hasG ? ptt.toFixed(2) : (played ? '?' : '—'), pttMax != null ? `/ ${pttMax.toFixed(2)}` : '')}
       ${row('准度', played && hasN ? `${pure} / ${n}` : (played ? '?' : '—'), played && hasN ? `${pureGap > 0 ? `-${pureGap} · ` : ''}${(acc * 100).toFixed(2)}%` : '')}
       ${row('失分数', loss == null ? (hasG && chart.rc < 2 ? '不统计（PST/PRS）' : '—') : loss.toFixed(2))}
       ${row('评价分', rp == null ? '—' : rp.toFixed(2))}
-      ${row('距离满分', slack == null ? '—' : slack.toFixed(0))}
     </div>`;
 }
 

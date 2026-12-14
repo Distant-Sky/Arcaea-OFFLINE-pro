@@ -69,6 +69,20 @@ CACHE = os.path.join(PLAYERS, 'srv_notes_cache.json')
 QUICK_UPDATE_WAIT = 3
 
 
+def version_label():
+    """`--version` 的输出：'Arcaea OFFLINE pro 1.2.1-dev'。
+
+    版本号只写在 tools/app_config.py，打包后同样能读到，避免两处维护。
+    """
+    try:
+        if TOOLS not in sys.path:
+            sys.path.insert(0, TOOLS)
+        import app_config
+        return '%s %s' % (app_config.APP_NAME, app_config.APP_VERSION)
+    except Exception:
+        return 'Arcaea OFFLINE pro'
+
+
 def data_path(*parts):
     """按「外部增量目录 → 内置资源」的顺序找数据文件。
 
@@ -856,6 +870,8 @@ def main():
                     help='只下载更新，替换完不自动重启')
     ap.add_argument('--bg-update', action='store_true',
                     help='内部用：后台检查并下载更新，然后退出')
+    ap.add_argument('--version', action='version', version=version_label(),
+                    help='打印版本号后退出')
     a = ap.parse_args()
 
     if a.bg_update:

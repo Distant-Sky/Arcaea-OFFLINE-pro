@@ -25,6 +25,15 @@ import shutil
 import subprocess
 import sys
 
+# 打包日志里有 ✓ / ✗ 和中文；stdout 被重定向到管道时 Windows 默认用 GBK，
+# 遇到 ✓ 会 UnicodeEncodeError —— 表现为「exe 已经打好了，但脚本 exit code 1」。
+# 统一切 UTF-8（失败就退回 ASCII 可打字符），保证构建退出码可信。
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, 'dist')
 BUILD = os.path.join(HERE, 'build')

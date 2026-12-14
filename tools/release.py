@@ -141,6 +141,24 @@ def main():
         create.append('--prerelease')
     sh(create)
 
+    # 4.5 更新「稳定指针」Release（manifest-latest）。
+    #   app_config.MANIFEST_URLS 第一顺位读的就是 releases/download/manifest-latest/manifest.json，
+    #   以前发版只建版本 Release、没建这个指针，那条 URL 一直是 404（只能靠 Release API 兜底）。
+    #   这里用固定 tag、固定资产名，--latest=false 保证它不抢「最新版本」。
+    #   指针失败不影响本次发版：客户端还有 Release API 兜底。
+    pointer_tag = 'manifest-latest'
+    try:
+        probe = sh(['gh', 'release', 'view', pointer_tag], check=False)
+        if probe.returncode != 0:
+            sh(['gh', 'release', 'create', pointer_tag,
+                '--title', '更新清单（稳定指针）',
+                '--notes', '客户端从这个固定地址读取最新清单；发版脚本自动覆盖。',
+                '--latest=false'], check=False)
+        sh(['gh', 'release', 'upload', pointer_tag, manifest_path, '--clobber'])
+    except SystemExit:
+        print('  ! 稳定指针清单没上传成功（客户端会走 Release API 兜底，'
+              '不影响本次发版）')
+
     # 提交修正后的清单
     sh(['git', 'add', 'updates'], check=False)
     sh(['git', 'commit', '-m', 'chore: 清单直链指向 v%s' % ver], check=False)

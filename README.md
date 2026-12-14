@@ -2,7 +2,7 @@
 
 > 把你的 Arcaea 战绩做成一个能离线运行的查分站 —— 双击即用，不需要装 Python，不需要联网。
 
-![版本](https://img.shields.io/badge/version-1.0.0-blue)
+![版本](https://img.shields.io/github/v/release/Distant-Sky/Arcaea-OFFLINE-pro?label=version&color=blue)
 ![平台](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
 ![许可](https://img.shields.io/badge/license-MIT-green)
 
@@ -104,7 +104,7 @@ PTT 构成、各等级成绩分布、评级分布、各难度统计、达标进�
 
 ## 下载使用
 
-1. 到 [Releases](https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/latest) 下载 `查分站.exe`
+1. 到 [Releases](https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/latest) 下载 `ArcaeaOFFLINEpro.exe`
 2. 双击运行 —— 不用安装，不用装 Python
 3. 浏览器会自动打开 `http://127.0.0.1:8000`
 
@@ -118,7 +118,7 @@ PTT 构成、各等级成绩分布、评级分布、各难度统计、达标进�
 按顺序试：
 
 1. **端口被占用** —— 启动时如果提示端口被占用，程序会自动换到 8001 / 8002；
-   也可以手动指定：`查分站.exe --port 8080`
+   也可以手动指定：`ArcaeaOFFLINEpro.exe --port 8080`
 2. **代理软件拦截** —— Clash / v2ray 之类的把 `127.0.0.1` 设为直连，或临时关掉
 3. **防火墙拦截** —— 在弹出的提示里点「允许访问」
 4. **安全软件误报** —— PyInstaller 打包的 exe 偶尔会被拦，选择信任即可
@@ -130,13 +130,14 @@ PTT 构成、各等级成绩分布、评级分布、各难度统计、达标进�
 <summary>命令行参数</summary>
 
 ```
-查分站.exe                    正常启动
-查分站.exe --port 8080        指定端口
-查分站.exe --no-browser       不自动开浏览器
-查分站.exe --no-update        跳过更新检查
-查分站.exe --update-only      只下载更新，不自动重启
-查分站.exe --fetch            强制重新抓取官方数据
-查分站.exe --data-only        只准备数据，不启动服务
+ArcaeaOFFLINEpro.exe                 正常启动
+ArcaeaOFFLINEpro.exe --port 8080     指定端口
+ArcaeaOFFLINEpro.exe --no-browser    不自动开浏览器
+ArcaeaOFFLINEpro.exe --no-update     跳过更新检查
+ArcaeaOFFLINEpro.exe --update-only   只下载更新，不自动重启
+ArcaeaOFFLINEpro.exe --fetch         强制重新抓取官方数据
+ArcaeaOFFLINEpro.exe --data-only     只准备数据，不启动服务
+ArcaeaOFFLINEpro.exe --version       打印版本号后退出
 ```
 </details>
 
@@ -153,7 +154,7 @@ PTT 构成、各等级成绩分布、评级分布、各难度统计、达标进�
 只下载变化的部分，放进 exe 旁边的 `data_extra/` 目录：
 
 ```
-查分站.exe
+ArcaeaOFFLINEpro.exe
 data_extra/                    ← 增量资源，只有需要时才生成
   data/songs.json              ← 新版曲目库
   assets/jackets_sm/xxx.webp   ← 新歌封面
@@ -192,7 +193,7 @@ python start.py
 
 ```bash
 python build_exe.py
-# 产物：dist/查分站.exe
+# 产物：dist/ArcaeaOFFLINEpro.exe
 ```
 
 ### 维护者：发布新版本
@@ -214,7 +215,7 @@ python tools/make_manifest.py --game-version 6.1.0 \
 
 # 4. 打包并发布
 python build_exe.py
-gh release create v1.0.1 dist/查分站.exe --title "v1.0.1" --notes "新增 5 首曲目"
+gh release create v1.0.1 dist/ArcaeaOFFLINEpro.exe --title "v1.0.1" --notes "新增 5 首曲目"
 
 # 5. 把清单里 exe 的 download 地址填成 release 资产直链后提交
 git add updates/manifest.json && git commit -m "release 1.0.1" && git push

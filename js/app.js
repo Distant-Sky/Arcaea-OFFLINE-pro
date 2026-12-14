@@ -275,6 +275,20 @@ function ratingPointOf(constant, loss) {
 /* 该谱面能达到的最高 ptt（表格 U12 里也是 定数+2.2） */
 function maxPttOf(constant) { return constant + 2.2; }
 
+/* 没有服务器 belowMax 数据时的 MAX 判定（yurisaki 导出 / 万能查分表 / 缓存恢复）：
+   分数达到「1e7 + 物量」即 MAX；PST/PRS 不计，口径和「账号总览」的理论值一致。 */
+function deriveMaxKeys(scores) {
+  const keys = new Set();
+  const chartByKey = new Map((state.chartIndex || []).map((c) => [c.key, c]));
+  for (const [key, s] of scores) {
+    if (s === -1) { keys.add(key); continue; }
+    const c = chartByKey.get(key);
+    if (!c || c.rc < 2 || !(c.notes > 0)) continue;
+    if (s >= maxScoreOf(c.notes)) keys.add(key);
+  }
+  return keys;
+}
+
 /* ---------------- 等级 → 标级 ---------------- */
 /* 标级由**定数的小数位**决定（不再使用查分表的等级列）：
      定数 .0 ~ .6 → 普通等级      例：9.5 → 9、11.3 → 11
@@ -316,9 +330,58 @@ function levelIndexOf(level) {
   return Math.abs(level - i - 0.5) < 1e-9 ? i * 2 + 1 : i * 2;
 }
 
+/* ---------------- xlsx（按需加载） ----------------
+   xlsx 只有「导入/导出万能查分表」才用得到。以前是在 index.html 里直接
+   挂 CDN 的 <script>，CDN 慢/被墙时整个页面都会卡在它上面（app.js 都
+   不执行，只能刷新碰运气）。现在改成第一次真的要用时再加载：
+   先本地 js/xlsx.full.min.js（随程序分发），没有就退回 CDN。 */
+let _xlsxPromise = null;
+function ensureXlsx() {
+  if (typeof XLSX !== 'undefined') return Promise.resolve();
+  if (_xlsxPromise) return _xlsxPromise;
+  const urls = [
+    'js/xlsx.full.min.js',
+    'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  ];
+  _xlsxPromise = new Promise((resolve, reject) => {
+    const load = (i) => {
+      if (i >= urls.length) {
+        _xlsxPromise = null;
+        reject(new Error('表格组件加载失败，请检查网络后刷新'));
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = urls[i];
+      s.onload = () => {
+        if (typeof XLSX !== 'undefined') resolve();
+        else load(i + 1);
+      };
+      s.onerror = () => load(i + 1);
+      document.head.appendChild(s);
+    };
+    load(0);
+  });
+  return _xlsxPromise;
+}
+
 /* ---------------- 数据加载 ---------------- */
+async function fetchWithRetry(url, opts, times = 3) {
+  let lastErr;
+  for (let i = 0; i < times; i++) {
+    try {
+      const res = await fetch(url, opts);
+      if (res.ok) return res;
+      lastErr = new Error('HTTP ' + res.status);
+    } catch (e) {
+      lastErr = e;
+    }
+    if (i < times - 1) await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+  }
+  throw lastErr || new Error('请求失败');
+}
+
 async function loadSongData() {
-  const res = await fetch(CFG.dataUrl, { cache: 'no-cache' });
+  const res = await fetchWithRetry(CFG.dataUrl, { cache: 'no-cache' });
   if (!res.ok) throw new Error('songs.json 载入失败：' + res.status);
   const payload = await res.json();
   state.songsMeta = payload.meta || null;
@@ -1107,21 +1170,29 @@ function renderReco() {
         `门槛 ${TARGET.toFixed(2)} 对应定数 ${LO.toFixed(1)} ~ ${HI.toFixed(1)}，`
         + '这个区间里你已经都打到目标分了。');
   } else {
-    hint.textContent = '压低失分：用查分表 N 列公式（失分数 = 定数加权后的小P/大P失分之和）。'
-      + '未游玩的谱面按 H=0、准度 0 计入（满额失分），MAX 失分为 0。仅 FTR/BYD/ETR 统计，PST/PRS 不展示。';
     const lossRows = [];
     for (const c of state.chartIndex) {
       const raw = scoreOf(c);
       if (raw === -1 || raw >= maxScoreOf(c.notes)) continue;   /* MAX：没有失分 */
-      const loss = lossOf(c.constant, raw, c.notes, c.rc, null, c.srvNotes);
+      /* 已在 Best 50 里的非 PM 谱面不再推荐（用户要求） */
+      if (inB50.has(c.key) && !isPmScore(raw, c.notes)) continue;
+      /* 标准失分：只按谱面真实物量算，不计服务器异常物量 */
+      const loss = lossOf(c.constant, raw, c.notes, c.rc);
       if (loss == null || loss <= 0.0001) continue;
+      /* 优先级系数 = 标准失分 / (定数 - 6)^3：
+         失分越多、定数越低（越好打）越靠前；定数 ≤ 6 的给最高优先级 */
+      const denom = Math.pow(c.constant - 6, 3);
+      const coef = denom > 0 ? loss / denom : Infinity;
       const pttGain = maxPttOf(c.constant) - (raw ? scoreToPtt(c.constant, raw, c.notes) : 0);
-      lossRows.push({ chart: c, raw, loss, pttGain });
+      lossRows.push({ chart: c, raw, loss, coef, pttGain });
     }
-    lossRows.sort((a, b) => b.loss - a.loss || b.chart.constant - a.chart.constant);
+    lossRows.sort((a, b) => b.coef - a.coef || b.loss - a.loss || b.chart.constant - a.chart.constant);
+    hint.textContent = '压低失分：按「标准失分（不计服务器异常物量）」计算，'
+      + '优先级系数 = 标准失分 / (定数 − 6)³，系数越大越值得先打。'
+      + '已排除 Best 50 里的非 PM 谱面；MAX 谱面没有失分不计。仅 FTR/BYD/ETR 统计。';
     el.innerHTML = lossRows.slice(0, 30).map((r) => cardHTML(r.chart, {
       showPtt: true, gain: r.pttGain, gainLabel: 'PTT',
-      extra: `${r.raw ? '' : '未游玩 · '}失分 ${r.loss.toFixed(1)} · 评价分 ${ratingPointOf(r.chart.constant, r.loss).toFixed(1)}`,
+      extra: `${r.raw ? '' : '未游玩 · '}标准失分 ${r.loss.toFixed(1)} · 系数 ${r.coef === Infinity ? '∞' : r.coef.toFixed(2)}`,
     })).join('');
   }
 }
@@ -1545,6 +1616,13 @@ function applyData(result, extra) {
      示例数据不属于任何账号，slotOf 返回 null，标签就隐藏。 */
   activeSlot = slotOf(result);
   state.scores = result.scores;
+  /* MAX 计数：官方数据在解析时已按服务器 belowMax 判定（hasOwnMaxKeys），
+     yurisaki / 万能查分表 / 缓存恢复没有这个字段，按「分数 = 1e7 + 物量」判定，
+     保证顶部条的 MAX 和「账号总览」的理论值数量一致。 */
+  if (!result.hasOwnMaxKeys) {
+    state.maxKeys = deriveMaxKeys(result.scores);
+    state.officialMax = state.maxKeys.size;
+  }
   state.player = computePlayer(result.scores, extra || result.extra || null);
   /* 名字可能为空（离线存档没有账号名），不要塞 'player' 占位：
      renderPlayerBar 会按来源显示「本地存档 / 玩家」 */
@@ -1590,6 +1668,15 @@ function slotLabel(slot) {
   if (slot === 'yurisaki') return 'yurisaki';
   if (slot === 'demo') return '示例';
   return '其他';
+}
+
+/* 缓存里的账号名：旧版本可能把槽位名（yurisaki / 万能查分表…）当成账号名存下来，
+   恢复时要把这种「假名字」清掉，否则顶部条会一直显示 yurisaki。 */
+function cleanCachedName(name, slot) {
+  const n = String(name || '').trim();
+  if (!n) return '';
+  if (n === slotLabel(slot) || n === '上次的数据') return '';
+  return n;
 }
 
 function saveUserData(result, extra) {
@@ -1784,12 +1871,12 @@ function useSlot(slot) {
   const got = loadSlot(slot);
   if (!got) { toast('该缓存已失效'); return; }
   const { payload, scores, details } = got;
-  const maxKeys = new Set();
-  for (const [k, s] of scores) if (s === -1) maxKeys.add(k);
-  state.maxKeys = maxKeys;
-  state.officialMax = maxKeys.size;
+  state.maxKeys = deriveMaxKeys(scores);
+  state.officialMax = state.maxKeys.size;
   activeSlot = slot;
-  const name = payload.name || slotLabel(slot);
+  /* 缓存里没存名字就留空（顶部条会显示「玩家」），
+     不要拿槽位名（yurisaki / 万能查分表）当账号名 */
+  const name = cleanCachedName(payload.name, slot);
   applyData({ scores, matched: scores.size, unmatched: payload.unmatched || 0,
     source: payload.source || name, extra: { name }, noCache: true,
     slot, server: slot.startsWith('official:') ? slot.slice(9) : null }, { name });
@@ -1818,11 +1905,9 @@ function restoreUserData() {
   }
   const { payload, scores } = got;
   const slot = payload.slot || lastSlot || 'misc';
-  const maxKeys = new Set();
-  for (const [k, s] of scores) if (s === -1) maxKeys.add(k);
-  state.maxKeys = maxKeys;
-  state.officialMax = maxKeys.size;
-  const name = payload.name || '上次的数据';
+  state.maxKeys = deriveMaxKeys(scores);
+  state.officialMax = state.maxKeys.size;
+  const name = cleanCachedName(payload.name, slot);
   /* noCache：恢复时不要再写一次缓存，否则会把「保存时间」刷新成现在 */
   applyData({ scores, matched: scores.size, unmatched: payload.unmatched || 0,
     source: payload.source || name, extra: { name }, noCache: true,
@@ -1857,6 +1942,7 @@ async function handleFiles(files) {
     try {
       if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
         status.textContent = `正在解析 ${f.name} …`;
+        await ensureXlsx();               // 表格组件按需加载，首次会稍等一下
         const ab = await f.arrayBuffer();
         const result = parseWorkbook(ab, f.name);
         applyData(result);
@@ -1909,7 +1995,10 @@ function ysStatus(text, cls) {
 }
 
 /* 极简 zip 解析：走中央目录（local header 里的 size 可能是 0，
-   因为写入方用了 data descriptor）。支持 store(0) 和 deflate(8)。 */
+   因为写入方用了 data descriptor）。支持 store(0) 和 deflate(8)。
+
+   返回 { text, comment }：text 是挑中的 CSV 文本；comment 是 zip 注释。
+   yurisaki 导出包的注释里带着玩家昵称（见 yurisakiPlayerName）。 */
 async function unzipText(buf, preferName) {
   const dv = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -1922,6 +2011,13 @@ async function unzipText(buf, preferName) {
     }
   }
   if (eocd < 0) throw new Error('不是有效的 zip（找不到目录结尾）');
+
+  /* zip 注释：EOCD 偏移 20 是注释长度，紧随其后就是注释内容。
+     yurisaki 的导出包在这里写了 Username。 */
+  const cmtLen = dv.getUint16(eocd + 20, true);
+  const comment = cmtLen
+    ? new TextDecoder('utf-8').decode(u8.subarray(eocd + 22, eocd + 22 + cmtLen))
+    : '';
 
   const count = dv.getUint16(eocd + 10, true);
   let p = dv.getUint32(eocd + 16, true);        // 中央目录起始偏移
@@ -1966,12 +2062,30 @@ async function unzipText(buf, preferName) {
   const dataStart = lp + 30 + lNameLen + lExtraLen;
   const data = u8.subarray(dataStart, dataStart + target.compSize);
 
-  if (target.method === 0) return new TextDecoder('utf-8').decode(data);
-  if (target.method !== 8) throw new Error('不支持的压缩方式：' + target.method);
-  const ds = new DecompressionStream('deflate-raw');
-  const stream = new Blob([data]).stream().pipeThrough(ds);
-  const out = await new Response(stream).arrayBuffer();
-  return new TextDecoder('utf-8').decode(out);
+  const text = target.method === 0
+    ? new TextDecoder('utf-8').decode(data)
+    : await (async () => {
+        if (target.method !== 8) throw new Error('不支持的压缩方式：' + target.method);
+        const ds = new DecompressionStream('deflate-raw');
+        const stream = new Blob([data]).stream().pipeThrough(ds);
+        const out = await new Response(stream).arrayBuffer();
+        return new TextDecoder('utf-8').decode(out);
+      })();
+  return { text, comment };
+}
+
+/* 从 yurisaki 导出包里取玩家昵称。
+   导出包的 zip 注释是：
+     User data exported from Arcaea Yurisaki API.
+     User Friend Code: 857340916
+     Username: Lgd64VHZek
+     Exported at 2026-12-08 20:31:29
+   没注释（被重新打包过）时退回文件名前缀：昵称-2026-12-08-20-31-29.zip */
+function yurisakiPlayerName(comment, fileName) {
+  const m = /Username:\s*(.+?)\s*(?:\r?\n|$)/i.exec(comment || '');
+  if (m) return m[1].trim();
+  const f = /^(.+?)[-_]\d{4}[-_]\d{2}[-_]\d{2}/.exec(String(fileName || ''));
+  return f ? f[1].trim() : '';
 }
 
 /* ---------------- 通用进度条 ----------------
@@ -2086,9 +2200,11 @@ async function fetchYurisaki() {
 
     showProgress(statusEl, 92, '正在解压…');
     ysStatus('已下载，正在解析…');
-    const text = await unzipText(buf, ['all_scores.csv', 'best_scores.csv', '.csv']);
+    const zip = await unzipText(buf, ['all_scores.csv', 'best_scores.csv', '.csv']);
+    /* 导出包里带玩家昵称：顶部栏和存档都用它当账号名 */
+    const playerName = yurisakiPlayerName(zip.comment, '');
     showProgress(statusEl, 96, '正在匹配谱面…');
-    const result = parseCsvScores(parseCSV(text), 'yurisaki 导出');
+    const result = parseCsvScores(parseCSV(zip.text), 'yurisaki 导出');
     if (!result.matched) {
       hideProgress(statusEl);
       ysStatus('解析到了但没有匹配上任何谱面', 'bad');
@@ -2096,16 +2212,36 @@ async function fetchYurisaki() {
     }
     result.server = null;
     result.slot = 'yurisaki';
+    result.extra = { name: playerName };
     showProgress(statusEl, 100, '完成');
     ysStatus(`导入成功：${result.matched} 个谱面` +
+      (playerName ? `（昵称 ${playerName}）` : '') +
       (result.unmatched ? `，${result.unmatched} 条未匹配` : ''), 'ok');
-    applyData(result, { name: '' });
+    applyData(result, { name: playerName });
     closeModal();
     setTimeout(() => hideProgress(statusEl), 1200);
   } catch (err) {
     hideProgress(statusEl);
     ysStatus('失败：' + (err && err.message ? err.message : err), 'bad');
   }
+}
+
+/* 手动下载：直接用后缀打开 u.yurisaki.top，把 zip 下载到本地。
+   本站代理偶尔会超时（尤其是 u.yurisaki.top 响应慢的时候），
+   这条路不经过本站，下载好之后用「选择本地 zip / csv」导入即可。 */
+function openYurisakiPage() {
+  const raw = ($('#ys-suffix').value || '').trim();
+  if (!raw) { ysStatus('请先填网页后缀', 'bad'); return; }
+  const clean = raw.replace(/^https?:\/\/[^/]+\//i, '').replace(/\/+$/, '');
+  if (!clean) { ysStatus('后缀看起来是空的', 'bad'); return; }
+  const url = 'https://u.yurisaki.top/' + encodeURIComponent(clean);
+  try {
+    window.open(url, '_blank', 'noopener');
+  } catch (e) {
+    ysStatus('浏览器拦截了弹窗，请允许本站打开新标签页', 'bad');
+    return;
+  }
+  ysStatus('已在新标签页打开下载页；下载好 zip 后点下面的「选择本地 zip / csv」导入');
 }
 
 function pickYurisakiFile() {
@@ -2117,17 +2253,22 @@ function pickYurisakiFile() {
     if (!f) return;
     try {
       const buf = await f.arrayBuffer();
-      let text;
+      let text = '';
+      let playerName = '';
       if (f.name.toLowerCase().endsWith('.zip')) {
-        text = await unzipText(buf, ['all_scores.csv', 'best_scores.csv', '.csv']);
+        const zip = await unzipText(buf, ['all_scores.csv', 'best_scores.csv', '.csv']);
+        text = zip.text;
+        playerName = yurisakiPlayerName(zip.comment, f.name);
       } else {
         text = new TextDecoder('utf-8').decode(buf);
       }
       const result = parseCsvScores(parseCSV(text), f.name);
       if (!result.matched) { ysStatus('没有匹配上任何谱面', 'bad'); return; }
       result.slot = 'yurisaki';
-      ysStatus(`导入成功：${result.matched} 个谱面`, 'ok');
-      applyData(result, { name: '' });
+      result.extra = { name: playerName };
+      ysStatus(`导入成功：${result.matched} 个谱面` +
+        (playerName ? `（昵称 ${playerName}）` : ''), 'ok');
+      applyData(result, { name: playerName });
       closeModal();
     } catch (err) {
       ysStatus('读取失败：' + (err && err.message ? err.message : err), 'bad');
@@ -2316,6 +2457,50 @@ async function fetchCNFromBrowser() {
     setQrStatus(data.error || data.message || '读取失败（浏览器里没找到国服登录状态？）', 'bad');
   } catch (e) {
     setQrStatus('读取失败：' + (e && e.message ? e.message : e), 'bad');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+/* 兜底：直接把浏览器里的 Cookie 贴进来抓取。
+   扫码换来的会话服务端只给「账号」权限（成绩接口回 1401），浏览器里那份
+   登录态则是能读成绩的，所以把它的 Cookie 原样转给本地服务即可。 */
+async function fetchCNWithPastedCookie() {
+  const btn = $('#btn-cn-cookie-paste');
+  const inp = $('#cn-cookie-input');
+  let cookie = ((inp && inp.value) || '').trim();
+  if (!cookie) {
+    setQrStatus('先在上面输入框粘贴 Cookie（F12 → 网络 → 任意 webapi 请求 → 请求标头 → Cookie 整行）', 'bad');
+    if (inp) inp.focus();
+    return;
+  }
+  /* 允许整行 "Cookie: sid=…; csrf=…"，也允许只贴 sid=… */
+  cookie = cookie.replace(/^cookie\s*:\s*/i, '').replace(/[\r\n]+/g, ' ').trim();
+  if (btn) btn.disabled = true;
+  setQrStatus('正在用粘贴的会话抓取…');
+  try {
+    const ping = await fetch('/__local/ping', { cache: 'no-store' });
+    if (!ping.ok) {
+      setQrStatus('本地服务未启动，请用 start.py / exe 启动后再试', 'bad');
+      return;
+    }
+    const res = await fetch('/__local/fetch-cn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cookie }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.async && data.job) {
+      try {
+        await pollFetchJob(data.job, null, null, $('#qr-status'), false);
+      } catch (e) {
+        setQrStatus('抓取过程中出错：' + (e && e.message ? e.message : String(e)), 'warn');
+      }
+      return;
+    }
+    setQrStatus(data.error || data.message || '抓取失败', 'bad');
+  } catch (e) {
+    setQrStatus('抓取失败：' + (e && e.message ? e.message : e), 'bad');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -2622,9 +2807,31 @@ function friendlyFetchError(log, stage) {
       retry: true,
     };
   }
-  if (/HTTP\s*401|HTTP\s*403/.test(s)) {
+  /* 服务端明确说「没有生效中的 Arcaea Online 订阅」（成绩接口回 1401）时，
+     这是账号/订阅问题，重扫多少次都没用，要直接告诉用户。 */
+  if (s.includes('没有生效中的 Arcaea Online 订阅') || /1401/.test(s)) {
     return {
-      main: '登录状态已失效，请重新扫码登录。',
+      main: '成绩接口返回 1401：这个账号没有生效中的 Arcaea Online 订阅。'
+        + '请先在 arcaea.xd.cn 开通/续费 Arcaea Online；'
+        + '或者用另一个已订阅账号的浏览器 Cookie（下方「用 Cookie 抓取」）。',
+      level: 'bad',
+      retry: false,
+    };
+  }
+  /* 不要放在下面的 HTTP 400 判断之后：这种情况日志里也带 HTTP 400，
+     放在后面会被误判成「登录状态无效，请重新扫码」——而扫码其实成功了。 */
+  if (s.includes('成绩接口拒绝这次会话')) {
+    return {
+      main: '扫码成功了，但成绩接口不认这次会话（服务端问题）。'
+        + '请重新扫码一次；每次都这样就把 fetch-error.log 发给作者。',
+      level: 'bad',
+      retry: true,
+    };
+  }
+  if (/HTTP\s*(400|401|403)/.test(s)) {
+    return {
+      main: '登录状态无效（' + (s.match(/HTTP\s*(400|401|403)/) || [''])[0]
+        + '）。请重新扫码登录。',
       level: 'bad',
       retry: false,
     };
@@ -2828,7 +3035,7 @@ async function useOfficialData(silent) {
      没有昵称就留空，顶部条回退到「玩家」。 */
   const name = (meta && meta.playerName) || '';
   applyData({ scores, matched: scores.size, unmatched: skipped, source: name,
-    extra: { name }, server: a_server }, { name });
+    extra: { name }, server: a_server, hasOwnMaxKeys: true }, { name });
   if (!silent) {
     /* 自动载入（抓取完成后）不关弹窗、不多弹一次提示，
        交给调用方决定界面怎么收尾 */
@@ -2882,7 +3089,7 @@ function collectScoresForExport() {
 
 /* 用模板生成带成绩的工作簿（ArrayBuffer） */
 async function buildFilledTable() {
-  if (typeof XLSX === 'undefined') throw new Error('表格组件未加载，请检查网络后刷新');
+  await ensureXlsx();                 // 本地/ CDN 按需加载表格组件
   const list = collectScoresForExport();
   if (!list.length) throw new Error('还没有载入任何成绩，先载入成绩再导出');
 
@@ -3030,7 +3237,7 @@ async function loadDemo() {
   /* noCache：示例数据不写进浏览器缓存；demo：不显示账号来源标签 */
   const isDemo = /demo\.json$/i.test(String(used.url || '')) || used.demo === true;
   const result = { scores, matched: scores.size, unmatched: skipped, source: name,
-    extra: { name }, noCache: true, demo: isDemo };
+    extra: { name }, noCache: true, demo: isDemo, hasOwnMaxKeys: true };
   applyData(result, { name });
   /* 示例数据 = 程序生成的假数据：不需要限制下载，只标注来源 */
   setDemoMode(true);
@@ -3225,9 +3432,14 @@ async function boot() {
   /* 扫码走不通时：读取浏览器登录状态 */
   const cnCookieBtn = $('#btn-cn-cookie');
   if (cnCookieBtn) cnCookieBtn.addEventListener('click', fetchCNFromBrowser);
+  /* 最后兜底：手动粘贴浏览器 Cookie */
+  const cnPasteBtn = $('#btn-cn-cookie-paste');
+  if (cnPasteBtn) cnPasteBtn.addEventListener('click', fetchCNWithPastedCookie);
   /* yurisaki */
   const ysBtn = $('#btn-ys-fetch');
   if (ysBtn) ysBtn.addEventListener('click', fetchYurisaki);
+  const ysOpen = $('#btn-ys-open');
+  if (ysOpen) ysOpen.addEventListener('click', openYurisakiPage);
   const ysFile = $('#btn-ys-file');
   if (ysFile) ysFile.addEventListener('click', pickYurisakiFile);
   const ysIn = $('#ys-suffix');

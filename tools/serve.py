@@ -544,7 +544,7 @@ def _run_in_process(name, args, timeout, job):
         th.join(timeout)
 
         text = sink.getvalue()
-        tail = '\n'.join(text.strip().splitlines()[-6:])
+        tail = '\n'.join(text.strip().splitlines()[-40:])[-6000:]
 
         if th.is_alive():
             return False, (tail + '\n' if tail else '') + '超时（%ds），已放弃' % timeout
@@ -561,7 +561,7 @@ def _run_in_process(name, args, timeout, job):
         return ok, tail
     except SystemExit as e:
         text = sink.getvalue()
-        tail = '\n'.join(text.strip().splitlines()[-6:])
+        tail = '\n'.join(text.strip().splitlines()[-40:])[-6000:]
         code = getattr(e, 'code', 0)
         if isinstance(code, int):
             return code == 0, tail
@@ -569,7 +569,7 @@ def _run_in_process(name, args, timeout, job):
         return False, (tail + '\n' if tail else '') + str(code)
     except Exception as e:
         text = sink.getvalue()
-        tail = '\n'.join(text.strip().splitlines()[-6:])
+        tail = '\n'.join(text.strip().splitlines()[-40:])[-6000:]
         return False, (tail + '\n' if tail else '') + '%s: %s' % (type(e).__name__, e)
     finally:
         sys.argv = saved_argv
@@ -634,7 +634,7 @@ def run_tool(name, *args, timeout=900, job=None):
         return False, str(e)
 
     text = ''.join(lines)
-    tail = text[-1500:]
+    tail = text[-6000:]
     return p.returncode == 0, tail
 
 
@@ -853,13 +853,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not re.fullmatch(r'[A-Za-z0-9._\-]+', suffix):
                 return self._json(400, {'ok': False, 'error': '后缀格式不合法'})
             url = f'https://u.yurisaki.top/{suffix}'
-            try:
-                req = urllib.request.Request(url, headers={'User-Agent': UA})
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    data = r.read()
-                    ctype = r.headers.get('Content-Type', '')
-            except Exception as e:
-                return self._json(502, {'ok': False, 'error': f'下载失败：{e}'})
+            # u.yurisaki.top 偶尔会卡很久：重试一次，超时给足，失败时提示改用
+            # 「浏览器打开下载页」手动下载，别让用户一直盯着超时。
+            data = None
+            last_err = None
+            for attempt in range(2):
+                try:
+                    req = urllib.request.Request(url, headers={'User-Agent': UA})
+                    with urllib.request.urlopen(req, timeout=45) as r:
+                        data = r.read()
+                        ctype = r.headers.get('Content-Type', '')
+                    break
+                except Exception as e:
+                    last_err = e
+                    if attempt == 0:
+                        time.sleep(1.5)
+            if data is None:
+                return self._json(502, {
+                    'ok': False,
+                    'error': f'下载失败：{last_err}。'
+                             '可以点「浏览器打开下载页」手动下载 zip，再「选择本地 zip / csv」导入'})
             if not data:
                 return self._json(502, {'ok': False, 'error': '下载到空文件'})
             if data[:2] != b'PK' and b'<html' in data[:200].lower():
@@ -883,6 +896,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             extra_env['XD_KID'] = kid
         if mac:
             extra_env['XD_MACKEY'] = mac
+
+        # 兜底：网页里直接粘贴的浏览器 Cookie。
+        # 扫码换来的会话服务端只给「账号」权限（成绩接口回 error_code 1401），
+        # 浏览器里那份登录态才是能读成绩的，所以允许用户原样转过来。
+        # 只在本机回环地址上接收，不落盘、不写日志。
+        pasted = (body.get('cookie') or '').strip()
+        if pasted:
+            if pasted.lower().startswith('cookie:'):
+                pasted = pasted.split(':', 1)[1].strip()
+            extra_env['LOWIRO_COOKIE'] = ' '.join(pasted.split())
 
         # 国际服：网页填了邮箱/用户名 + 密码，由本地服务代登录换出会话 cookie。
         # 密码只在这次请求里用一次、立刻丢弃，不落盘、不写日志。

@@ -66,6 +66,89 @@ UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
 # 国服前端把 csrf 的值塞进 X-CSRF-TOKEN 请求头来防跨站，缺了它就 400。
 SESSION_COOKIES = {}
 
+# CDN（阿里云）的临时 cookie，不是会话的一部分，发过去反而可能干扰
+CDN_COOKIE_NAMES = ('acw_tc', 'cdn_sec_tc', 'aliyungf_tc')
+
+
+def _cookie_pairs(headers):
+    """按出现顺序取 Set-Cookie 的 (name, value)，跳过 CDN 的临时 cookie。"""
+    out = []
+    for raw in (headers.get_all('Set-Cookie') or []):
+        first = raw.split(';', 1)[0].strip()
+        if '=' not in first:
+            continue
+        name, value = first.split('=', 1)
+        name, value = name.strip(), value.strip()
+        if not name or not value or name in CDN_COOKIE_NAMES:
+            continue
+        out.append((name, value))
+    return out
+
+
+def _absorb(pairs):
+    """把响应里最新的会话 cookie 记下来（同名取最后一个，和浏览器一致）。"""
+    for name, value in pairs:
+        SESSION_COOKIES[name] = value
+
+
+def _seed_cookie_string(cookie):
+    """把 'k=v; k2=v2' 形式的 Cookie 串装进 SESSION_COOKIES。"""
+    if not cookie:
+        return
+    for part in str(cookie).split(';'):
+        if '=' not in part:
+            continue
+        name, value = part.split('=', 1)
+        name, value = name.strip(), value.strip()
+        if name and value and name not in CDN_COOKIE_NAMES:
+            SESSION_COOKIES[name] = value
+
+
+def cookie_header(cookie=None):
+    """当前应当发送的 Cookie 头。
+
+    ★ 始终用 SESSION_COOKIES 里最新的值，而不是调用方那个最初拿到的字符串：
+      国服登录时服务器会连发几个同名 sid（先匿名、后登录），浏览器会保留
+      最后一个；如果一直拿最初那串去翻成绩，服务器就回 400 / error_code 203。
+      这就是「扫码成功、验证接口也过，但导入成绩失败」的根因。
+    """
+    if not SESSION_COOKIES:
+        _seed_cookie_string(cookie)
+    return '; '.join('%s=%s' % (k, v) for k, v in SESSION_COOKIES.items())
+
+
+def _probe_json(url, site, cookie):
+    """用指定的 Cookie 发一次请求，返回 (HTTP 状态, JSON, 原始文本, Set-Cookie 对)。
+
+    不修改 SESSION_COOKIES：验证多个候选 sid 时不能互相污染。
+    """
+    csrf = ''
+    for part in str(cookie).split(';'):
+        if part.strip().startswith('csrf='):
+            csrf = part.split('=', 1)[1].strip()
+    headers = {
+        'User-Agent': UA,
+        'Accept': 'application/json',
+        'Referer': site + '/zh/profile/scores',
+        'Origin': site,
+        'Cookie': cookie,
+    }
+    if csrf:
+        headers['X-CSRF-TOKEN'] = csrf
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            body = r.read().decode('utf-8', 'replace')
+            try:
+                return r.status, json.loads(body), body, _cookie_pairs(r.headers)
+            except Exception:
+                return r.status, None, body, _cookie_pairs(r.headers)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode('utf-8', 'replace')
+        return e.code, None, body, []
+    except Exception as e:
+        return 0, None, '%s: %s' % (type(e).__name__, e), []
+
 
 def auth_headers(site):
     """按国服前端的方式补上防跨站请求头。
@@ -183,49 +266,143 @@ def exchange_xd_session(api, site, kid, mac_key):
     #        有 csrf 的请求要把它放进请求头（否则服务器判跨站 → 400）。
     #     2) 登录失败(401)时服务器**也会**下发 sid，所以不能只看「有没有 sid」
     #        来判断登录成功，必须看 HTTP 状态码（下面 401 分支已先抛异常）。
-    #     3) 服务器会同时下发两个 sid（负载均衡），这里取第一个——
-    #        取值时保留原始的 URL 编码形式（s%3A…），不要 unquote，
+    #     3) 登录成功时服务器会连发**多个同名 sid**：先匿名会话、后登录会话。
+    #        浏览器的规则是「同名 cookie 取最后一个」，游戏接口只认最后那个。
+    #        以前固定取第一个：扫码能过、/webapi/user/me 也能过，但翻成绩时
+    #        服务器回 400 / error_code 203 —— 这正是「扫码成功却导入失败」。
+    #        现在把候选 sid 逐个拿去请求成绩接口，哪个能读到成绩就用哪个。
+    #     4) cookie 值保留原始的 URL 编码形式（s%3A…），不要 unquote，
     #        服务器按原样比对。
-    #     4) acw_tc / cdn_sec_tc 是 CDN 的 cookie，不是会话的一部分，
-    #        发过去反而可能干扰，这里不加进 Cookie 头。
-    sid_val = None
-    csrf_val = None
-    for c in ck:
-        first = c.split(';', 1)[0].strip()
-        if '=' not in first:
-            continue
-        name, value = first.split('=', 1)
-        name = name.strip()
-        value = value.strip()
-        if name == 'sid' and sid_val is None:
-            sid_val = value
-        elif name == 'csrf' and csrf_val is None:
-            csrf_val = value
-    if sid_val:
-        SESSION_COOKIES.clear()
-        SESSION_COOKIES['sid'] = sid_val
-        if csrf_val:
-            SESSION_COOKIES['csrf'] = csrf_val
-        return '; '.join('%s=%s' % (k, v) for k, v in SESSION_COOKIES.items())
-    # 有些情况会话在响应 JSON 里而不是 Set-Cookie
+    #     5) acw_tc / cdn_sec_tc / aliyungf_tc 是 CDN 的 cookie，不属于会话，
+    #        由 _cookie_pairs 统一忽略。
+    pairs = _cookie_pairs(r.headers)
+    sids = [v for (name, v) in pairs if name == 'sid']
+    others = [(name, v) for (name, v) in pairs if name != 'sid']
+    if sids or others:
+        # 只打印 cookie 名字和长度：日志可能被用户贴出来，别泄露完整会话
+        print('  · 登录响应 cookie：' + ', '.join(
+            '%s(len=%d)' % (name, len(str(value))) for (name, value) in pairs))
+    if not sids:
+        # 有些情况会话在响应 JSON 里而不是 Set-Cookie
+        try:
+            j = json.loads(raw)
+            val = j.get('value') if isinstance(j, dict) else None
+            for src in (j, val):
+                if isinstance(src, dict) and src.get('sid'):
+                    sids = [str(src['sid'])]
+                    if src.get('csrf'):
+                        others.append(('csrf', str(src['csrf'])))
+                    break
+        except Exception:
+            pass
+    if not sids:
+        raise SystemExit(
+            '登录接口返回成功，但没下发会话 cookie。\n'
+            f'  服务器返回：{raw[:200]}\n'
+            '  ▶ 请重新扫码；若持续出现，请反馈这段内容。')
+
+    def mk(seq):
+        parts = ['%s=%s' % (n, v) for (n, v) in others]
+        parts += ['sid=%s' % v for v in seq]
+        return '; '.join(parts)
+
+    candidates, seen = [], set()
+
+    def add(label, cookie):
+        if cookie and cookie not in seen:
+            seen.add(cookie)
+            candidates.append((label, cookie))
+
+    # 浏览器语义：同名 cookie 后到的覆盖先到的 → 用最后一个 sid
+    add('最后一个 sid', mk(sids[-1:]))
+    add('第一个 sid', mk(sids[:1]))
+    add('按原始顺序全部带上', mk(sids))
+    add('倒序全部带上', mk(list(reversed(sids))))
+    for i, s in enumerate(sids, 1):
+        add('sid #%d' % i, mk([s]))
+
+    # ★ 不再猜哪个 sid 是对的，直接拿真正要用的接口试：
+    #   成绩接口能读出 value（且不是 null）的那个，才是这次登录的会话。
+    probe_score = _page_url(api, 2, 1, 'date')
+    probe_me = api + '/webapi/user/me'
+    tried = []
+    chosen = None
+    best_me = None                       # 服务器认的那个账号的资料（排查 1401 用）
+    for label, cand in candidates:
+        st, data, text, resp_pairs = _probe_json(probe_score, site, cand)
+        val = data.get('value') if isinstance(data, dict) else None
+        if st == 200 and isinstance(val, dict):
+            chosen = (label, cand, resp_pairs)
+            break
+        # 没通过就把 /me 的结果也记下来，方便判断到底是会话不对还是接口变了
+        st_me, data_me, text_me, _ = _probe_json(probe_me, site, cand)
+        me_val = data_me.get('value') if isinstance(data_me, dict) else None
+        if isinstance(me_val, dict) and best_me is None:
+            best_me = me_val
+        who = ''
+        if isinstance(me_val, dict):
+            who = me_val.get('name') or me_val.get('display_name') or ''
+            who = (who + ' ' if who else '') + '(user_id=%s, arcaea_online_expire_ts=%s)' % (
+                me_val.get('user_id'), me_val.get('arcaea_online_expire_ts'))
+        tried.append('%s → 成绩接口 HTTP %s %s；/me HTTP %s %s' % (
+            label, st, (text or '')[:80].replace('\n', ' '),
+            st_me,
+            who or ((text_me or '')[:60].replace('\n', ' '))))
+
+    if chosen is None:
+        print('  ✗ 登录成功，但成绩接口不认这次会话：')
+        for line in tried:
+            print('    · ' + line)
+        _absorb(others)                 # 至少把 csrf 等留着，便于后续诊断
+        hint = ''
+        if isinstance(best_me, dict):
+            print('  · 服务器认的账号：%s（user_id=%s，Arcaea Online 到期时间戳=%s）'
+                  % (best_me.get('name'), best_me.get('user_id'),
+                     best_me.get('arcaea_online_expire_ts')))
+            if _sub_expired(best_me):
+                print('  · ⚠ 这个账号没有生效中的 Arcaea Online 订阅，'
+                      '成绩接口因此回 error_code 1401')
+                hint = ('  · 原因：账号 %s 没有生效中的 Arcaea Online 订阅（到期时间戳 0）。\n'
+                        '  ▶ 先在 %s 开通/续费 Arcaea Online；或者用另一个已订阅账号的'
+                        '浏览器会话（「用 Cookie 抓取」）。' % (best_me.get('name'), site))
+        raise SystemExit(
+            '扫码登录成功，但成绩接口拒绝这次会话（不是「没有成绩」）。\n'
+            + (hint + '\n' if hint else '')
+            + '  ▶ 若订阅正常，请重新扫码一次并把程序旁边的 fetch-error.log 发给作者。')
+
+    label, cand, resp_pairs = chosen
+    print(f'  ✓ 会话已通过成绩接口验证（{label}）')
+    SESSION_COOKIES.clear()
+    _seed_cookie_string(cand)
+    _absorb(resp_pairs)                 # 响应里若换了 cookie，以最新的为准
+    return cookie_header()
+
+
+def _sub_expired(me_val):
+    """账号的 Arcaea Online 订阅是否没生效（到期时间戳 <= 0 或没有这个字段）。"""
+    ts = me_val.get('arcaea_online_expire_ts') if isinstance(me_val, dict) else None
     try:
-        j = json.loads(raw)
-        v = j.get('value') if isinstance(j, dict) else None
-        for src in (j, v):
-            if isinstance(src, dict) and src.get('sid'):
-                SESSION_COOKIES.clear()
-                SESSION_COOKIES['sid'] = str(src['sid'])
-                if src.get('csrf'):
-                    SESSION_COOKIES['csrf'] = str(src['csrf'])
-                return '; '.join('%s=%s' % (k, v2)
-                                 for k, v2 in SESSION_COOKIES.items())
+        return not ts or float(ts) <= 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _dump_who(cookie_str, api, site, prefix='  '):
+    """打印这个会话对应的账号身份 / 订阅状态（排查 1401 用）。"""
+    try:
+        st, data, text, _ = _probe_json(api + '/webapi/user/me', site, cookie_str)
     except Exception:
-        pass
-    raise SystemExit(
-        '登录接口返回成功，但没下发会话 cookie。\n'
-        f'  服务器返回：{raw[:200]}\n'
-        '  ▶ 请重新扫码；若持续出现，请反馈这段内容。')
-    return f'sid={sid}'
+        return None
+    val = data.get('value') if isinstance(data, dict) else None
+    if not isinstance(val, dict):
+        print(prefix + '· /webapi/user/me：HTTP %s %s'
+              % (st, (text or '')[:80].replace('\n', ' ')))
+        return None
+    print(prefix + '· 这个会话的账号：%s（user_id=%s，Arcaea Online 到期时间戳=%s）'
+          % (val.get('name'), val.get('user_id'), val.get('arcaea_online_expire_ts')))
+    if _sub_expired(val):
+        print(prefix + '· ⚠ 该账号没有生效中的 Arcaea Online 订阅 → 成绩接口会回 error_code 1401')
+    return val
 
 
 def build_cookie(host_filter='lowiro', api=None, site=None):
@@ -234,21 +411,53 @@ def build_cookie(host_filter='lowiro', api=None, site=None):
     ★ 读浏览器时会把「所有浏览器 × 所有 profile」都试一遍：
       用户常常是 Edge/Chrome 里登着，而机器上另装了没登录的 QQBrowser。
       旧实现只取第一个存在的浏览器目录，就会误报「没登录」。
+
+    ★ 扫码这条路只能拿到「账号会话」：/webapi/user/me 能过，但成绩接口回
+      400 / error_code 1401（服务器认为这个会话没资格读成绩）。所以扫码
+      读不到成绩时不再干等用户重扫，而是自动退到「浏览器里已登录的会话」，
+      并且两条路都先用成绩接口验证过再往下走。
     """
+    api = api or 'https://arcaea.xd.cn'
+    site = site or 'https://arcaea.xd.cn'
     kid = os.environ.get('XD_KID')
     mac = os.environ.get('XD_MACKEY')
+    SESSION_COOKIES.clear()          # 每次取登录态都从干净状态开始，别用上次的旧会话
+    qr_err = None
+
+    def _usable(cookie_str):
+        """拿真正要用的成绩接口验证会话；能用返回 True。"""
+        st, data, text, _pairs = _probe_json(
+            _page_url(api, 2, 1, 'date'), site, cookie_str)
+        val = data.get('value') if isinstance(data, dict) else None
+        if st == 200 and isinstance(val, dict):
+            return True
+        print('  ✗ 这个会话读不到成绩（HTTP %s %s）'
+              % (st, (text or '')[:80].replace('\n', ' ')))
+        _dump_who(cookie_str, api, site)
+        return False
+
     if kid and mac:
         report_phase('正在用扫码凭证换取登录会话…')
         print('  · 使用网页扫码得到的凭证换取会话…')
-        return exchange_xd_session(api or 'https://arcaea.xd.cn',
-                                   site or 'https://arcaea.xd.cn', kid, mac)
+        try:
+            return exchange_xd_session(api, site, kid, mac)
+        except SystemExit as e:
+            qr_err = str(e)
+            print('  ✗ ' + qr_err.splitlines()[0])
+            print('  · 扫码会话读不到成绩，改试浏览器里已有的登录状态…')
 
     # 网页里填了账号密码，服务端已经换成会话，直接用它
     direct = (os.environ.get('LOWIRO_COOKIE') or '').strip()
     if direct:
         report_phase('已通过账号登录，正在准备抓取…')
         print('  · 使用网页登录得到的会话…')
-        return direct
+        SESSION_COOKIES.clear()
+        _seed_cookie_string(direct)
+        if _usable(cookie_header()):
+            return cookie_header()
+        raise SystemExit(
+            '登录得到的会话读不到成绩（服务器拒绝了这个会话）。\n'
+            '  ▶ 请在浏览器里重新登录 ' + site + ' 后再试。')
 
     report_phase('正在从浏览器读取登录状态…')
     print(f'  · 正在从浏览器读取 {host_filter} 的登录状态…')
@@ -268,28 +477,41 @@ def build_cookie(host_filter='lowiro', api=None, site=None):
                                      ask_cb=ask_cb, allow_vss=allow_vss)
     if cookie:
         print(f'  ✓ 已从 {source} 取得登录态')
-        return cookie
+        SESSION_COOKIES.clear()
+        _seed_cookie_string(cookie)
+        if _usable(cookie_header()):
+            print('  ✓ 浏览器里的会话可以直接读成绩')
+            return cookie_header()
+        print('  ✗ 浏览器里的登录状态也读不到成绩')
+        lines = ['浏览器里的登录状态读不到成绩（服务器拒绝）。']
+        if qr_err:
+            lines.append('  · 扫码会话也是同样结果：' + qr_err.strip().splitlines()[0])
+        lines += ['',
+                  '  ▶ 在浏览器里退出登录、重新登录 ' + site + '，再点一次「更新成绩」。']
+        raise SystemExit('\n'.join(lines))
 
-    # 根据失败原因给出针对性建议 —— 别让用户对着「没找到 sid」猜
-    if source.startswith('V20:'):
-        raise SystemExit(
-            f'读到了浏览器数据，但它是 v20 加密，外部程序无法解密（{source[4:]}）。\n'
-            '  这是 Edge/Chrome 新的安全限制，不是你的问题。\n\n'
-            '  ▶ 请改用 TapTap 扫码登录：\n'
-            '     在网页里点「国服登录」，用 TapTap App 扫一下即可，\n'
-            '     完全不需要读浏览器数据。')
+    # 两条路都不通：把原因说清楚，别让用户对着「没找到 sid」猜
+    lines = []
+    if qr_err:
+        lines.append('① 扫码换来的会话被成绩接口拒绝：'
+                     + qr_err.strip().splitlines()[0])
+    else:
+        lines.append('① 这次没有可以用扫码凭证。')
     if source == 'LOCKED':
-        raise SystemExit(
-            '浏览器的登录数据正被占用，且没能取得读取权限。\n\n'
-            '  ▶ 最简单的办法是用 TapTap 扫码登录（不用管浏览器）。\n'
-            '  ▶ 或者完全退出浏览器后重试。')
-    raise SystemExit(
-        f'没有在任何浏览器里找到 {host_filter} 的登录状态。\n'
-        '  请用下面的任一方式登录：\n'
-        '    1. 在网页里用 TapTap App 扫码登录（推荐，不用管浏览器）\n'
-        '    2. 在浏览器里登录对应的 Arcaea 官网\n'
-        '       （国服 arcaea.xd.cn / 国际服 arcaea.lowiro.com）\n'
-        '    3. 自定义浏览器目录时，可用环境变量 QQBROWSER_USER_DATA 指定')
+        lines.append('② 浏览器里的登录状态正被浏览器占用，读不到。')
+        lines += ['',
+                  '  ▶ 请完全退出 Edge / Chrome（任务栏里也退出），再点一次「更新成绩」。',
+                  '    程序会直接用浏览器里已经登录好的会话，不用再扫码。']
+    elif source.startswith('V20:'):
+        lines.append(f'② 浏览器数据是 v20 加密，外部程序无法解密（{source[4:]}）。')
+        lines += ['',
+                  f'  ▶ 用浏览器打开 {site} 登录一次，然后完全关闭浏览器，再点「更新成绩」。']
+    else:
+        lines.append(f'② 没有在任何浏览器里找到 {host_filter} 的登录状态。')
+        lines += ['',
+                  f'  ▶ 先用浏览器打开 {site} 登录（TapTap 扫码或账号密码都行），',
+                  '    然后完全关闭浏览器，再回来点「更新成绩」。']
+    raise SystemExit('\n'.join(lines))
 
 
 def _non_interactive():
@@ -316,18 +538,16 @@ def get_json(url, cookie, timeout=15, retries=2, site='https://arcaea.lowiro.com
       502 / 503 / 504 是国服常见的网关超时/过载，通常几秒后就好，
       所以退避时间更长、次数更多；其它错误保持原样。
     """
-    req = urllib.request.Request(url, headers={
-        'Cookie': cookie,
-        'User-Agent': UA,
-        'Accept': 'application/json',
-        'Referer': site + '/zh/profile/scores',
-        'Origin': site,
-    })
     last = None
     for attempt in range(retries + 1):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return json.loads(r.read().decode('utf-8'))
+            hdrs = auth_headers(site)
+            hdrs['Cookie'] = cookie_header(cookie)
+            with urllib.request.urlopen(urllib.request.Request(
+                    url, headers=hdrs), timeout=timeout) as r:
+                body = r.read().decode('utf-8')
+                _absorb(_cookie_pairs(r.headers))
+                return json.loads(body)
         except Exception as e:                    # 超时 / 连接重置 / 5xx 都重试
             last = e
             if attempt < retries:
@@ -359,10 +579,14 @@ def get_json_resilient(url, cookie, timeout=12, site='https://arcaea.lowiro.com'
         attempt += 1
         try:
             hdrs = auth_headers(site)
-            hdrs['Cookie'] = cookie
+            hdrs['Cookie'] = cookie_header(cookie)
             with urllib.request.urlopen(urllib.request.Request(
                     url, headers=hdrs), timeout=min(timeout, left)) as r:
-                return json.loads(r.read().decode('utf-8'))
+                body = r.read().decode('utf-8')
+                # 服务器可能在任意响应里更新会话 cookie（同名取最后），
+                # 抓成绩期间也一直跟着最新的走
+                _absorb(_cookie_pairs(r.headers))
+                return json.loads(body)
         except urllib.error.HTTPError as e:
             if e.code in (502, 503, 504) and time.time() < deadline:
                 if attempt <= 3:
@@ -533,9 +757,16 @@ def _fetch_one_pass(cookie, rc, api, site, sort='score', pause=0.25, verbose=Fal
                 #   实测：未登录请求 /webapi/score/song/me/all 返回 HTTP 400。
                 #   以前只认 401/403，400 会被当成普通失败重试再丢弃，
                 #   最后报「扫码过期」这种指向不明的话。
-                print(f'  [{RC[rc]}] 登录状态失效（HTTP {e.code}）')
+                detail = ''
+                try:
+                    detail = e.read().decode('utf-8', 'replace')[:120]
+                except Exception:
+                    pass
+                print(f'  [{RC[rc]}] 登录状态失效（HTTP {e.code}）'
+                      + (f'：{detail}' if detail else ''))
                 raise AuthExpired(
-                    f'会话失效（HTTP {e.code}），服务器不认这次登录') from None
+                    '会话失效（HTTP %d）%s，服务器不认这次登录'
+                    % (e.code, ('，服务器返回 ' + detail) if detail else '')) from None
             fail_streak += 1
             if fail_streak >= 2:
                 print(f'  [{RC[rc]}] 第 1 页连续失败，跳过这一档（HTTP {e.code}）')
@@ -731,6 +962,162 @@ def fetch_all(cookie, difficulties=(0, 1, 2, 3, 4), pause=0.3, verbose=True,
     return records, pages
 
 
+# ---------------------------------------------------------------
+# 官方 PTT 校对
+#   抓取靠翻页 + 重试，网络抖动时可能整页/整档没拿到，
+#   而「少抓了一部分成绩」从数据本身看不出来（条数少了也像正常账号）。
+#   官方 PTT 由全部最佳成绩算出，所以抓完后用查分站同款公式
+#   （B50 + 最近 10：(Σ前50 + Σ前10) / 60）重算一遍，
+#   和官方 PTT 对不上就说明有漏抓，自动改成全量重抓。
+# ---------------------------------------------------------------
+PTT_TOLERANCE = 0.02
+
+
+def ptt_of(constant, score, notes):
+    """单张谱面能贡献的 PTT。与网页端 scoreToPtt 口径一致：
+    MAX（分数 = 1e7 + 物量）恒为 定数 + 2.2；5.9e6 以下不计。"""
+    max_score = 10000000 + notes
+    if score >= max_score:
+        return constant + 2.2
+    if score < 5900000:
+        return 0.0
+    base = max(min(constant + (score - 9600000) / 200000, constant + 2),
+               constant + (score - 9500000) / 300000, 0.0)
+    return base + 0.2
+
+
+def _songs_path():
+    """曲库 data/songs.json：打包后在内置资源里，源码运行在 ROOT 下。"""
+    if getattr(sys, 'frozen', False):
+        bundle = getattr(sys, '_MEIPASS', ROOT)
+        if os.path.basename(bundle) == 'tools':
+            bundle = os.path.dirname(bundle)
+    else:
+        bundle = ROOT
+    for p in (os.path.join(ROOT, 'data', 'songs.json'),
+              os.path.join(bundle, 'data', 'songs.json')):
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def compute_site_ptt(recs):
+    """用抓到的成绩按查分站口径重算 PTT（B50：(Σ前50 + Σ前10) / 60）。"""
+    path = _songs_path()
+    if not path or not recs:
+        return None
+    try:
+        songs = json.load(open(path, encoding='utf-8'))['songs']
+    except Exception:
+        return None
+    index = {}
+    for s in songs:
+        for d in s.get('diff') or []:
+            index[(s.get('jacket'), d.get('rc'))] = (float(d.get('const') or 0),
+                                                     int(d.get('notes') or 0))
+    best = {}
+    for r in recs:
+        try:
+            key = (r.get('song_id'), int(r.get('difficulty', -1)))
+            hit = index.get(key)
+            if not hit:
+                continue
+            sc = int(r.get('score') or 0)
+            if sc <= 0:
+                continue
+            old = best.get(key)
+            if old is None or sc > old[0]:
+                best[key] = (sc, hit[0], hit[1])
+        except Exception:
+            continue
+    vals = sorted((ptt_of(c, sc, notes) for sc, c, notes in best.values()),
+                  reverse=True)
+    vals = [v for v in vals if v > 0]
+    if not vals:
+        return 0.0
+    return (sum(vals[:50]) + sum(vals[:10])) / 60.0
+
+
+def _ptt_from_value(v):
+    """从接口返回值里取 PTT。接口可能直接给数字，也可能包一层对象。
+    有的接口按 ×10 返回（133.43），超过 20 的一律当 ×10。"""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        x = float(v)
+    elif isinstance(v, dict):
+        for k in ('rating', 'potential', 'ptt', 'userRating', 'user_rating',
+                  'user_potential', 'current_rating', 'value'):
+            if k in v:
+                got = _ptt_from_value(v[k])
+                if got is not None:
+                    return got
+        # 字段名不完全一致时，按关键字再找一层（例如 "user_potential"）
+        for k, vv in v.items():
+            kl = str(k).lower()
+            if any(t in kl for t in ('rating', 'potential', 'ptt')):
+                got = _ptt_from_value(vv)
+                if got is not None:
+                    return got
+        return None
+    else:
+        return None
+    if x > 20:
+        x /= 10.0
+    return x
+
+
+def get_official_ptt(cookie, api, site):
+    """读官方 PTT（/webapi/score/rating/me）。失败就返回 None，不影响抓取。"""
+    try:
+        data = get_json_resilient(api + '/webapi/score/rating/me', cookie,
+                                  site=site, max_wait=20)
+    except Exception as e:
+        print('  ! 读取官方 PTT 失败（%s），跳过校对' % type(e).__name__)
+        return None
+    val = data.get('value') if isinstance(data, dict) else None
+    ptt = _ptt_from_value(val)
+    if ptt is None:
+        print('  ! 官方 PTT 接口返回了无法识别的结构，跳过校对')
+    return ptt
+
+
+def verify_and_refetch(cookie, diffs, recs, pages, official_ptt, api, site,
+                       fetch_all_func=fetch_all):
+    """PTT 校对：算出来的 PTT 和官方不一致，就全量重抓一次。
+
+    只在抓了全部难度时才比较（只抓部分难度时算出来天然偏低）。
+    返回 (recs, pages, calc_ptt, refetched)。
+    """
+    calc_ptt = compute_site_ptt(recs)
+    if official_ptt is None or calc_ptt is None or set(diffs) < {0, 1, 2, 3, 4}:
+        return recs, pages, calc_ptt, False
+    print('  查分站口径 PTT：%.3f（官方 %.3f）' % (calc_ptt, official_ptt))
+    if abs(round(calc_ptt, 3) - official_ptt) <= PTT_TOLERANCE:
+        return recs, pages, calc_ptt, False
+
+    print('  ⚠ PTT 与官方不一致（差 %+.3f），可能有成绩没抓到，改为全量重抓…'
+          % (calc_ptt - official_ptt))
+    report_phase('PTT 校对不一致，正在全量重抓…')
+    try:
+        recs2, pages2 = fetch_all_func(cookie, diffs, api=api, site=site,
+                                       existing=None, incremental=False)
+    except Exception as e:
+        print('  ! 全量重抓失败（%s: %s），保留本次数据'
+              % (type(e).__name__, e))
+        return recs, pages, calc_ptt, False
+    calc2 = compute_site_ptt(recs2)
+    if calc2 is not None and abs(round(calc2, 3) - official_ptt) <= PTT_TOLERANCE:
+        print('  ✓ 全量重抓后 PTT 一致：%.3f' % calc2)
+    else:
+        print('  ! 全量重抓后仍对不上（%.3f vs 官方 %.3f）'
+              % (calc2 if calc2 is not None else 0, official_ptt))
+    # 谁更接近官方就用谁，避免重抓时又漏页反而变差
+    if calc2 is not None and abs(calc2 - official_ptt) < abs(calc_ptt - official_ptt):
+        recs, pages, calc_ptt = recs2, pages2, calc2
+    return recs, pages, calc_ptt, True
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--server', choices=list(SERVERS), default='global',
@@ -792,12 +1179,25 @@ def main():
             print('  ✓ 会话有效' + ('（%s）' % player_name if player_name else ''))
         except urllib.error.HTTPError as e:
             if e.code in (400, 401, 403):
-                print(f'  ✗ 会话无效（HTTP {e.code}）：服务器不认这次扫码得到的会话')
+                detail = ''
+                try:
+                    detail = e.read().decode('utf-8', 'replace')[:120]
+                except Exception:
+                    pass
+                print(f'  ✗ 会话无效（HTTP {e.code}）'
+                      + (f'：{detail}' if detail else '：服务器不认这次扫码得到的会话'))
                 print('  ▶ 请重新点「国服登录」扫码，扫完立刻点「更新成绩」。')
                 return 6
             print(f'  ! 会话验证返回 HTTP {e.code}，继续尝试抓取…')
         except Exception as e:
             print('  ! 会话验证未通过（%s），继续尝试抓取…' % type(e).__name__)
+    # 官方 PTT：抓取结束后用来检查有没有漏抓（漏抓时算出来的 PTT 会偏低）
+    official_ptt = None
+    if cookie:
+        report_phase('正在读取官方 PTT…')
+        official_ptt = get_official_ptt(cookie, srv['api'], srv['site'])
+        if official_ptt is not None:
+            print('  ✓ 官方 PTT：%.3f' % official_ptt)
     try:
         recs, pages = fetch_all(cookie, diffs, api=srv['api'], site=srv['site'],
                                 existing=existing, incremental=not a.full)
@@ -822,6 +1222,12 @@ def main():
     except Exception as e:
         print(f'抓取中断：{type(e).__name__}: {e}')
         return 2
+
+    # ---- 校对 PTT ----
+    # 官方 PTT 来自全部最佳成绩；如果抓到的成绩算出来的 PTT 明显偏低，
+    # 说明网络抖动静默漏掉了整页/整档成绩，自动全量重抓一次。
+    recs, pages, calc_ptt, _refetched = verify_and_refetch(
+        cookie, diffs, recs, pages, official_ptt, srv['api'], srv['site'])
 
     # 这次抓到的最新时间戳，下次增量就用它
     latest_ts = max((int(r.get('time_played') or 0) for r in recs), default=0)
@@ -849,6 +1255,8 @@ def main():
         with open(out, 'w', encoding='utf-8') as f:
             json.dump({'fetchedAt': int(time.time()), 'server': a.server,
                        'playerName': player_name,
+                       'officialPtt': official_ptt,
+                       'calcPtt': calc_ptt,
                        'difficulties': diffs, 'count': len(recs),
                        # 下次增量抓取的起点（毫秒级时间戳）
                        'latestTimePlayed': latest_ts,

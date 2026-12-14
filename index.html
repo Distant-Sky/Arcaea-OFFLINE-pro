@@ -234,6 +234,14 @@
           <button class="btn" id="btn-qq-login">打开 TapTap 扫码登录</button>
           <button class="btn ghost" id="btn-cn-cookie" title="备用通道：仅在 TapTap 扫码不可用时使用。注意：Edge/Chrome 新版浏览器 cookie 为 v20 加密，通常无法读取，届时请改用扫码。">读取浏览器登录状态</button>
         </div>
+        <!-- 兜底：扫码会话被服务端拒（error_code 1401）、浏览器又读不到时，
+             直接把浏览器里的 Cookie 贴进来。取值见按钮旁提示。 -->
+        <div class="qr-stage" id="cn-cookie-row">
+          <input class="qy-input" id="cn-cookie-input" type="text" spellcheck="false"
+                 placeholder="兜底：粘贴浏览器 Cookie（sid=… 或整行 Cookie）">
+          <button class="btn ghost" id="btn-cn-cookie-paste"
+                  title="Edge/Chrome 里打开 arcaea.xd.cn → F12 → 网络(Network) → 任选一个 webapi 请求 → 请求标头里的 Cookie 整行复制">用 Cookie 抓取</button>
+        </div>
         <div class="qr-status" id="qr-status"></div>
       </div>
 
@@ -254,10 +262,13 @@
         <input class="qy-input" id="ys-suffix" type="text" spellcheck="false"
                placeholder="粘贴网页后缀，例如 Xk7pQ2">
         <button class="btn" id="btn-ys-fetch">获取数据</button>
+        <button class="btn ghost" id="btn-ys-open"
+                title="用浏览器直接打开 u.yurisaki.top 手动下载（本站代理超时的时候用）">浏览器打开下载页</button>
       </div>
       <div class="qr-status" id="ys-status"></div>
       <p class="src-hint">
-        也可以直接点下面的按钮选择已经下载好的 zip / csv 文件。
+        「获取数据」由本站代你下载；如果一直超时，点「浏览器打开下载页」直接去
+        <code>u.yurisaki.top</code> 手动下载 zip，再点下面的「选择本地 zip / csv」导入。
         这份导出<b>不需要 Arcaea Online</b>，且 FTR / BYD / ETR 成绩完整。
       </p>
       <div class="src-actions">
@@ -324,7 +335,6 @@
   <div class="modal-card detail-card" id="detail-card"></div>
 </div>
 
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

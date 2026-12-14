@@ -120,6 +120,9 @@ def main():
         'byDifficulty': by_rc,
         'unmatched': len(miss),
         'belowMaxInconsistent': len(inconsistent),
+        # 抓取脚本做的 PTT 校对（官方 PTT vs 用抓到的成绩重算的 PTT）
+        'officialPtt': raw.get('officialPtt'),
+        'calcPtt': raw.get('calcPtt'),
     }
     out = a.out or p(srv['out'])
     with open(out, 'w', encoding='utf-8') as f:

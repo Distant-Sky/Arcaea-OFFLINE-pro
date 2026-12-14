@@ -43,10 +43,20 @@ desktop.ini
 # ========== 本地配置 ==========
 .env
 config.local.json
-# �汾���嵥������ű����ɣ���������⣩
+
+# ========== 发版脚本产物 / 交付物 ==========
+# 版本化清单（发版脚本生成，不单独入库）
 updates/manifest-*.json
-# 交付物 / 临时产物（不入库）
 *.zip
 _pkg/
 _ziptest/
-_shots/
+
+# ========== 游戏逆向 / 调试残留（绝不入库）==========
+# 这些是本地逆向分析（frida、截图、抓包、交接文档）的中间产物
+_*
+android-14/
+frida-server
+frida-server*
+libgadget.so
+arcaea.flows
+docs/

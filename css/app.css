@@ -265,6 +265,15 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   border: 1px solid rgba(255, 183, 94, .75);
   box-shadow: 0 0 8px rgba(255, 168, 60, .22);
 }
+/* 未收录谱面标记：游戏刚更新、曲库还没跟上（物量来自判定数，定数由结算 PTT 反推） */
+.cc-unknown {
+  display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 5px;
+  font-size: 9px; font-weight: 600; letter-spacing: .03em; vertical-align: 1px;
+  color: var(--label-ink); background: var(--label-bg);
+  border: 1px solid rgba(120, 200, 255, .7);
+  box-shadow: 0 0 8px rgba(80, 170, 255, .25);
+}
+.chart-card.is-unknown .cc-jacket { filter: saturate(.55) brightness(.9); }
 /* 失分：淡紫，和分数区分开但不抢眼 */
 .cc-loss {
   display: inline-block; margin-left: 5px; font-size: 9.5px;

@@ -170,6 +170,10 @@ def build_asset_args(sep):
         p = os.path.join(assets, sub.replace('/', os.sep))
         if os.path.isdir(p):
             args += ['--add-data', f'{p}{sep}assets/{sub}']
+    # 未收录谱面的占位封面（assets/img 下、不在上面的白名单子目录里，单独收）
+    cover = os.path.join(assets, 'img', 'cover_unknown.webp')
+    if os.path.isfile(cover):
+        args += ['--add-data', f'{cover}{sep}assets/img']
     # XD 登录 SDK 本地副本（国服扫码用，避免依赖外网 CDN）
     sdk = os.path.join(assets, 'xd-login-sdk.js')
     if os.path.isfile(sdk):

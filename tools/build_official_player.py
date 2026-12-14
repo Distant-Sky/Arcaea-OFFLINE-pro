@@ -40,6 +40,103 @@ SERVERS = {
 }
 
 
+# ---------------------------------------------------------------
+# 未收录谱面（游戏刚更新、我们还没跟上曲库时）
+#   曲名     ：官方接口自带的 title（en / ja）
+#   物量     ：一次游玩的判定数之和（perfect + near + miss），实测全部吻合
+#   定数/等级：用该谱面的结算 PTT 反推；推不出来（PTT 为 0 / 没进 B30）就留空，
+#              前端显示「?」
+# ---------------------------------------------------------------
+
+def ptt_formula(c, s):
+    """定数 c、分数 s → 结算 PTT（官方公式）。"""
+    if s > 10000000:
+        return c + 2.2
+    if s >= 9800000:
+        return c + 1.2 + (s - 9800000) / 200000.0
+    return max(c + (s - 9500000) / 300000.0 + 0.2, 0.0)
+
+
+def invert_constant(score, ptt):
+    """结算 PTT + 分数 → 定数（0.1 的倍数）；反推不出来返回 None。
+
+      s > 10000000  : p = c + 2.2
+      9800000 <= s  : p = c + 1.2 + (s-9800000)/200000   （到 10000000 为止）
+      s < 9800000   : p = max(c + (s-9500000)/300000 + 0.2, 0)
+
+    结算 PTT 为 0（分数太低没结算出 PTT）时无法反推 → None。
+    """
+    try:
+        p = float(ptt)
+        s = float(score)
+    except (TypeError, ValueError):
+        return None
+    if p <= 0 or s <= 0:
+        return None
+    if s > 10000000:
+        c = p - 2.2
+    elif s >= 9800000:
+        c = p - 1.2 - (s - 9800000) / 200000.0
+    else:
+        c = p - (s - 9500000) / 300000.0 - 0.2
+    c = round(c, 1)                      # 定数一律是 0.1 的倍数
+    if not (0.5 <= c <= 15.0):
+        return None
+    if abs(ptt_formula(c, s) - p) > 0.006:   # 回代校验；对不上就不硬猜
+        return None
+    return c
+
+
+def ratings_map(val):
+    """把 /webapi/score/rating/me 的 value 摊平成 (song_id, rc) -> 结算 PTT。"""
+    out = {}
+    if not isinstance(val, dict):
+        return out
+    for key in ('best_rated_scores', 'recent_rated_scores'):
+        items = val.get(key)
+        if not isinstance(items, list):
+            continue
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            sid = it.get('song_id') or it.get('songId') or it.get('id')
+            rc = it.get('difficulty')
+            if rc is None:
+                rc = it.get('ratingClass')
+            rt = it.get('rating')
+            if rt is None:
+                rt = it.get('ptt')
+            if sid is None or rc is None or rt is None:
+                continue
+            try:
+                out[(str(sid), int(rc))] = float(rt)
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
+def notes_from_judge(r):
+    """用判定数反推物量：perfect + near + miss（实测与曲库物量 100% 吻合）。"""
+    try:
+        n = (int(r.get('perfect_count') or 0)
+             + int(r.get('near_count') or 0)
+             + int(r.get('miss_count') or 0))
+    except (TypeError, ValueError):
+        return None
+    return n if n > 0 else None
+
+
+def title_of(r):
+    """接口自带的曲名（多语言对象或字符串）。"""
+    t = r.get('title')
+    if isinstance(t, dict):
+        s = (t.get('en') or t.get('ja') or '').strip()
+        return s or None
+    if isinstance(t, str):
+        return t.strip() or None
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--server', choices=list(SERVERS), default='global')
@@ -72,6 +169,8 @@ def main():
             index[(s.get('jacket'), d['rc'])] = (s['idx'], d['const'], d['notes'], d['level'], s['title'])
 
     scores, miss = [], []
+    unknown = []                  # 曲库里没有的谱面（游戏刚更新）
+    rmap = ratings_map(raw.get('ratings'))
     seen = set()
     for r in recs:
         key = (r['song_id'], int(r['difficulty']))
@@ -81,6 +180,24 @@ def main():
         hit = index.get(key)
         if not hit:
             miss.append(key)
+            # 未收录谱面：尽量把能确定的信息都带上，剩下的交给前端显示「?」
+            rating_ptt = rmap.get(key)
+            unknown.append({
+                'id': r['song_id'],
+                'rc': int(r['difficulty']),
+                'score': int(r.get('score') or 0),
+                'title': title_of(r) or r['song_id'],
+                'artist': r.get('artist') or '',
+                'notes': notes_from_judge(r),
+                'constant': invert_constant(r.get('score'), rating_ptt),
+                'rating': rating_ptt,
+                'belowMax': r.get('score_below_max'),
+                'pure': r.get('shiny_perfect_count'),
+                'far': r.get('near_count'),
+                'miss': r.get('miss_count'),
+                'clear': r.get('best_clear_type'),
+                'time': r.get('time_played'),
+            })
             continue
         idx, const, notes, level, title = hit
         scores.append({
@@ -119,6 +236,7 @@ def main():
         'pmLike': pm_like,
         'byDifficulty': by_rc,
         'unmatched': len(miss),
+        'unknownCharts': len(unknown),
         'belowMaxInconsistent': len(inconsistent),
         # 抓取脚本做的 PTT 校对（官方 PTT vs 用抓到的成绩重算的 PTT）
         'officialPtt': raw.get('officialPtt'),
@@ -126,7 +244,8 @@ def main():
     }
     out = a.out or p(srv['out'])
     with open(out, 'w', encoding='utf-8') as f:
-        json.dump({'meta': meta, 'scores': scores}, f, ensure_ascii=False, indent=0)
+        json.dump({'meta': meta, 'scores': scores, 'unknown': unknown}, f,
+                  ensure_ascii=False, indent=0)
 
     csv_path = p(srv['csv'])
     with open(csv_path, 'w', encoding='utf-8-sig', newline='') as f:
@@ -144,6 +263,14 @@ def main():
             print('  ', s['title'], s['score'], s['notes'], 'belowMax=', s['belowMax'])
     if miss:
         print(f'未匹配 {len(miss)} 条（曲库里没有这些 song_id）：', miss[:12])
+    if unknown:
+        got = [u for u in unknown if u['constant'] is not None]
+        print(f'未收录谱面 {len(unknown)} 张，其中 {len(got)} 张能反推出定数：')
+        for u in unknown[:10]:
+            lv = '?' if u['constant'] is None else f"定数 {u['constant']:.1f}"
+            nd = '?' if u['notes'] is None else str(u['notes'])
+            print(f"  {u['title']} [{RC_NAME[u['rc']]}] {u['score']} · 物量 {nd} · {lv}"
+                  + (f" · 结算 PTT {u['rating']:.3f}" if u['rating'] is not None else ' · 无结算 PTT'))
     # 抽查
     for s in scores[:3]:
         print(' ', s['title'], RC_NAME[s['rc']], s['score'], f"SHINY {s['pure']}/{s['notes']}")

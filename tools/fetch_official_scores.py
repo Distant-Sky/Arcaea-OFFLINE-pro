@@ -1067,19 +1067,50 @@ def _ptt_from_value(v):
     return x
 
 
-def get_official_ptt(cookie, api, site):
-    """读官方 PTT（/webapi/score/rating/me）。失败就返回 None，不影响抓取。"""
+def fetch_rating_value(cookie, api, site):
+    """读 /webapi/score/rating/me 的 value。
+
+    返回形如
+        {'rating': 12.34,
+         'best_rated_scores':   [...B30...],
+         'recent_rated_scores': [...最近 10 条...]}
+    每个元素带 song_id / difficulty / score / rating（逐谱结算 PTT），
+    未收录谱面的定数就是靠这个 rating 反推的。
+    失败返回 None，不影响抓取。
+    """
     try:
         data = get_json_resilient(api + '/webapi/score/rating/me', cookie,
                                   site=site, max_wait=20)
     except Exception as e:
-        print('  ! 读取官方 PTT 失败（%s），跳过校对' % type(e).__name__)
+        print('  ! 读取官方 PTT / 逐谱 PTT 失败（%s）' % type(e).__name__)
         return None
-    val = data.get('value') if isinstance(data, dict) else None
+    return data.get('value') if isinstance(data, dict) else None
+
+
+def get_official_ptt(cookie, api, site, value=None):
+    """读官方 PTT（/webapi/score/rating/me）。失败就返回 None，不影响抓取。"""
+    val = value if value is not None else fetch_rating_value(cookie, api, site)
+    if val is None:
+        return None
     ptt = _ptt_from_value(val)
     if ptt is None:
         print('  ! 官方 PTT 接口返回了无法识别的结构，跳过校对')
     return ptt
+
+
+def summarize_ratings(val):
+    """打印逐谱 PTT 的可用情况（排查「未收录谱面反推定数」用）。"""
+    if not isinstance(val, dict):
+        return 0
+    best = val.get('best_rated_scores') or []
+    recent = val.get('recent_rated_scores') or []
+    n = len(best) + len(recent)
+    if n:
+        first = (best or recent)[0]
+        keys = sorted(first.keys()) if isinstance(first, dict) else []
+        print('  ✓ 逐谱 PTT：best %d 条 / recent %d 条（字段：%s）'
+              % (len(best), len(recent), ', '.join(keys[:10])))
+    return n
 
 
 def verify_and_refetch(cookie, diffs, recs, pages, official_ptt, api, site,
@@ -1192,12 +1223,16 @@ def main():
         except Exception as e:
             print('  ! 会话验证未通过（%s），继续尝试抓取…' % type(e).__name__)
     # 官方 PTT：抓取结束后用来检查有没有漏抓（漏抓时算出来的 PTT 会偏低）
+    # 同一次请求里还带回了逐谱结算 PTT（best/recent），用于未收录谱面反推定数
     official_ptt = None
+    ratings = None
     if cookie:
         report_phase('正在读取官方 PTT…')
-        official_ptt = get_official_ptt(cookie, srv['api'], srv['site'])
+        ratings = fetch_rating_value(cookie, srv['api'], srv['site'])
+        official_ptt = get_official_ptt(cookie, srv['api'], srv['site'], ratings)
         if official_ptt is not None:
             print('  ✓ 官方 PTT：%.3f' % official_ptt)
+        summarize_ratings(ratings)
     try:
         recs, pages = fetch_all(cookie, diffs, api=srv['api'], site=srv['site'],
                                 existing=existing, incremental=not a.full)
@@ -1257,6 +1292,9 @@ def main():
                        'playerName': player_name,
                        'officialPtt': official_ptt,
                        'calcPtt': calc_ptt,
+                       # 逐谱结算 PTT（/webapi/score/rating/me 原样保存）：
+                       # 未收录谱面用它反推定数 / 等级
+                       'ratings': ratings,
                        'difficulties': diffs, 'count': len(recs),
                        # 下次增量抓取的起点（毫秒级时间戳）
                        'latestTimePlayed': latest_ts,

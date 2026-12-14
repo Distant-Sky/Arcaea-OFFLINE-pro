@@ -31,7 +31,9 @@ const DIFF_UI = {
 const state = {
   songs: [],                 // 曲目（含谱面）
   songByKey: new Map(),      // idx|rc -> chart
-  chartIndex: [],            // 所有谱面（扁平）
+  chartIndex: [],            // 所有谱面（扁平，= 曲库 + 未收录）
+  baseChartIndex: [],        // 曲库自带的谱面（songs.json），不含未收录
+  unknownCharts: [],         // 官方数据里的未收录谱面（游戏刚更新、曲库没跟上）
   scores: new Map(),         // idx|rc -> score
   player: { name: '', total: 0, played: [], best30: [], best10: [], pttBonus: 0, r10: 0, bonus: 0, sum30: 0, sum10: 0 },
   level: 9.5,
@@ -63,6 +65,8 @@ const fmtNum = (n, d = 2) => (Number.isFinite(n) ? n.toFixed(d) : '—');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function jacketUrl(song, rc) {
+  /* 未收录谱面（游戏刚更新、曲库还没有）用占位封面 */
+  if (song && song.unknown) return UNKNOWN_COVER;
   /* songs.json 的 jacket 字段是封面文件名主干（游戏 song id），缺失时退回 idx。
      BYD / ETR 等难度可能有独立封面（songlist 里 jacketOverride=true），
      游戏包里对应 <id>_<rc>.jpg，提取时也存成 <id>_<rc>.webp。
@@ -289,6 +293,71 @@ function deriveMaxKeys(scores) {
   return keys;
 }
 
+/* ---------------- 未收录谱面（游戏刚更新、曲库还没跟上） ----------------
+   官方数据里出现 songs.json 没有的 song_id 时不再直接丢弃：
+     · 曲名用官方接口自带的 title
+     · 物量用判定数之和（perfect + near + miss）
+     · 定数/等级用该谱面的结算 PTT 反推；推不出来就显示「?」
+     · 封面用占位图，卡片标「未收录」
+   这些谱面没有定数时不参与 PTT / B50 计算，但成绩照常显示。 */
+const UNKNOWN_COVER = 'assets/img/cover_unknown.webp';
+
+function makeUnknownChart(row, i) {
+  const songId = String(row.id || row.songId || ('unknown' + i));
+  const rc = Number(row.rc);
+  const constant = Number.isFinite(row.constant) ? Number(row.constant) : null;
+  const notes = Number.isFinite(row.notes) && row.notes > 0 ? Number(row.notes) : null;
+  const title = String(row.title || songId);
+  const song = {
+    idx: null, id: songId, jacket: null, unknown: true,
+    title, titles: { en: title }, artist: row.artist || '', pack: '',
+  };
+  const chart = {
+    song, idx: -(1000 + i), rc, constant, notes,
+    srvNotes: notes, srvExtra: 0, designer: '',
+    id: songId, dataScore: null, unknown: true, songId,
+    titleOverride: null,
+    /* 原始行（分数 / 判定 / belowMax / 结算 PTT），载入时用 */
+    row: {
+      score: Number(row.score) || 0,
+      belowMax: row.belowMax != null ? Number(row.belowMax) : null,
+      rating: Number.isFinite(row.rating) ? Number(row.rating) : null,
+      pure: row.pure, far: row.far, miss: row.miss,
+      clear: row.clear, time: row.time,
+    },
+    level: constant == null ? NaN : levelFromConstant(constant),
+  };
+  chart.levelLabel = levelToLabel(chart.level);
+  chart.key = 'u:' + songId + '|' + rc;
+  return chart;
+}
+
+/* 官方数据里的 unknown 行 → 谱面对象（去重） */
+function unknownRowsToCharts(rows) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(rows) ? rows : []).forEach((row, i) => {
+    if (!row || typeof row !== 'object') return;
+    const c = makeUnknownChart(row, i);
+    if (seen.has(c.key)) return;
+    seen.add(c.key);
+    out.push(c);
+  });
+  return out;
+}
+
+/* 把未收录谱面挂进 chartIndex（曲库 + 未收录），并重建定数排序表。
+   传空数组 = 回到纯曲库状态（切换到别的数据源时用）。 */
+function installUnknownCharts(list) {
+  for (const c of state.unknownCharts || []) state.songByKey.delete(c.key);
+  state.unknownCharts = list || [];
+  for (const c of state.unknownCharts) state.songByKey.set(c.key, c);
+  const base = state.baseChartIndex || [];
+  state.chartIndex = state.unknownCharts.length ? base.concat(state.unknownCharts) : base;
+  state.chartsByConst = state.chartIndex.slice().sort(
+    (a, b) => ((b.constant || -1) - (a.constant || -1)) || (a.idx - b.idx) || (a.rc - b.rc));
+}
+
 /* ---------------- 等级 → 标级 ---------------- */
 /* 标级由**定数的小数位**决定（不再使用查分表的等级列）：
      定数 .0 ~ .6 → 普通等级      例：9.5 → 9、11.3 → 11
@@ -428,8 +497,12 @@ async function loadSongData() {
       if (s.jacket) state.songByJacket.set(String(s.jacket) + '|' + d.rc, chart);
     }
   }
+  /* 曲库谱面存一份基线：官方数据里的未收录谱面在这个基线上叠加 */
+  state.baseChartIndex = state.chartIndex.slice();
+  state.unknownCharts = [];
   /* 预排序：定数从高到低（B50 剪枝要用到） */
-  state.chartsByConst = state.chartIndex.slice().sort((a, b) => b.constant - a.constant || a.idx - b.idx || a.rc - b.rc);
+  state.chartsByConst = state.chartIndex.slice().sort(
+    (a, b) => ((b.constant || -1) - (a.constant || -1)) || (a.idx - b.idx) || (a.rc - b.rc));
   return payload;
 }
 
@@ -453,6 +526,7 @@ function chartKey(idx, rc) { return idx + '|' + rc; }
 function refreshLevels() {
   /* 等级只由定数推算，导入表格不会覆盖它 */
   for (const c of state.chartIndex) {
+    if (c.unknown && c.constant == null) { c.level = NaN; c.levelLabel = '?'; continue; }
     c.level = levelFromConstant(c.constant);
     const ex = LEVEL_EXCEPTIONS.find((e) => e.rc === c.rc
       && String(c.song.title).trim().toLowerCase() === e.title.toLowerCase());
@@ -745,7 +819,10 @@ function computePlayer(scores, extra) {
     if (state.maxKeys && state.maxKeys.has(c.key)) pmMax++;   // 服务器 belowMax === 0
     const acc = accOf(raw, c.notes, c.detail);
     if (acc > 0) { accSum += acc; accN++; }
-    const loss = lossOf(c.constant, raw, c.notes, c.rc, null, c.srvNotes);
+    /* 未收录谱面可能缺定数 / 物量：这类谱面没有失分可言，别把 0 混进平均值 */
+    const loss = (Number.isFinite(c.constant) && c.constant > 0
+      && Number.isFinite(c.notes) && c.notes > 0)
+      ? lossOf(c.constant, raw, c.notes, c.rc, null, c.srvNotes) : null;
     if (loss != null) { lossSum += loss; lossN++; }
     played.push({
       chart: c, score: raw, norm: n, ptt: scoreToPtt(c.constant, raw, c.notes),
@@ -821,7 +898,12 @@ function cardHTML(chart, opt) {
   const s = chart.song;
   const score = opt.score != null ? opt.score : scoreOf(chart);
   const played = score !== 0;
-  const ptt = played ? scoreToPtt(chart.constant, score, chart.notes) : 0;
+  /* 未收录谱面可能没有定数 / 物量：有才算 PTT、失分，没有就显示「?」 */
+  const hasConst = Number.isFinite(chart.constant) && chart.constant > 0;
+  const hasNotes = Number.isFinite(chart.notes) && chart.notes > 0;
+  const constText = hasConst ? chart.constant.toFixed(1) : '?';
+  const notesText = hasNotes ? String(chart.notes) : '?';
+  const ptt = (played && hasConst) ? scoreToPtt(chart.constant, score, chart.notes) : 0;
   const perfect = played && isPmScore(score, chart.notes);
   const gradeName = played ? gradeOf(score) : '';
   const scale = opt.compact ? 0.42 : 0.5;
@@ -830,7 +912,7 @@ function cardHTML(chart, opt) {
     ? `<div class="cc-score ${perfect ? 'best' : ''}">${fmtScore(normScore(score, chart.notes))}</div>`
     : `<div class="cc-score dim">未游玩</div>`;
 
-  const rightHTML = opt.showPtt && played
+  const rightHTML = opt.showPtt && played && hasConst
     ? `<div class="cc-ptt"><small>PTT</small>${ptt.toFixed(2)}</div>`
     : '';
   let gainHTML = '';
@@ -848,7 +930,8 @@ function cardHTML(chart, opt) {
     }
   }
   /* 失分：分数离「满分基准」差多少分。异常物量只影响这里，不影响准度 */
-  const lossV = played ? lossOf(chart.constant, score, chart.notes, chart.rc, null, chart.srvNotes) : null;
+  const lossV = (played && hasConst && hasNotes)
+    ? lossOf(chart.constant, score, chart.notes, chart.rc, null, chart.srvNotes) : null;
   const lossHTML = (played && lossV != null)
     ? `<span class="cc-loss" title="距理论满分差 ${lossV.toFixed(2)} 分">失分 ${lossV < 10 ? lossV.toFixed(1) : Math.round(lossV)}</span>`
     : '';
@@ -860,16 +943,19 @@ function cardHTML(chart, opt) {
     : '';
 
   const rank = opt.rank ? `<div class="cc-rank ${opt.rank <= 10 ? 'gold' : ''}">#${opt.rank}</div>` : '';
-  const bar = played ? `<div class="cc-bar"><i style="width:${((normScore(score, chart.notes) / maxScoreOf(chart.notes)) * 100).toFixed(2)}%"></i></div>` : '';
+  const bar = (played && hasNotes)
+    ? `<div class="cc-bar"><i style="width:${((normScore(score, chart.notes) / maxScoreOf(chart.notes)) * 100).toFixed(2)}%"></i></div>`
+    : '';
 
   const dispTitle = chartDisplayTitle(chart);
-  return `<article class="chart-card" data-key="${chart.key}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
+  const unknownHTML = chart.unknown ? '<span class="cc-unknown" title="官方刚更新、曲库里还没有这张谱面：物量来自判定数，定数由结算 PTT 反推">未收录</span>' : '';
+  return `<article class="chart-card${chart.unknown ? ' is-unknown' : ''}" data-key="${chart.key}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
     <div class="cc-jacket" style="background-image:url('${jacketUrl(s, chart.rc)}')">${rank}</div>
     <div class="cc-body">
       <div class="cc-top">
         <div style="min-width:0;flex:1">
-          <div class="cc-title" title="${esc(dispTitle)}">${esc(dispTitle)}</div>
-          <div class="cc-meta cc-pack">${esc(packOf(s))}</div>
+          <div class="cc-title" title="${esc(dispTitle)}">${esc(dispTitle)}${unknownHTML}</div>
+          <div class="cc-meta cc-pack">${esc(packOf(s) || (chart.unknown ? '未收录谱面' : ''))}</div>
         </div>
         ${diffBadge(chart.rc, chart.levelLabel, scale)}
       </div>
@@ -877,7 +963,7 @@ function cardHTML(chart, opt) {
         ${scoreHTML}
         <div class="cc-side">${rightHTML}${gainHTML}${gradeHTML}</div>
       </div>
-      <div class="cc-meta cc-foot">定数 ${chart.constant.toFixed(1)} · 物量 ${chart.notes}${lossHTML}${anomalyHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
+      <div class="cc-meta cc-foot">定数 ${constText} · 物量 ${notesText}${lossHTML}${anomalyHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
       ${bar}
     </div>
   </article>`;
@@ -941,7 +1027,7 @@ function sortValueOf(chart, key) {
     case 'score':
       return played ? normScore(raw, chart.notes) : 0;
     case 'const':
-      return chart.constant;
+      return Number.isFinite(chart.constant) ? chart.constant : -1;
     case 'ptt':
     default:
       return played ? scoreToPtt(chart.constant, raw, chart.notes) : 0;
@@ -954,7 +1040,7 @@ function applySort(list, sort) {
     const d = (sortValueOf(a, sort.key) - sortValueOf(b, sort.key)) * sign;
     if (Math.abs(d) > 1e-9) return d;
     /* 同值时：定数高在前，再按曲目顺序 */
-    return (b.constant - a.constant) || (a.idx - b.idx) || (a.rc - b.rc);
+    return ((b.constant || -1) - (a.constant || -1)) || (a.idx - b.idx) || (a.rc - b.rc);
   });
 }
 
@@ -1002,7 +1088,9 @@ function renderChartList(opt) {
 
   const playedAll = all.filter((c) => scoreOf(c) !== 0);
   const pmAll = playedAll.filter((c) => isPmScore(scoreOf(c), c.notes));
-  const pttSum = playedAll.reduce((a, c) => a + scoreToPtt(c.constant, scoreOf(c), c.notes), 0);
+  /* 平均 PTT 只统计「有定数」的谱面：未收录且定数反推不出来的谱面没有 PTT */
+  const scored = playedAll.filter((c) => Number.isFinite(c.constant) && c.constant > 0);
+  const pttSum = scored.reduce((a, c) => a + scoreToPtt(c.constant, scoreOf(c), c.notes), 0);
   const scSum = playedAll.reduce((a, c) => a + normScore(scoreOf(c), c.notes), 0);
 
   summaryEl.innerHTML = [
@@ -1010,7 +1098,7 @@ function renderChartList(opt) {
     lsItem(all.length, '谱面总数'),
     lsItem(`${playedAll.length} / ${all.length}`, '已游玩 / 总数'),
     lsItem(pmAll.length, 'PM 数量'),
-    lsItem(playedAll.length ? (pttSum / playedAll.length).toFixed(2) : '—', '平均 PTT'),
+    lsItem(scored.length ? (pttSum / scored.length).toFixed(2) : '—', '平均 PTT'),
     lsItem(playedAll.length ? fmtScore(Math.round(scSum / playedAll.length)) : '—', '平均分'),
   ].join('');
 
@@ -1024,17 +1112,31 @@ function renderChartList(opt) {
 
 function renderLevelChips() {
   const levels = Array.from(new Set(state.chartIndex.map((c) => c.level).filter((l) => Number.isFinite(l)))).sort((a, b) => a - b);
-  if (!levels.length) { $('#level-chips').innerHTML = ''; return; }
-  if (!levels.includes(state.level)) state.level = levels[levels.length - 1];
-  $('#level-chips').innerHTML = levels.map((lv) =>
+  /* 未收录谱面（定数反推不出来，等级未知）单独一个「?」档 */
+  const hasUnknown = state.chartIndex.some((c) => !Number.isFinite(c.level));
+  if (!levels.length && !hasUnknown) { $('#level-chips').innerHTML = ''; return; }
+  if (!hasUnknown && state.level === 'unknown' && levels.length) {
+    /* 换到没有未收录谱面的数据源时，别停在空的「?」档上 */
+    state.level = levels[levels.length - 1];
+  } else if (state.level !== 'unknown' && !levels.includes(state.level)) {
+    state.level = levels.length ? levels[levels.length - 1] : 'unknown';
+  }
+  const chips = levels.map((lv) =>
     `<button class="chip ${lv === state.level ? 'active' : ''}" data-level="${lv}"><span class="chip-num">${levelToLabel(lv)}</span></button>`
-  ).join('');
+  );
+  if (hasUnknown) {
+    chips.push(`<button class="chip ${state.level === 'unknown' ? 'active' : ''}" data-level="unknown" title="未收录谱面：定数反推不出来"><span class="chip-num">?</span></button>`);
+  }
+  $('#level-chips').innerHTML = chips.join('');
 }
 
 function renderLevel() {
   renderLevelChips();
   const lv = state.level;
-  const all = state.chartIndex.filter((c) => c.level === lv);
+  const unknown = lv === 'unknown';
+  const all = unknown
+    ? state.chartIndex.filter((c) => !Number.isFinite(c.level))
+    : state.chartIndex.filter((c) => c.level === lv);
   renderChartList({
     all,
     q: state.levelSearch.trim(),
@@ -1042,8 +1144,8 @@ function renderLevel() {
     sort: state.levelSort,
     cardsEl: $('#level-cards'),
     summaryEl: $('#level-summary'),
-    summaryHead: [lsItem(levelToLabel(lv), '标级')],
-    noteLead: `标级 ${levelToLabel(lv)}`,
+    summaryHead: [lsItem(unknown ? '?' : levelToLabel(lv), '标级')],
+    noteLead: unknown ? '标级 ?（未收录谱面）' : `标级 ${levelToLabel(lv)}`,
   });
 }
 
@@ -1406,24 +1508,27 @@ function emptyHTML(title, sub) {
 function detailHTML(chart, rank) {
   const raw = scoreOf(chart);
   const n = chart.notes, g = chart.constant;
+  /* 未收录谱面可能缺定数 / 物量：缺的那项显示「?」，相关公式不算 */
+  const hasG = Number.isFinite(g) && g > 0;
+  const hasN = Number.isFinite(n) && n > 0;
   const pm = raw === -1;
   const played = raw !== 0;
   const norm = normScore(raw, n);
   /* PM 用真实分数（1e7 + 物量）参与公式，准度/失分才正确 */
-  const ptt = played ? scoreToPtt(g, raw, n) : 0;
-  const pure = played ? scoreToPure(raw, n) : 0;
-  const acc = played ? accOf(raw, n, chart.detail) : 0;
-  const loss = played ? lossOf(g, raw, n, chart.rc, null, chart.srvNotes) : null;
+  const ptt = (played && hasG) ? scoreToPtt(g, raw, n) : 0;
+  const pure = (played && hasN) ? scoreToPure(raw, n) : 0;
+  const acc = (played && hasN) ? accOf(raw, n, chart.detail) : 0;
+  const loss = (played && hasG && hasN) ? lossOf(g, raw, n, chart.rc, null, chart.srvNotes) : null;
   /* 距离满分只用正常物量：异常物量只影响失分，对正常游玩的玩家没有任何影响 */
-  const slack = played ? slackOf(raw, n) : n + PM_SCORE;
-  const rp = loss != null ? ratingPointOf(g, loss) : null;
+  const slack = (played && hasN) ? slackOf(raw, n) : null;
+  const rp = (loss != null && hasG) ? ratingPointOf(g, loss) : null;
   const grade = played ? gradeOf(raw) : '';
   const inB50 = state.player.best50.findIndex((x) => x.chart.key === chart.key);
 
   /* 该谱面 ptt 上限：定数 + 2.2 */
-  const pttMax = chart.constant > 0 ? maxPttOf(chart.constant) : null;
+  const pttMax = hasG ? maxPttOf(g) : null;
   /* 距离满准度还差几个判定（满准度 = 物量） */
-  const pureGap = played ? n - pure : null;
+  const pureGap = (played && hasN) ? n - pure : null;
 
   const row = (k, v, note) => `<div class="dt-row"><span class="dt-k">${k}</span>`
     + `<span class="dt-v">${v}${note ? `<i>${note}</i>` : ''}</span></div>`;
@@ -1437,7 +1542,7 @@ function detailHTML(chart, rank) {
       <div class="dt-jacket" style="background-image:url('${jacketUrl(chart.song, chart.rc)}')"></div>
       <div class="dt-title-box">
         <div class="dt-title">${esc(chartDisplayTitle(chart))}</div>
-        <div class="dt-sub">${esc(packOf(chart.song))} · ${RC_NAME[chart.rc]} · 定数 ${g.toFixed(1)}</div>
+        <div class="dt-sub">${esc(packOf(chart.song) || (chart.unknown ? '未收录谱面' : ''))} · ${RC_NAME[chart.rc]} · 定数 ${hasG ? g.toFixed(1) : '?'}</div>
         <div class="dt-badges">
           ${diffBadge(chart.rc, chart.levelLabel, 0.46)}
           <span class="dt-pill">${rankLine}</span>
@@ -1446,13 +1551,14 @@ function detailHTML(chart, rank) {
       </div>
     </div>
     <div class="dt-grid">
-      ${row('物量', String(n) + (played && notesAnomaly(chart, raw) > 0 ? ` <span class="cc-anomaly">物量异常+${notesAnomaly(chart, raw)}</span>` : ''))}
+      ${chart.unknown ? row('来源', '未收录谱面', '官方刚更新、曲库还没有这张谱面') : ''}
+      ${row('物量', hasN ? String(n) + (played && notesAnomaly(chart, raw) > 0 ? ` <span class="cc-anomaly">物量异常+${notesAnomaly(chart, raw)}</span>` : '') : '?')}
       ${row('分数', played ? (pm ? `<span style="color:var(--ink-faint)">${fmtScore(norm)}（PM）</span>` : fmtScore(norm)) : '—')}
-      ${row('ptt', played ? ptt.toFixed(2) : '—', pttMax != null ? `/ ${pttMax.toFixed(2)}` : '')}
-      ${row('准度', played ? `${pure} / ${n}` : '—', played ? `${pureGap > 0 ? `-${pureGap} · ` : ''}${(acc * 100).toFixed(2)}%` : '')}
-      ${row('失分数', loss == null ? (chart.rc < 2 ? '不统计（PST/PRS）' : '—') : loss.toFixed(2))}
+      ${row('ptt', played && hasG ? ptt.toFixed(2) : (played ? '?' : '—'), pttMax != null ? `/ ${pttMax.toFixed(2)}` : '')}
+      ${row('准度', played && hasN ? `${pure} / ${n}` : (played ? '?' : '—'), played && hasN ? `${pureGap > 0 ? `-${pureGap} · ` : ''}${(acc * 100).toFixed(2)}%` : '')}
+      ${row('失分数', loss == null ? (hasG && chart.rc < 2 ? '不统计（PST/PRS）' : '—') : loss.toFixed(2))}
       ${row('评价分', rp == null ? '—' : rp.toFixed(2))}
-      ${row('距离满分', played ? slack.toFixed(0) : '—')}
+      ${row('距离满分', slack == null ? '—' : slack.toFixed(0))}
     </div>`;
 }
 
@@ -1612,6 +1718,8 @@ function switchView(name) {
 function applyData(result, extra) {
   /* 换数据来源 = 退出示例模式（示例模式下禁止下载；示例本身由 loadDemo 再打开） */
   setDemoMode(false);
+  /* 先挂上这份数据里的未收录谱面（别的数据源没有，就回到纯曲库） */
+  installUnknownCharts(result.unknownCharts || []);
   /* 记住这份数据属于哪个槽，顶部才好显示「国际服 / 国服 / yurisaki」。
      示例数据不属于任何账号，slotOf 返回 null，标签就隐藏。 */
   activeSlot = slotOf(result);
@@ -1704,7 +1812,7 @@ function saveUserData(result, extra) {
       };
     }
     const payload = {
-      v: 3,
+      v: 4,
       slot,
       savedAt: Date.now(),
       name,
@@ -1713,6 +1821,14 @@ function saveUserData(result, extra) {
       unmatched: result.unmatched || 0,
       rows,
       details,
+      /* 未收录谱面（游戏刚更新时抓到的）：恢复缓存时要用它们重建谱面 */
+      unknown: (state.unknownCharts || []).map((c) => ({
+        id: c.songId,
+        rc: c.rc,
+        title: chartDisplayTitle(c),
+        constant: c.constant,
+        notes: c.notes,
+      })),
     };
     const json = JSON.stringify(payload);
     /* 太大就别塞了（localStorage 一般 5MB），避免把站点配额撑爆 */
@@ -1871,6 +1987,9 @@ function useSlot(slot) {
   const got = loadSlot(slot);
   if (!got) { toast('该缓存已失效'); return; }
   const { payload, scores, details } = got;
+  /* 缓存里的未收录谱面（旧缓存没有这个字段）先挂上，MAX 计数才数得到它们 */
+  const unknownCharts = unknownRowsToCharts(payload.unknown);
+  installUnknownCharts(unknownCharts);
   state.maxKeys = deriveMaxKeys(scores);
   state.officialMax = state.maxKeys.size;
   activeSlot = slot;
@@ -1879,7 +1998,8 @@ function useSlot(slot) {
   const name = cleanCachedName(payload.name, slot);
   applyData({ scores, matched: scores.size, unmatched: payload.unmatched || 0,
     source: payload.source || name, extra: { name }, noCache: true,
-    slot, server: slot.startsWith('official:') ? slot.slice(9) : null }, { name });
+    slot, server: slot.startsWith('official:') ? slot.slice(9) : null,
+    unknownCharts }, { name });
   /* 恢复判定明细（FR / 零失分等统计依赖） */
   if (details) {
     for (const c of state.chartIndex || []) {
@@ -1905,13 +2025,18 @@ function restoreUserData() {
   }
   const { payload, scores } = got;
   const slot = payload.slot || lastSlot || 'misc';
+  /* 未收录谱面要一起恢复，否则它们的成绩会因为没有谱面而被丢掉。
+     先挂上再算 MAX，否则从缓存恢复时未收录谱面的 MAX 会漏算。 */
+  const unknownCharts = unknownRowsToCharts(payload.unknown);
+  installUnknownCharts(unknownCharts);
   state.maxKeys = deriveMaxKeys(scores);
   state.officialMax = state.maxKeys.size;
   const name = cleanCachedName(payload.name, slot);
   /* noCache：恢复时不要再写一次缓存，否则会把「保存时间」刷新成现在 */
   applyData({ scores, matched: scores.size, unmatched: payload.unmatched || 0,
     source: payload.source || name, extra: { name }, noCache: true,
-    slot, server: slot.startsWith('official:') ? slot.slice(9) : null }, { name });
+    slot, server: slot.startsWith('official:') ? slot.slice(9) : null,
+    unknownCharts }, { name });
   /* 恢复判定明细：FR / 零失分等统计依赖 Pure/Far/Miss */
   const details = payload.details || {};
   for (const c of state.chartIndex || []) {
@@ -2993,6 +3118,7 @@ function renderOnlineState(st) {
   el.className = 'src-note ' + (stale ? 'src-warn' : 'src-ok');
   el.innerHTML = `<b>${srv.label}</b>：已找到官方数据 <b>${st.charts}</b> 张谱面`
     + (m.maxed != null ? ` · MAX <b>${m.maxed}</b>` : '')
+    + (m.unknownCharts ? ` · 未收录 <b>${m.unknownCharts}</b> 张` : '')
     + `　抓取于 ${esc(when)}${stale ? `（${Math.floor(st.ageDays)} 天前，建议重新抓取）` : ''}`;
   if (btn) btn.disabled = false;
 }
@@ -3005,6 +3131,8 @@ async function useOfficialData(silent) {
   const a_server = onlineServer;      /* 记住这份数据属于哪个服务器 */
   const payload = cur.payload;
   const meta = payload.meta || {};
+  /* 未收录谱面（游戏刚更新、曲库里没有）：带成绩显示，定数/等级能反推就显示，推不出来显示「?」 */
+  const unknownCharts = unknownRowsToCharts(payload.unknown);
   const scores = new Map();
   const maxKeys = new Set();
   const belowMax = new Map();
@@ -3028,19 +3156,40 @@ async function useOfficialData(silent) {
       };
     }
   }
-  state.officialMax = maxed;
   state.maxKeys = maxKeys;
   state.belowMax = belowMax;
+  /* 未收录谱面的成绩 / MAX / 判定明细，和曲库谱面同等对待 */
+  for (const c of unknownCharts) {
+    const r = c.row || {};
+    const sc = Number(r.score) || 0;
+    if (r.belowMax != null) belowMax.set(c.key, r.belowMax);
+    if (sc <= 0) continue;
+    if (r.belowMax === 0) { maxKeys.add(c.key); maxed++; scores.set(c.key, -1); }
+    else scores.set(c.key, sc);
+    if (r.pure != null || r.clear != null) {
+      c.detail = {
+        pure: Number(r.pure) || 0,
+        far: Number(r.far) || 0,
+        lost: Number(r.miss) || 0,
+        clear: r.clear != null ? Number(r.clear) : null,
+        time: r.time != null ? Number(r.time) : null,
+        source: 'official',
+      };
+    }
+  }
+  state.officialMax = maxed;
   /* 官方接口抓取完成后：把游戏内昵称带进来（fetch_official_scores.py 会写 meta.playerName），
      没有昵称就留空，顶部条回退到「玩家」。 */
   const name = (meta && meta.playerName) || '';
   applyData({ scores, matched: scores.size, unmatched: skipped, source: name,
-    extra: { name }, server: a_server, hasOwnMaxKeys: true }, { name });
+    extra: { name }, server: a_server, hasOwnMaxKeys: true,
+    unknownCharts }, { name });
   if (!silent) {
     /* 自动载入（抓取完成后）不关弹窗、不多弹一次提示，
        交给调用方决定界面怎么收尾 */
     closeModal();
-    toast(`已载入${srv.label}数据：${scores.size} 条成绩（MAX ${maxed}）`);
+    toast(`已载入${srv.label}数据：${scores.size} 条成绩（MAX ${maxed}）`
+      + (unknownCharts.length ? `，含 ${unknownCharts.length} 张未收录谱面` : ''));
   } else {
     toast(`${srv.label}成绩已导入：${scores.size} 条（MAX ${maxed}）`);
   }
@@ -3469,7 +3618,11 @@ async function boot() {
 
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
-    if (chip && chip.dataset.level) { state.level = Number(chip.dataset.level); renderLevel(); return; }
+    if (chip && chip.dataset.level) {
+      state.level = chip.dataset.level === 'unknown' ? 'unknown' : Number(chip.dataset.level);
+      renderLevel();
+      return;
+    }
     const rtab = e.target.closest('.rtab');
     if (rtab) {
       $$('.rtab').forEach((t) => t.classList.toggle('active', t === rtab));

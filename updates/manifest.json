@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.2.1",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.1/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.1/ArcaeaOFFLINEpro.exe",
+  "version": "1.2.2",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.2/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.2/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.1/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.2/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "d6e3ca14cbd8c869a5ac77fc4f45a7dd08ff3fcd4cc59f5f62053ed8a2cd2bab",
+  "sha256": "3e9454b6e390691d3db1ff3b62cfccc00da06b28bb97bbe1311eb1f118d68a8b",
   "codeChanged": true,
-  "notes": "一行 5 张谱面卡；物量异常标记改为「异常 +N」并紧跟物量；账号总览难度牌与表头对齐；详情弹窗去掉「距离满分」行，改到分数下方显示 -N；修复打包/发版脚本在 GBK 下的退出码问题，发版补建 manifest-latest 指针"
+  "notes": "1) 失分算法：异常物量使 99.5% 小 P 线超过真实物量时，溢出部分不再计入失分；达到 MAX 时失分恒为 0。2) 压低失分推荐：不再屏蔽标准失分为 0 但异常物量带来失分的谱面，其推荐系数 ×0.7 并单独标注。3) 账号总览统计去掉 PM / MAX 的括号注释。"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797231768
+  "updatedAt": 1797234315
  },
  "files": [
   {

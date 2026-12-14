@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.1.2",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.2/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.2/ArcaeaOFFLINEpro.exe",
+  "version": "1.2.0",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.0/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.0/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.1.2/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.0/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "0a9bd458a8050e57bc5a31363d30a8cd42a1f83fc3ed4c0a38ebc8d0722642e4",
+  "sha256": "1dc1000d60f907cba1f6e417e733e17842cbd55a428c294868dca777234e1c01",
   "codeChanged": true,
-  "notes": "v1.1.2 更新：刷新/重启后继承上次数据源（不再跳回本地存档）、缓存判定明细（FR 等统计恢复后不失效）、官方数据文件识别服务器与用户名、理论值完成数改为 MAX 口径、FR 仅对官方/yurisaki 源生效"
+  "notes": "国服扫码抓分修复：扫码后自动选对会话（此前「扫上了却提示接口不认」）；新增「用 Cookie 抓取」兜底与订阅诊断；国际服/yurisaki 导入体验改进（昵称、按需加载表格组件、MAX 判定与失分推荐优化）。"
  },
  "assets": {
-  "gameVersion": "6.0.0",
-  "updatedAt": 1796889474
+  "gameVersion": "",
+  "updatedAt": 1797213942
  },
  "files": [
   {

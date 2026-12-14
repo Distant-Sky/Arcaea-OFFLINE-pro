@@ -263,6 +263,11 @@ function accOf(rawScore, notes, detail) {
 function lossOf(constant, rawScore, notes, rc, exact, srvNotes) {
   if (rc != null && rc < 2) return null;
   if (!(constant > 0) || !notes) return 0;
+  /* 分数达到 MAX（-1，或已到/超过 1e7+物量）时失分恒为 0。
+     异常物量下旧公式会在这里算出正数（服务器的 0.995 线永远打不到），
+     按新口径明确归零：只有 MAX 才是 0 失分。 */
+  if (rawScore === -1
+    || (Number.isFinite(rawScore) && rawScore >= maxScoreOf(notes))) return 0;
   const h = (exact != null && Number.isFinite(exact) && exact > 0) ? exact : normScore(rawScore, notes);
   const k = Math.max(0, exactPureOf(rawScore === 0 ? 0 : rawScore, notes));
   /* ★ 异常物量：只影响失分，不影响准度。
@@ -272,9 +277,14 @@ function lossOf(constant, rawScore, notes, rc, exact, srvNotes) {
      注意：异常物量也可能让失分**变小**（例如服务器的 0.995 目标恰好更容易满足），
      所以这里不做任何方向性假设，公式照样算、结果由数据决定。 */
   const base = Number.isFinite(srvNotes) && srvNotes > 0 ? srvNotes : notes;
+  /* ★ 异常物量溢出（99.5% 小 P 线）：
+     服务器的 0.995*base 可能高于谱面真实物量，超过 notes 的那部分永远打不到，
+     对应的失分不计。例：真实物量 2000、异常 +100 → 0.995 线 2089.5，
+     2089.5−2000=89.5 物量带来的失分忽略；这样只在打到 MAX 时才 0 失分。 */
+  const line995 = Math.min(0.995 * base, notes);
   const lost = Math.max(Math.min(28.5 * constant,
     (PM_SCORE + base - notes - h) / PM_SCORE * 100 * 28.5 * constant), 0)
-    + Math.max(Math.min(9.5 * constant, (0.995 * base - k) / base * 100 * constant), 0);
+    + Math.max(Math.min(9.5 * constant, (line995 - k) / base * 100 * constant), 0);
   return lost;
 }
 /* 表格 M 列：余量 / 距离满分
@@ -1300,26 +1310,40 @@ function renderReco() {
     const lossRows = [];
     for (const c of state.chartIndex) {
       const raw = scoreOf(c);
-      if (raw === -1 || raw >= maxScoreOf(c.notes)) continue;   /* MAX：没有失分 */
+      /* MAX：分数已经打满，按新算法失分为 0，没有可压的空间 */
+      if (raw === -1 || raw >= maxScoreOf(c.notes)) continue;
       /* 已在 Best 50 里的非 PM 谱面不再推荐（用户要求） */
       if (inB50.has(c.key) && !isPmScore(raw, c.notes)) continue;
       /* 标准失分：只按谱面真实物量算，不计服务器异常物量 */
       const loss = lossOf(c.constant, raw, c.notes, c.rc);
-      if (loss == null || loss <= 0.0001) continue;
-      /* 优先级系数 = 标准失分 / (定数 - 6)^3：
+      /* 实际失分：把服务器异常物量算进去，用来判断「标准失分为 0」的谱面 */
+      const srvLoss = lossOf(c.constant, raw, c.notes, c.rc, null, c.srvNotes);
+      const stdZero = !(loss > 0.0001);
+      /* 标准失分为 0、但异常物量确实带来失分：不再屏蔽，系数打 0.7 折 */
+      const anomalyOnly = stdZero && srvLoss > 0.0001;
+      if (stdZero && !anomalyOnly) continue;
+      const usedLoss = anomalyOnly ? srvLoss : loss;
+      /* 优先级系数 = 失分 / (定数 - 6)^3：
          失分越多、定数越低（越好打）越靠前；定数 ≤ 6 的给最高优先级 */
       const denom = Math.pow(c.constant - 6, 3);
-      const coef = denom > 0 ? loss / denom : Infinity;
+      let coef = denom > 0 ? usedLoss / denom : Infinity;
+      if (anomalyOnly && coef !== Infinity) coef *= 0.7;
+      /* 系数量级从 0.00x 到几百都有：小于 0.01 时多留一位小数，别显示成 0.00 */
+      const coefText = coef === Infinity ? '∞' : (coef >= 0.01 ? coef.toFixed(2) : coef.toFixed(3));
       const pttGain = maxPttOf(c.constant) - (raw ? scoreToPtt(c.constant, raw, c.notes) : 0);
-      lossRows.push({ chart: c, raw, loss, coef, pttGain });
+      lossRows.push({ chart: c, raw, loss, srvLoss, anomalyOnly, coef, coefText, pttGain });
     }
     lossRows.sort((a, b) => b.coef - a.coef || b.loss - a.loss || b.chart.constant - a.chart.constant);
-    hint.textContent = '压低失分：按「标准失分（不计服务器异常物量）」计算，'
-      + '优先级系数 = 标准失分 / (定数 − 6)³，系数越大越值得先打。'
-      + '已排除 Best 50 里的非 PM 谱面；MAX 谱面没有失分不计。仅 FTR/BYD/ETR 统计。';
+    hint.textContent = '压低失分：标准失分（不计服务器异常物量）越大、定数越低越值得先打，'
+      + '优先级系数 = 失分 / (定数 − 6)³。'
+      + '标准失分为 0、但异常物量带来失分的谱面也会列出，系数 ×0.7。'
+      + '已排除 Best 50 里的非 PM 谱面；MAX 谱面失分为 0 不计。仅 FTR/BYD/ETR 统计。';
     el.innerHTML = lossRows.slice(0, 30).map((r) => cardHTML(r.chart, {
       showPtt: true, gain: r.pttGain, gainLabel: 'PTT',
-      extra: `${r.raw ? '' : '未游玩 · '}标准失分 ${r.loss.toFixed(1)} · 系数 ${r.coef === Infinity ? '∞' : r.coef.toFixed(2)}`,
+      extra: `${r.raw ? '' : '未游玩 · '}`
+        + `${r.anomalyOnly ? `异常失分 ${r.srvLoss.toFixed(1)}` : `标准失分 ${r.loss.toFixed(1)}`}`
+        + ` · 系数 ${r.coefText}`
+        + (r.anomalyOnly ? '（×0.7）' : ''),
     })).join('');
   }
 }

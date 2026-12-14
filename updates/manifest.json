@@ -1,30 +1,30 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.2.0",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.0/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.0/ArcaeaOFFLINEpro.exe",
+  "version": "1.2.1",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.1/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.1/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.0/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.2.1/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "1dc1000d60f907cba1f6e417e733e17842cbd55a428c294868dca777234e1c01",
+  "sha256": "d6e3ca14cbd8c869a5ac77fc4f45a7dd08ff3fcd4cc59f5f62053ed8a2cd2bab",
   "codeChanged": true,
-  "notes": "国服扫码抓分修复：扫码后自动选对会话（此前「扫上了却提示接口不认」）；新增「用 Cookie 抓取」兜底与订阅诊断；国际服/yurisaki 导入体验改进（昵称、按需加载表格组件、MAX 判定与失分推荐优化）。"
+  "notes": "一行 5 张谱面卡；物量异常标记改为「异常 +N」并紧跟物量；账号总览难度牌与表头对齐；详情弹窗去掉「距离满分」行，改到分数下方显示 -N；修复打包/发版脚本在 GBK 下的退出码问题，发版补建 manifest-latest 指针"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797213942
+  "updatedAt": 1797231768
  },
  "files": [
   {
    "path": "data/songs.json",
-   "size": 434155,
-   "sha256": "e0f03c632d74833fb22e99c28c0d6aa19eb96571ef73e2ac335b70c4dd4bf5a5",
+   "size": 436286,
+   "sha256": "f1ce49f035f2161775b73a714020392687f3686d20142df83bb18ac8ffe44f47",
    "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/data/songs.json",
    "urls": [
     "http://dl.lgdydhy.top/data/songs.json",
@@ -6963,6 +6963,17 @@
    ]
   },
   {
+   "path": "assets/img/layouts/diff_maxrecall_ins.png",
+   "size": 15553,
+   "sha256": "b0796bb6ca028cdb3d7ab3061929cfb1a07148d0e5abe10f10f6ef61637ada9b",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/diff_maxrecall_ins.png",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/img/layouts/diff_maxrecall_ins.png",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/img/layouts/diff_maxrecall_ins.png",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/img/layouts/diff_maxrecall_ins.png"
+   ]
+  },
+  {
    "path": "assets/img/layouts/difficulty_selector_0.png",
    "size": 22418,
    "sha256": "2108026ae401531ce52c16310f7d0e858c5db2c5129bcdb13ba27331b541d281",
@@ -7800,8 +7811,8 @@
   },
   {
    "path": "assets/tables/Arcaea万能查分表7.3.1-模板.xlsx",
-   "size": 197785,
-   "sha256": "8c0e392311c199f8f12a31eeb9fbe11970175d7eef49fb6c4c170c643252200e",
+   "size": 309849,
+   "sha256": "b1a043c1efabd4da75b2c09825771d9ef29e70de4addbf74a5df5817293d7253",
    "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/tables/Arcaea万能查分表7.3.1-模板.xlsx",
    "urls": [
     "http://dl.lgdydhy.top/assets/tables/Arcaea万能查分表7.3.1-模板.xlsx",

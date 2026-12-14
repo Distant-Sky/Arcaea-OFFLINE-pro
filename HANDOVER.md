@@ -151,7 +151,7 @@ D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据
 | 等级→标级 | 373 | `levelFromConstant`（定数 .7 起算 +：9.7→9+）、`levelToLabel`、`labelToLevel`、`levelIndexOf`（配色）；`LEVEL_EXCEPTIONS` 里是 dropdead FTR=8+ |
 | xlsx 按需加载 | 420~448 | `ensureXlsx()` 动态插 `<script src="js/xlsx.full.min.js">`，首屏不加载 1.5MB 组件 |
 | 数据加载 | 448 | `loadSongs()`、封面回退 |
-| 解析 | 557~793 | 万能查分表 xlsx/xls（`parseTable`）、CSV/JSON（`parseJsonScores`/`parseYurisakiCsv`）、yurisaki 导出包 zip（`unzipText` 2152，内置 zip 解析） |
+| 解析 | 557~793 | 万能查分表 xlsx/xls（`parseWorkbook`/`parseTableText`）、CSV/JSON（`parseCsvScores`/`parseJsonScores`/`parseYurisakiCsv`）、yurisaki 导出包 zip（`unzipText` 2152，内置 zip 解析） |
 | 计算/渲染 | 793~1606 | `computePlayer`(802) 算 PTT/B50/MAX、难度徽章 `diffBadge(rc, numberText, scale, ins)`、谱面卡、Best50、按等级/难度查询、推荐游玩、进度统计、详情弹窗 |
 | 背景 | 1606~1729 | 背景轮换（`startBgRotation`）+ 背景粒子（`startParticles`） |
 | 缓存 | 1772~2135 | 多账号槽 localStorage：`arcaea.scoreSlot.v1:<slot>`、`arcaea.activeSlot.v1`；示例数据不占槽 |
@@ -292,7 +292,7 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 - `patchScoreColumn` 依赖模板行序；模板重新生成后跑一次 §9 的 3) 验证。
 
 ### 10.3 数据/隐私
-- `data/players/*` 绝不入库；导入的玩家成绩只存 browsers `localStorage`（多账号槽）。
+- `data/players/*` 绝不入库；导入的玩家成绩只存在浏览器 `localStorage`（多账号槽）。
 - `assets/jackets/`、`assets/img/world/`、`assets/css/`、`assets/js/`（大图/游戏原始素材）被 .gitignore 忽略。
 - `_*.py`、`_*.json`、`_*.log`、`docs/`、`dist/`、`*.spec` 都被忽略，放临时文件不要用正式名。
 
@@ -312,7 +312,7 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 
 ## 11. 当前状态与建议下一步
 
-**已完成并推送到 `origin/main`（`392fded`）**：
+**已完成并推送到 `origin/main`（功能基线 `392fded`，本文随 `69abe63`/`1da01de` 提交）**：
 INS 难度支持；曲包名改用查分表口径；导出 xlsx 保留原样式（zip 补丁）；导入 xlsx 的 SheetJS 参数 bug 修复；
 `dist/ArcaeaOFFLINEpro.exe` 已按最新代码重建（但**还没发 Release**）。
 
@@ -333,7 +333,7 @@ INS 难度支持；曲包名改用查分表口径；导出 xlsx 保留原样式�
 |---|---|
 | 页面结构/文案 | `index.html` |
 | 样式/布局/难度牌视觉 | `css/app.css`（搜索 `.diff-badge`、`.card`） |
-| 导入格式（查分表/CSV/yurisaki） | `js/app.js` §解析 557~793、`parseTable`/`parseJson`/`parseCsv` |
+| 导入格式（查分表/CSV/yurisaki） | `js/app.js` §解析 557~793：`parseWorkbook`/`parseTableText`/`parseCSV`/`parseJsonScores`/`parseYurisakiCsv` |
 | PTT/B50 公式 | `js/app.js` §PTT 105~308 |
 | 导出 xlsx | `js/app.js` 3235~3682 + `tools/test_xlsx_patch.js` |
 | 更新逻辑 | `tools/updater.py`、`start.py` `step_update`、`/__local/check_update` |

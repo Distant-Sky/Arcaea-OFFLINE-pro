@@ -111,6 +111,7 @@ KEEP_MODULES = [
 # 只带「所有人通用」的曲目库、以及一份合成的示例数据。
 DATA_ALLOW = [
     'data/songs.json',
+    'data/pack_names.json',    # 曲包显示名（查分表口径，网页 packOf 会用）
     'data/players/demo.json',
 ]
 # 即使是 demo.json，也要确认它是生成的示例（带 meta.demo 标记）

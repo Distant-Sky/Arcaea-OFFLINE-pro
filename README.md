@@ -42,6 +42,11 @@ Best 50 = (前 50 名单曲 PTT 之和 + 前 10 名之和) / 60
 | FTR / BYD / ETR | 分别查看 |
 | PRS / PST | 低难度 |
 
+**INS（Inscribed）**：游戏 7.0 起的新难度，本质是特殊的 BYD 谱面（songlist 里
+`ratingClass=3` + `ratingClassAlias` 标注）。统计、PTT、筛选都归 **BYD**，
+只有徽章和难度名显示为 INS（蓝色牌面）。目前 4 张，都在 Divine Oblivion 曲包；
+以后官方加新 INS 谱面，`tools/export_songs.py` 会自动识别，不用改代码。
+
 ### 排序
 
 两个查询页都支持按 **PTT / 失分 / 分数 / 定数** 排序，点一次降序、再点升序（▲▼ 指示当前方向）。
@@ -194,7 +199,12 @@ python build_exe.py
 
 ```bash
 # 1. 更新曲目库（新增歌曲后）
-python tools/export_songs.py
+#    曲包名优先用万能查分表的「曲包」列，表里没有的包才用 packlist 的名字
+python tools/make_pack_names.py      # 生成 data/pack_names.json（需要 data/packlist.json）
+python tools/export_songs.py        # 生成 data/songs.json（INS 谱面自动标记）
+
+# 1.5 万能查分表模板（表格样式/公式从桌面原表来；改了表或游戏版本才需要重跑）
+python tools/make_table_template.py
 
 # 2. 放新封面到 assets/jackets_sm/
 
@@ -215,6 +225,15 @@ git add updates/manifest.json && git commit -m "release 1.0.1" && git push
 ## 数据来源与公式
 
 所有 PTT / 失分计算照搬《Arcaea 万能查分表》的公式，实现见 `js/app.js` 顶部注释。
+
+**曲包名**：优先用万能查分表「曲包」列的名字（`data/pack_names.json`，由
+`tools/make_pack_names.py` 按曲包 id 汇总）；查分表里没有的包才退回游戏
+packlist 的名字（`data/packlist.json`）。
+
+**导出成绩表**：导出的 xlsx 不是重写工作簿，而是直接改模板 zip 里的工作表
+XML（只往 H 列填分数），样式、颜色、公式、合并单元格原样保留。模板本身由
+`tools/make_table_template.py` 从桌面原表生成——只清 H 列，ptt/准度/评价分、
+等级统计、爬梯计算器的公式全部保留，打开就按分数重算。
 
 **分数口径**：
 - `MAX = 10,000,000 + 物量`（每个 NOTE 多 1 分）

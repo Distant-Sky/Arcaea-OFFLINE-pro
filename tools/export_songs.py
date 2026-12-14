@@ -4,7 +4,9 @@
 数据来源（按优先级）：
   * 曲目元数据：songlist.json（官方曲目表，含 idx / title / set / bg / version / difficulties）
   * 谱面定数、物量：parsedconstant.csv，缺失时退回 constant.csv
-  * 曲包名：wiki_packs_cache.json（若不存在则用 set id 兜底）
+  * 曲包名：data/pack_names.json（万能查分表的「曲包」列，按曲包 id 做映射；
+    这个文件不存在才退回 wiki 缓存 / set id）
+  * INS 难度：songlist 里 ratingClass=3 且带 ratingClassAlias 的谱面，标成 ins
 只导出公开的谱面信息，不含任何玩家成绩。
 """
 import json
@@ -82,8 +84,30 @@ def load_constant(src):
     return out
 
 
+def load_pack_names():
+    """曲包显示名：万能查分表优先，其次 packlist，最后 wiki 缓存 / set id。
+
+    data/pack_names.json 由 tools/make_pack_names.py 生成（packs 段是
+    「曲包 id -> 显示名」：查分表里该包所有曲目的名字取众数，查分表没有
+    这个包时才用 data/packlist.json 的英文名）。
+    """
+    p = os.path.join(ROOT, 'data', 'pack_names.json')
+    if not os.path.isfile(p):
+        return {}
+    try:
+        data = json.load(open(p, encoding='utf-8'))
+    except Exception as e:
+        print(f'（pack_names.json 读取失败：{e}，退回 wiki 缓存）')
+        return {}
+    packs = data.get('packs') if isinstance(data, dict) else None
+    if isinstance(packs, dict):
+        return packs
+    # 旧格式：只有 idx -> 名字，没有包级映射
+    return {}
+
+
 def load_packs(src):
-    """曲包显示名：wiki 缓存优先，其次回退为 set id"""
+    """曲包显示名兜底：wiki 缓存，其次回退为 set id"""
     packs = {}
     for name in ('wiki_packs_cache.json', 'wiki_cache.json'):
         p = os.path.join(src, name)
@@ -117,7 +141,9 @@ def main():
         return 2
     songs = json.load(open(sl, encoding='utf-8'))['songs']
     consts = load_constant(SRC)
-    packs = load_packs(SRC)
+    pack_names = load_pack_names()
+    wiki_packs = load_packs(SRC)
+    print(f'曲包名映射 {len(pack_names)} 个（查分表优先，packlist 兜底）')
     table_levels = {}
     for p in LEVEL_SOURCES:
         table_levels.update(load_table_levels(p))
@@ -126,6 +152,7 @@ def main():
     out_songs = []
     missing = 0
     from_table = 0
+    ins_count = 0
     for s in songs:
         # ★ 不能拿 songlist_hidden 当作「这首歌不存在」。
         #   它只表示「不在曲目列表里展示」——隐藏解锁曲（如 testify 这类
@@ -152,7 +179,7 @@ def main():
             title_ov = (d.get('title_localized') or {}).get('en')
             if d.get('jacketOverride'):
                 jacket_override[rc] = True
-            diffs.append({
+            entry = {
                 'rc': rc,
                 'const': const if const is not None else d.get('rating', 0),
                 'notes': notes if notes is not None else 0,
@@ -160,15 +187,23 @@ def main():
                 'level': lv,
                 'titleOverride': title_ov,
                 'bgOverride': d.get('bg'),
-            })
+            }
+            # INS（Inscribed）：本质是特殊的 BYD 谱面（ratingClass 仍是 3，
+            # 用 ratingClassAlias 标注）。统计归 BYD，只有 UI 换成 INS。
+            if rc == 3 and d.get('ratingClassAlias'):
+                entry['ins'] = True
+                ins_count += 1
+            diffs.append(entry)
+        set_id = s.get('set') or ''
         out_songs.append({
             'idx': s['idx'],
             'id': s['id'],
             'title': name,
             'titles': title,
             'artist': s.get('artist', ''),
-            'set': s.get('set', ''),
-            'pack': packs.get(s.get('set', ''), s.get('set', '')),
+            'set': set_id,
+            # 曲包显示名：查分表优先 -> packlist -> wiki 缓存 -> set id
+            'pack': pack_names.get(set_id) or wiki_packs.get(set_id) or set_id,
             'version': s.get('version', ''),
             'bpm': s.get('bpm_base', s.get('bpm', '')),
             'bg': s.get('bg') if isinstance(s.get('bg'), str) else 'world',
@@ -189,6 +224,7 @@ def main():
             'songCount': len(out_songs),
             'missingConstant': missing,
             'levelFromTable': from_table,
+            'insCount': ins_count,
             'ratingNames': RATING_NAME,
         },
         'songs': out_songs,

@@ -14,6 +14,13 @@ const CFG = {
 };
 
 const RC_NAME = { 0: 'PAST', 1: 'PRESENT', 2: 'FUTURE', 3: 'BEYOND', 4: 'ETERNAL' };
+/* INS（Inscribed）：游戏里的新难度，本质是特殊的 BYD 谱面（ratingClass 还是 3），
+   所以统计、筛选、PTT 一律按 BYD 算，只有徽章和难度名显示成 INS。 */
+const INS_NAME = 'INS';
+function rcName(chart) {
+  if (!chart) return '';
+  return chart.ins ? INS_NAME : (RC_NAME[chart.rc] || ('难度 ' + chart.rc));
+}
 /* max-recall 素材（游戏内 Full Recall 结果页的难度牌）：
    原图 391x110，菱形主体在 x=26..125、y=5..104（中心 75.5, 54.5），
    右侧是斜纹拖尾。tools 里预裁成 132x110（保留左侧装饰 + 完整菱形），
@@ -26,6 +33,8 @@ const DIFF_UI = {
   3: { file: 'diff_maxrecall_3', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
   4: { file: 'diff_maxrecall_4', w: 132, h: 110, numX: 24, numY: 27, numW: 106, numH: 58, numDy: 0, fontSize: 44 },
 };
+/* INS 徽章：游戏 7.x 结果页的 max-recall-ins 原图，与 BYD 同一套牌面裁剪 */
+const DIFF_UI_INS = { file: 'diff_maxrecall_ins', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 };
 
 /* ---------------- 状态 ---------------- */
 const state = {
@@ -50,7 +59,7 @@ const state = {
   view: 'b50',
   dataSource: '',
   songsMeta: null,           // songs.json 的 meta（曲目数据对应的游戏版本）
-  packNames: {},             // idx -> 曲包显示名（来自万能查分表，优先于游戏内 pack id）
+  packNames: {},             // 曲包显示名：{songs: {idx: 名}, packs: {id: 名}}（查分表优先）
   songsByTitle: new Map(),   // 曲名 -> song（导入表格时按曲名兜底匹配）
   chartsByConst: [],         // 定数降序的谱面（B50 剪枝用）
   lastB50Stats: null,        // 上一次 B50 计算的剪枝统计（详情面板里展示）
@@ -88,7 +97,10 @@ function chartDisplayTitle(chart) {
   if (chart.titleOverride) return chart.titleOverride;
   return (chart.song && chart.song.title) || '';
 }
-function diffUi(rc) { return DIFF_UI[rc] || DIFF_UI[2]; }
+function diffUi(rc, ins) {
+  if (ins) return DIFF_UI_INS;
+  return DIFF_UI[rc] || DIFF_UI[2];
+}
 
 /* ============================================================
    公式全部移植自《Arcaea 万能查分表7.3.1.xls》（H=分数 G=定数 J=物量）：
@@ -481,6 +493,7 @@ async function loadSongData() {
         srvNotes: (Number.isFinite(d.srvNotes) && d.srvNotes > d.notes) ? d.srvNotes : d.notes,
         srvExtra: Number.isFinite(d.srvExtra) ? d.srvExtra : 0,
         level: lv, levelLabel: levelToLabel(lv), levelFromTable: false,
+        ins: !!d.ins,
         id: s.id,
         /* 数据包里自带的分数（查分表导入时就有；-1 = 理论值） */
         dataScore: (d.score != null && Number.isFinite(d.score)) ? d.score : null,
@@ -517,7 +530,13 @@ function hasScore(chart) { return scoreOf(chart) !== 0; }
    取不到才退回游戏内 packlist 的 id。 */
 function packOf(song) {
   if (!song) return '';
-  const n = state.packNames && state.packNames[song.idx];
+  /* data/pack_names.json 结构：{ songs: {idx: 名}, packs: {id: 名} }
+     songs 是查分表逐行原名，packs 是包级兜底（查分表没有这个包时用 packlist 名）。
+     旧版文件是扁平的 {idx: 名}，一并兼容。 */
+  const pn = state.packNames || {};
+  const songs = pn.songs || pn;
+  const packs = pn.packs || {};
+  const n = songs[song.idx] || packs[song.set] || '';
   return n || song.pack || '';
 }
 
@@ -536,8 +555,14 @@ function refreshLevels() {
 }
 
 /* ---------------- 解析：万能查分表 ---------------- */
+/* SheetJS 的 type:'array' 只认字节视图；直接喂 ArrayBuffer 会被当成文本解析，
+   读出来是一堆乱码（导入默认模板时必现「找不到曲目表头」）。统一下转成
+   Uint8Array——用 instanceof 判 ArrayBuffer 不可靠（跨 realm 时永远是 false）。 */
+function toXlsxBytes(ab) {
+  return ab instanceof Uint8Array ? ab : new Uint8Array(ab);
+}
 function parseWorkbook(ab, fileName) {
-  const wb = XLSX.read(ab, { type: 'array' });
+  const wb = XLSX.read(toXlsxBytes(ab), { type: 'array' });
   const sheet = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: null });
   let headerRow = -1;
@@ -848,8 +873,8 @@ function computePlayer(scores, extra) {
 }
 
 /* ---------------- 渲染：难度徽章 ---------------- */
-function diffBadge(rc, numberText, scale = 1) {
-  const ui = diffUi(rc);
+function diffBadge(rc, numberText, scale = 1, ins = false) {
+  const ui = diffUi(rc, ins);
   const height = Math.round(ui.h * scale);
   const width = Math.round(ui.w * scale);
   const style = [
@@ -862,7 +887,7 @@ function diffBadge(rc, numberText, scale = 1) {
   const w = (ui.numW * scale).toFixed(1);
   const h = (ui.numH * scale).toFixed(1);
   const dy = ((ui.numDy || 0) * scale).toFixed(1);
-  return `<div class="diff-badge rc${rc}" style="${style}"><span style="position:absolute;left:${left}px;top:${top}px;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;line-height:1;font-size:${fs}px;transform:translateY(${dy}px)">${esc(numberText)}</span></div>`;
+  return `<div class="diff-badge rc${rc}${ins ? ' ins' : ''}" style="${style}"><span style="position:absolute;left:${left}px;top:${top}px;width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;line-height:1;font-size:${fs}px;transform:translateY(${dy}px)">${esc(numberText)}</span></div>`;
 }
 
 /* ---------------- 服务器物量异常 ----------------
@@ -957,7 +982,7 @@ function cardHTML(chart, opt) {
           <div class="cc-title" title="${esc(dispTitle)}">${esc(dispTitle)}${unknownHTML}</div>
           <div class="cc-meta cc-pack">${esc(packOf(s) || (chart.unknown ? '未收录谱面' : ''))}</div>
         </div>
-        ${diffBadge(chart.rc, chart.levelLabel, scale)}
+        ${diffBadge(chart.rc, chart.levelLabel, scale, chart.ins)}
       </div>
       <div class="cc-score-row">
         ${scoreHTML}
@@ -1453,7 +1478,7 @@ function renderAnomalyTable() {
       : (loss == null ? '<span class="dim">—</span>' : loss.toFixed(2));
     return `<tr class="${played ? 'hit' : ''}">
       <td class="an-title" title="${esc(chart.song.title)}">${esc(chart.song.title)}</td>
-      <td>${diffBadge(chart.rc, chart.levelLabel, 0.38)}</td>
+      <td>${diffBadge(chart.rc, chart.levelLabel, 0.38, chart.ins)}</td>
       <td class="mono">${chart.notes}</td>
       <td class="mono an-extra">+${extra}</td>
       <td class="mono">${srv}</td>
@@ -1542,9 +1567,9 @@ function detailHTML(chart, rank) {
       <div class="dt-jacket" style="background-image:url('${jacketUrl(chart.song, chart.rc)}')"></div>
       <div class="dt-title-box">
         <div class="dt-title">${esc(chartDisplayTitle(chart))}</div>
-        <div class="dt-sub">${esc(packOf(chart.song) || (chart.unknown ? '未收录谱面' : ''))} · ${RC_NAME[chart.rc]} · 定数 ${hasG ? g.toFixed(1) : '?'}</div>
+        <div class="dt-sub">${esc(packOf(chart.song) || (chart.unknown ? '未收录谱面' : ''))} · ${esc(rcName(chart))} · 定数 ${hasG ? g.toFixed(1) : '?'}</div>
         <div class="dt-badges">
-          ${diffBadge(chart.rc, chart.levelLabel, 0.46)}
+          ${diffBadge(chart.rc, chart.levelLabel, 0.46, chart.ins)}
           <span class="dt-pill">${rankLine}</span>
           ${played ? `<span class="dt-pill grade">${grade}</span>` : ''}
         </div>
@@ -3236,47 +3261,299 @@ function collectScoresForExport() {
   return out;
 }
 
-/* 用模板生成带成绩的工作簿（ArrayBuffer） */
+/* ---------------- xlsx 模板补分（保留原样式） ----------------
+
+   模板里的表格样式、颜色、合并单元格、页面设置全在 xlsx 的其它部件里。
+   SheetJS 社区版「读进来再写出去」会把它们统统丢掉，所以这里不重写整个
+   工作簿，而是直接在模板的 zip 里改 H 列：
+     解压工作表 XML -> 把 H 列空单元格填上分数 -> 压回去，其它部件原样复制。
+   没有 deflate-raw 的老浏览器才退回 SheetJS 方案（能导出，但会掉样式）。 */
+
+const _crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = _crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function hasZipCodec() {
+  return typeof DecompressionStream === 'function' && typeof CompressionStream === 'function';
+}
+
+async function streamBytes(u8, stream) {
+  const pipe = new Blob([u8]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(pipe).arrayBuffer());
+}
+function inflateRaw(u8) { return streamBytes(u8, new DecompressionStream('deflate-raw')); }
+function deflateRaw(u8) { return streamBytes(u8, new CompressionStream('deflate-raw')); }
+
+/* 从文件尾部找 ZIP 目录结束记录（EOCD） */
+function findEocd(dv, len) {
+  const min = Math.max(0, len - 22 - 65535);
+  for (let i = len - 22; i >= min; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) return i;
+  }
+  return -1;
+}
+
+/* 读 zip 中央目录：只记录每个条目的位置和大小，不解压 */
+function readZip(buf) {
+  const dv = new DataView(buf);
+  const len = buf.byteLength;
+  const eocd = findEocd(dv, len);
+  if (eocd < 0) throw new Error('模板不是有效的 xlsx（找不到 zip 目录）');
+  const count = dv.getUint16(eocd + 10, true);
+  let cdOff = dv.getUint32(eocd + 16, true);
+  const entries = new Map();
+  const order = [];
+  const dec = new TextDecoder('utf-8');
+  for (let i = 0; i < count; i++) {
+    if (cdOff + 46 > len || dv.getUint32(cdOff, true) !== 0x02014b50) {
+      throw new Error('模板的 zip 目录损坏');
+    }
+    const flags = dv.getUint16(cdOff + 8, true);
+    const method = dv.getUint16(cdOff + 10, true);
+    const crc = dv.getUint32(cdOff + 16, true);
+    const csize = dv.getUint32(cdOff + 20, true);
+    const usize = dv.getUint32(cdOff + 24, true);
+    const nameLen = dv.getUint16(cdOff + 28, true);
+    const extraLen = dv.getUint16(cdOff + 30, true);
+    const commentLen = dv.getUint16(cdOff + 32, true);
+    const lho = dv.getUint32(cdOff + 42, true);
+    if (flags & 0x08) throw new Error('模板 zip 带数据描述符，无法直接改写');
+    const nameBytes = new Uint8Array(buf, cdOff + 46, nameLen);
+    const localNameLen = dv.getUint16(lho + 26, true);
+    const localExtraLen = dv.getUint16(lho + 28, true);
+    const e = {
+      name: dec.decode(nameBytes), nameBytes, flags, method, crc, csize, usize, lho,
+      dataStart: lho + 30 + localNameLen + localExtraLen,
+    };
+    entries.set(e.name, e);
+    order.push(e);
+    cdOff += 46 + nameLen + extraLen + commentLen;
+  }
+  return { entries, order };
+}
+
+/* 解压一个条目 */
+async function readZipEntry(buf, e) {
+  const raw = new Uint8Array(buf, e.dataStart, e.csize);
+  if (e.method === 0) return raw;
+  if (e.method !== 8) throw new Error('不支持的 zip 压缩方式：' + e.method);
+  return inflateRaw(raw);
+}
+
+/* 重建 zip：未改动的条目连压缩数据都原样搬运，只替换 patched 里的条目 */
+function writeZip(buf, zip, patched) {
+  const chunks = [];
+  const cd = [];
+  let offset = 0;
+  const enc = new TextEncoder();
+  for (const e of zip.order) {
+    const p = patched.get(e.name);
+    if (p) {
+      const nb = enc.encode(e.name);
+      const lh = new Uint8Array(30 + nb.length);
+      const d = new DataView(lh.buffer);
+      d.setUint32(0, 0x04034b50, true);   // 本地文件头
+      d.setUint16(4, 20, true);           // version needed
+      d.setUint16(6, 0x0800, true);       // UTF-8 文件名
+      d.setUint16(8, p.method, true);
+      d.setUint16(10, 0, true);           // 时间 0
+      d.setUint16(12, 0x21, true);        // 日期 1980-01-01
+      d.setUint32(14, p.crc, true);
+      d.setUint32(18, p.csize, true);
+      d.setUint32(22, p.usize, true);
+      d.setUint16(26, nb.length, true);
+      lh.set(nb, 30);
+      chunks.push(lh, p.data);
+      cd.push({ nb, method: p.method, crc: p.crc, csize: p.csize, usize: p.usize, local: offset, flags: 0x0800 });
+      offset += lh.length + p.data.length;
+    } else {
+      const size = (e.dataStart - e.lho) + e.csize;
+      chunks.push(new Uint8Array(buf, e.lho, size));
+      cd.push({ nb: e.nameBytes, method: e.method, crc: e.crc, csize: e.csize, usize: e.usize, local: offset, flags: e.flags });
+      offset += size;
+    }
+  }
+  const cdStart = offset;
+  for (const c of cd) {
+    const h = new Uint8Array(46 + c.nb.length);
+    const d = new DataView(h.buffer);
+    d.setUint32(0, 0x02014b50, true);     // 中央目录项
+    d.setUint16(4, 20, true);
+    d.setUint16(6, 20, true);
+    d.setUint16(8, c.flags, true);
+    d.setUint16(10, c.method, true);
+    d.setUint16(12, 0, true);
+    d.setUint16(14, 0x21, true);
+    d.setUint32(16, c.crc, true);
+    d.setUint32(20, c.csize, true);
+    d.setUint32(24, c.usize, true);
+    d.setUint16(28, c.nb.length, true);
+    d.setUint32(42, c.local, true);
+    h.set(c.nb, 46);
+    chunks.push(h);
+    offset += h.length;
+  }
+  const eocd = new Uint8Array(22);
+  const d = new DataView(eocd.buffer);
+  d.setUint32(0, 0x06054b50, true);
+  d.setUint16(8, cd.length, true);
+  d.setUint16(10, cd.length, true);
+  d.setUint32(12, offset - cdStart, true);
+  d.setUint32(16, cdStart, true);
+  chunks.push(eocd);
+  return new Blob(chunks, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+/* 找到工作表对应的 zip 条目（xl/worksheets/sheetN.xml） */
+async function pickSheetEntry(buf, zip) {
+  const wbEntry = zip.entries.get('xl/workbook.xml');
+  if (wbEntry) {
+    const wbXml = new TextDecoder('utf-8').decode(await readZipEntry(buf, wbEntry));
+    const sheets = [...wbXml.matchAll(/<sheet\b([^>]*?)\/?>/g)].map((m) => m[1]);
+    let chosen = null;
+    for (const attrs of sheets) {
+      const nm = /name="([^"]*)"/.exec(attrs);
+      const id = /r:id="([^"]*)"/.exec(attrs);
+      if (!chosen) chosen = { name: nm && nm[1], rid: id && id[1] };
+      if (nm && nm[1] === TABLE_SHEET_NAME) { chosen = { name: nm[1], rid: id && id[1] }; break; }
+    }
+    if (chosen && chosen.rid) {
+      const rels = zip.entries.get('xl/_rels/workbook.xml.rels');
+      if (rels) {
+        const rxml = new TextDecoder('utf-8').decode(await readZipEntry(buf, rels));
+        const relRe = new RegExp('<Relationship\\b[^>]*Id="' + chosen.rid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[^>]*>');
+        const m = relRe.exec(rxml);
+        if (m) {
+          const target = /Target="([^"]*)"/.exec(m[0]);
+          if (target) {
+            let t = target[1].replace(/^\.?\//, '');
+            const full = t.startsWith('xl/') ? t : 'xl/' + t;
+            if (zip.entries.has(full)) return full;
+          }
+        }
+      }
+    }
+  }
+  /* 兜底：只有一个工作表时直接用它 */
+  const ws = zip.order.filter((e) => /^xl\/worksheets\/sheet\d+\.xml$/.test(e.name));
+  if (ws.length === 1) return ws[0].name;
+  return null;
+}
+
+/* 工作表 XML：A 列 idx + F 列难度 -> 行号 */
+function parseTemplateRows(xml) {
+  const rowOf = new Map();
+  const rowRe = /<row\b[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
+  let m;
+  while ((m = rowRe.exec(xml))) {
+    const r = Number(m[1]);
+    const body = m[2];
+    const cell = (col) => {
+      const re = new RegExp('<c r="' + col + r + '"[^>]*?(?:/>|>([\\s\\S]*?)</c>)');
+      const cm = re.exec(body);
+      if (!cm || !cm[1]) return null;
+      const v = /<v>([^<]*)<\/v>/.exec(cm[1]);
+      return v ? v[1] : null;
+    };
+    const a = cell('A'), f = cell('F');
+    if (a == null || f == null) continue;
+    const idx = Number(a), rc = Number(f);
+    if (!Number.isFinite(idx) || !Number.isFinite(rc)) continue;
+    rowOf.set(chartKey(idx, rc), r);
+  }
+  return rowOf;
+}
+
+/* 把 rows（行号 -> 分数）写进 H 列，保留单元格原有样式（s 属性） */
+function patchScoreColumn(xml, rows) {
+  const written = new Set();
+  const out = xml.replace(/<c r="H(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, (all, r, attrs, inner) => {
+    const score = rows.get(Number(r));
+    if (score == null) return all;
+    written.add(Number(r));
+    const clean = attrs.replace(/\s+t="[^"]*"/, '');
+    return '<c r="H' + r + '"' + clean + '><v>' + score + '</v></c>';
+  });
+  return { xml: out, written };
+}
+
+/* 老浏览器兜底：SheetJS 重写（样式会掉，但至少能导出） */
+async function buildFilledTableLegacy(buf, list) {
+  await ensureXlsx();
+  const wb = XLSX.read(toXlsxBytes(buf), { type: 'array', cellStyles: true });
+  const name = wb.SheetNames.includes(TABLE_SHEET_NAME) ? TABLE_SHEET_NAME : wb.SheetNames[0];
+  const ws = wb.Sheets[name];
+  if (!ws) throw new Error('模板里找不到工作表');
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  const rowOf = new Map();
+  for (let r = range.s.r + 1; r <= range.e.r; r++) {
+    const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];
+    const f = ws[XLSX.utils.encode_cell({ r, c: 5 })];
+    if (!a || !f) continue;
+    const idx = Number(a.v), rc = Number(f.v);
+    if (!Number.isFinite(idx) || !Number.isFinite(rc)) continue;
+    rowOf.set(chartKey(idx, rc), r);
+  }
+  let written = 0, missed = 0;
+  for (const item of list) {
+    const r = rowOf.get(chartKey(item.idx, item.rc));
+    if (r == null) { missed++; continue; }
+    ws[XLSX.utils.encode_cell({ r, c: 7 })] = { t: 'n', v: item.score };
+    written++;
+  }
+  if (range.e.c < 7) { range.e.c = 7; ws['!ref'] = XLSX.utils.encode_range(range); }
+  return { wb, written, missed };
+}
+
+/* 生成带成绩的查分表：优先 zip 直改（保留样式） */
 async function buildFilledTable() {
-  await ensureXlsx();                 // 本地/ CDN 按需加载表格组件
   const list = collectScoresForExport();
   if (!list.length) throw new Error('还没有载入任何成绩，先载入成绩再导出');
 
   const res = await fetch(TABLE_URL, { cache: 'no-store' });
   if (!res.ok) throw new Error('模板文件读取失败（' + res.status + '）');
   const buf = await res.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array', cellStyles: true });
 
-  const name = wb.SheetNames.includes(TABLE_SHEET_NAME)
-    ? TABLE_SHEET_NAME : wb.SheetNames[0];
-  const ws = wb.Sheets[name];
-  if (!ws) throw new Error('模板里找不到工作表');
+  if (!hasZipCodec()) return buildFilledTableLegacy(buf, list);
 
-  /* 建一个 idx|rc -> 行号 的索引（数据从第 2 行起） */
-  const range = XLSX.utils.decode_range(ws['!ref']);
-  const rowOf = new Map();
-  for (let r = range.s.r + 1; r <= range.e.r; r++) {
-    const a = ws[XLSX.utils.encode_cell({ r, c: 0 })];      // A 列 idx
-    const f = ws[XLSX.utils.encode_cell({ r, c: 5 })];      // F 列难度
-    if (!a || !f) continue;
-    const idx = Number(a.v), rc = Number(f.v);
-    if (!Number.isFinite(idx) || !Number.isFinite(rc)) continue;
-    rowOf.set(chartKey(idx, rc), r);
-  }
+  const zip = readZip(buf);
+  const sheetName = await pickSheetEntry(buf, zip);
+  if (!sheetName) throw new Error('模板里找不到工作表');
+  const entry = zip.entries.get(sheetName);
+  const xml = new TextDecoder('utf-8').decode(await readZipEntry(buf, entry));
 
-  let written = 0, missed = 0;
+  const rowOf = parseTemplateRows(xml);
+  const rows = new Map();
+  let missed = 0;
   for (const item of list) {
     const r = rowOf.get(chartKey(item.idx, item.rc));
     if (r == null) { missed++; continue; }
-    /* H 列：写数值。-1 直接写 -1，查分表的公式会当成 MAX。 */
-    ws[XLSX.utils.encode_cell({ r, c: 7 })] = { t: 'n', v: item.score };
-    written++;
+    rows.set(r, item.score);
   }
+  if (!rows.size) throw new Error('模板里找不到任何对应谱面，确认一下模板版本');
 
-  /* 写完后把 H 列纳入工作表范围（原本 H 列是空的，可能没在 !ref 里） */
-  if (range.e.c < 7) { range.e.c = 7; ws['!ref'] = XLSX.utils.encode_range(range); }
+  const patched = patchScoreColumn(xml, rows);
+  missed += rows.size - patched.written.size;
 
-  return { wb, written, missed, name };
+  const outBytes = new TextEncoder().encode(patched.xml);
+  const deflated = await deflateRaw(outBytes);
+  const p = deflated
+    ? { method: 8, crc: crc32(outBytes), csize: deflated.length, usize: outBytes.length, data: deflated }
+    : { method: 0, crc: crc32(outBytes), csize: outBytes.length, usize: outBytes.length, data: outBytes };
+  const blob = writeZip(buf, zip, new Map([[sheetName, p]]));
+  return { blob, written: patched.written.size, missed };
 }
 
 /* 下载：空白模板 */
@@ -3295,14 +3572,17 @@ async function downloadFilledTable() {
   const btn = $('#btn-table-export');
   if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
   try {
-    const { wb, written, missed } = await buildFilledTable();
-    const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const result = await buildFilledTable();
+    let blob = result.blob;
+    if (!blob) {   // 老浏览器兜底路径
+      const out = XLSX.write(result.wb, { bookType: 'xlsx', type: 'array' });
+      blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    }
     const d = new Date();
     const stamp = d.getFullYear()
       + String(d.getMonth() + 1).padStart(2, '0')
       + String(d.getDate()).padStart(2, '0');
     const fname = 'Arcaea万能查分表-成绩-' + stamp + '.xlsx';
-    const blob = new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = fname;
@@ -3310,9 +3590,9 @@ async function downloadFilledTable() {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    toast(missed
-      ? `已导出 ${written} 条成绩（${missed} 条在模板里找不到对应谱面）`
-      : `已导出 ${written} 条成绩`);
+    toast(result.missed
+      ? `已导出 ${result.written} 条成绩（${result.missed} 条在模板里找不到对应谱面）`
+      : `已导出 ${result.written} 条成绩`);
   } catch (err) {
     toast(err.message || '导出失败');
   } finally {

@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.3.3",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.3/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.3/ArcaeaOFFLINEpro.exe",
+  "version": "1.3.4",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.4/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.4/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.3/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.4/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "7a552823f4d033431fa2c5d8df574d258582bc63509ca4a4a997e429621c1fd0",
+  "sha256": "61795c383286b079bf898e5ae63e80d2af9caf0bd7069672bb3ff7b460b416f4",
   "codeChanged": true,
-  "notes": "1) 更新整包时默认结束所有同名旧启动器进程，多开也不会再锁住 exe；2) 修复替换脚本判断写反（旧 exe 改名成功后仍死等）导致更新后 exe 消失/替换卡住的问题，失败会自动恢复旧版并重启；3) 保留 1.3.2 的按等级横版成绩单与难度色三角。"
+  "notes": "1) 等级查询切到「定数」排序时按定数分层展示；2) 按等级导出改为按定数分组的横版成绩单，并自动把等级图压到 12MB 以内（QQ 可发送）；3) 导出预览支持滚轮缩放/拖动/适应屏幕/1:1，大图拖动更流畅；4) B50 导出放大评级图标和 MAX/PM 徽章；5) 导出图补充异常物量标记，主界面卡片移除难度色三角（导出图保留）。"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797570117
+  "updatedAt": 1797575642
  },
  "files": [
   {

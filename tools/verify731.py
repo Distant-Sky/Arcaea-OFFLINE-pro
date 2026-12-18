@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), '_piptmp
 from snap import start_edge  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
-URL = 'http://127.0.0.1:8765/'
+URL = 'http://127.0.0.1:27801/'
 OUT = os.path.join(os.path.dirname(HERE), '_shots')
 
 

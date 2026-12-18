@@ -48,18 +48,18 @@ def main():
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(f'[1] 已启动测试 exe（旧版 1.1.1-dev），pid={proc.pid}')
 
-    if not wait_port(8000):
+    if not wait_port(27801):
         print('✗ 服务未就绪')
         proc.kill()
         return 1
-    print('[2] PyWebIO 服务已就绪 http://127.0.0.1:8000/')
+    print('[2] 本地服务已就绪 http://127.0.0.1:27801/')
 
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(channel='msedge', headless=True)
         page = browser.new_page(viewport={'width': 1400, 'height': 900})
         page.on('dialog', lambda d: d.accept())   # confirm 弹窗一律确认
-        page.goto('http://127.0.0.1:8000/', wait_until='load', timeout=180000)
+        page.goto('http://127.0.0.1:27801/', wait_until='load', timeout=180000)
         # 等前端 UI 就绪（物量数据加载完）
         for _ in range(60):
             if page.evaluate("() => !!document.querySelector('#btn-check')"):

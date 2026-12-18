@@ -51,7 +51,7 @@ async def main():
             page.on('pageerror', lambda e: logs.append(f'[pageerror] {e}'))
             page.on('requestfailed', lambda r: logs.append(f'[reqfail] {r.url[:110]}'))
             await page.set_viewport_size({'width': 1600, 'height': 1400})
-            await page.goto('http://127.0.0.1:8765/', wait_until='load')
+            await page.goto('http://127.0.0.1:27801/', wait_until='load')
             await page.wait_for_timeout(2500)
 
             info = await page.evaluate("({songs: state.songs.length, charts: state.chartIndex.length, levels: [...new Set(state.chartIndex.map(c=>c.level))].sort((a,b)=>a-b)})")

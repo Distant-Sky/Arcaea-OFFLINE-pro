@@ -10,7 +10,7 @@ SHOTS = os.path.join(os.path.dirname(HERE), '_shots')
 
 
 async def main():
-    url = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8000/'
+    url = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:27801/'
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(SHOTS, 'shot.png')
     script = sys.argv[3] if len(sys.argv) > 3 else ''
     os.makedirs(os.path.dirname(out), exist_ok=True)

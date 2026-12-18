@@ -48,7 +48,7 @@ TOOLS = os.path.join(BUNDLE, 'tools')
 # 端口：直接跑 serve.py 时取第一个参数；被 start.py import 时 args 是启动器的
 # 参数（--no-browser 之类），非数字就回退默认值，由 start.py 再覆盖 PORT。
 _ARG = sys.argv[1] if len(sys.argv) > 1 else ''
-PORT = int(_ARG) if _ARG.isdigit() else 8765
+PORT = int(_ARG) if _ARG.isdigit() else 27801
 
 
 def overlay_root():
@@ -662,6 +662,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         pass
+
+    def list_directory(self, path):
+        """不要把 PyInstaller 的临时解包目录暴露成文件列表。
+
+        SimpleHTTPRequestHandler 在找不到 index.html 时会退化成目录列表；
+        这里直接 404，避免用户看到一堆 .pyd 内部文件。
+        """
+        self.send_error(404, 'Not Found')
+        return None
 
     # ---------- 本地动作 API ----------
     def _json(self, code, obj):

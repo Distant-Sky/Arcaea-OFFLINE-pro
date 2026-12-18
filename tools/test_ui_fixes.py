@@ -27,7 +27,7 @@ def main():
                             cwd=os.path.dirname(EXE),
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print('[1] exe 启动 pid=', proc.pid)
-    if not wait_port(8000):
+    if not wait_port(27801):
         print('✗ 服务未就绪')
         proc.kill()
         return 1
@@ -37,7 +37,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(channel='msedge', headless=True)
         page = browser.new_page(viewport={'width': 1400, 'height': 900})
-        page.goto('http://127.0.0.1:8000/', wait_until='load', timeout=180000)
+        page.goto('http://127.0.0.1:27801/', wait_until='load', timeout=180000)
         for _ in range(60):
             if page.evaluate("() => !!document.querySelector('#btn-check')"):
                 break
@@ -45,7 +45,7 @@ def main():
         page.wait_for_timeout(2000)
 
         # 1) grade 图标 HTTP 状态
-        base = 'http://127.0.0.1:8000/'
+        base = 'http://127.0.0.1:27801/'
         for name in ['explus', 'ex', 'aa', 'a', 'b', 'c', 'd']:
             r = page.request.get(base + f'assets/img/grade/{name}.png')
             print(f'[3] grade/{name}.png -> HTTP {r.status} ({len(r.body())} bytes)')

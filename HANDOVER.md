@@ -77,14 +77,14 @@ D:\apk\tools\查分表网站\
 
 ```powershell
 cd D:\apk\tools\查分表网站
-D:\anaconda\python.exe start.py                 # 默认 8000 端口，自动开浏览器
+D:\anaconda\python.exe start.py                 # 默认 27801 端口，自动开浏览器
 D:\anaconda\python.exe start.py --port 8080 --no-browser --no-update
 ```
 
 只要静态服务、不跑启动器：
 
 ```powershell
-D:\anaconda\python.exe tools\serve.py 8765      # 直接 serve.py 默认端口就是 8765
+D:\anaconda\python.exe tools\serve.py             # 直接 serve.py 默认端口也是 27801
 ```
 
 打开 `http://127.0.0.1:<端口>/` 即可。`serve.py` 提供的前端可调用接口：
@@ -271,7 +271,7 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
   `test_xlsx_patch.js` 写出 307863 字节的补丁表、`test_xlsx_export.py` 全部通过（含公式/合并/筛选/样式）。
 
 - **headless 浏览器验证前端**（本机可用 Edge）：先 `start.py --no-browser` 起服务，再
-  `msedge --headless=new --dump-dom http://127.0.0.1:8000/` 抓 DOM 检查关键节点/文案/报错。
+  `msedge --headless=new --dump-dom http://127.0.0.1:27801/` 抓 DOM 检查关键节点/文案/报错。
   曾用 `_smoke.html`、`_diag.html` 这类临时页做逻辑冒烟（`_*` 已被 .gitignore 忽略）。
 - **导出样式核对**：解压导出的 xlsx 与模板，比对 sheet XML 的 `<c s="…">` 数量/分布
   （正常结果：29590 个单元格样式与模板一致、H 列有值、公式完整、`_test_out` 可丢弃）。
@@ -301,7 +301,7 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 - 模板/封面/数据变更后，清单里的哈希必须重新生成，否则旧客户端增量更新会缺文件。
 
 ### 10.5 端口与「本地接口」
-- `serve.py` 直接跑默认 8765；`start.py` 默认 8000 并覆盖 `serve_mod.PORT`。
+- `serve.py` 直接跑默认 27801；`start.py` 默认 27801 并覆盖 `serve_mod.PORT`。
 - 页面里的 `/__local/*` 只在 exe/本地服务下有效；纯静态托管（GitHub Pages）时这些按钮会失败，属预期。
 
 ### 10.6 UI 素材尺寸

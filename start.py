@@ -861,7 +861,8 @@ def start_serve(port, open_browser):
 
 def main():
     ap = argparse.ArgumentParser(description='一键启动 Arcaea 查分站')
-    ap.add_argument('--port', type=int, default=8000)
+    ap.add_argument('--port', type=int, default=27801,
+                    help='本地服务端口（默认 27801）')
     ap.add_argument('--fetch', action='store_true', help='强制重新抓取官方数据')
     ap.add_argument('--no-browser', action='store_true', help='不自动打开浏览器')
     ap.add_argument('--data-only', action='store_true', help='只准备数据，不启动服务')

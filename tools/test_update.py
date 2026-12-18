@@ -9,9 +9,11 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import http.server
 import socketserver
@@ -196,8 +198,13 @@ class TestExeReplace(unittest.TestCase):
                 txt = open(bat, encoding='utf-8').read()
                 # 等本进程退出
                 self.assertIn('timeout /t 2', txt)
-                # 改名旧 exe → 释放占用
+                # 改名旧 exe → 释放占用；判断条件必须是「旧文件已消失」，
+                # 这里曾经写成 if exist，改名成功后反而一直循环。
                 self.assertIn('ren', txt)
+                self.assertIn('if not exist', txt)
+                # 更新时默认结束残留旧进程（Python 侧 + 批处理兜底）
+                self.assertIn('taskkill', txt)
+                self.assertIn('gtr 20', txt)
                 # 新文件就位
                 self.assertIn('move /y', txt)
                 # 重启新 exe
@@ -206,6 +213,32 @@ class TestExeReplace(unittest.TestCase):
                 self.assertIn('del /f /q', txt)
             finally:
                 exe_upgrade.exe_dir = old_dir
+
+    def test_terminate_other_instances_by_image_name(self):
+        """同名旧进程会被结束，当前进程不受影响。"""
+        if os.name != 'nt':
+            self.skipTest('Windows only')
+        ping = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'),
+                            'System32', 'ping.exe')
+        if not os.path.isfile(ping):
+            self.skipTest('ping.exe not found')
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = os.path.join(tmp, 'ArcaeaUpdateTest_%d.exe' % os.getpid())
+            shutil.copyfile(ping, fake)
+            procs = [subprocess.Popen([fake, '-t', '127.0.0.1'],
+                                      stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL,
+                                      creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+                     for _ in range(2)]
+            time.sleep(0.3)
+            exe_upgrade.terminate_other_instances(fake)
+            for proc in procs:
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    self.fail('旧进程没有被结束')
+            self.assertTrue(all(proc.poll() is not None for proc in procs))
 
     def test_apply_exe_update_rejects_small_file(self):
         with tempfile.TemporaryDirectory() as tmp:

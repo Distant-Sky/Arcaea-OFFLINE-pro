@@ -957,9 +957,16 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
     #07060c;
 }
 .imgpreview-body img {
-  display: block; max-width: 100%; height: auto; border-radius: 10px;
+  display: block; max-width: 100%;
+  width: auto; height: auto; object-fit: contain;
+  border-radius: 8px;
   box-shadow: 0 24px 70px rgba(0,0,0,.65); user-select: none;
 }
+/* 横版图（BEST 50 / MAX 50 / PM 50）整张塞进一屏，不需要上下滚动 */
+.imgpreview-body.is-wide { align-items: center; overflow: hidden; }
+.imgpreview-body.is-wide img { max-height: calc(94vh - 132px); width: auto; }
+/* 元素带 hidden 时必须真的隐藏（否则生成中会露出裂图） */
+.imgpreview-body img[hidden], .imgpreview-body [hidden] { display: none !important; }
 .imgpreview-loading { color: var(--ink-dim); font-size: 13px; letter-spacing: .06em; padding: 80px 0; }
 .imgpreview-loading::after {
   content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 8px;

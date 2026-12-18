@@ -1269,7 +1269,7 @@ function lsItem(v, label) {
 const IMG_EXPORT = {
   pad: 32, headerH: 200, footerH: 52, groupH: 48,
   cols: 6, cardW: 250, cardH: 100, gapX: 10, gapY: 10,
-  maxPixels: 14e6,        // 约 56MB RGBA，避免超大等级导出时爆内存
+  maxPixels: 5e6,         // 约 20MB RGBA：编码更快，画质仍然够看
   maxSide: 32000,         // Canvas 单边硬上限
 };
 const EXPORT_IMG_CACHE = new Map();
@@ -1323,6 +1323,97 @@ function loadExportImage(src) {
   return EXPORT_IMG_CACHE.get(src);
 }
 
+/* 评级图原图偏暗，页面里靠 CSS 提亮。Canvas 的 ctx.filter 每次都会强制离屏渲染，
+   一打就是几十次，是掉帧元凶；改成每张评级图只提亮一次，缓存成 canvas 后直接 drawImage。 */
+const BRIGHT_GRADE_CACHE = new Map();
+
+function loadGradeCanvas(src) {
+  if (!BRIGHT_GRADE_CACHE.has(src)) {
+    BRIGHT_GRADE_CACHE.set(src, loadExportImage(src).then((im) => {
+      if (!im || !im.width) return im;
+      const cv = document.createElement('canvas');
+      cv.width = im.width;
+      cv.height = im.height;
+      const cx = cv.getContext('2d');
+      cx.filter = 'brightness(1.2) contrast(1.08)';
+      cx.drawImage(im, 0, 0);
+      return cv;
+    }));
+  }
+  return BRIGHT_GRADE_CACHE.get(src);
+}
+
+/* PNG 编码放在 Web Worker 里做：大图 toBlob 会把主线程按住 1 秒以上，
+   期间页面完全掉帧。这里把画布转成 ImageBitmap 丢给 worker，主线程只负责绘制。
+   不支持 OffscreenCanvas 的旧浏览器自动退回主线程 toBlob。 */
+let ENCODE_WORKER = null;
+let ENCODE_SEQ = 0;
+const ENCODE_PENDING = new Map();
+
+function getEncodeWorker() {
+  if (ENCODE_WORKER) return ENCODE_WORKER;
+  const src = `self.onmessage = async (e) => {
+    const { id, bitmap } = e.data;
+    try {
+      const oc = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const cx = oc.getContext('2d');
+      cx.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const blob = await oc.convertToBlob({ type: 'image/png' });
+      self.postMessage({ id, blob });
+    } catch (err) {
+      self.postMessage({ id, error: String(err) });
+    }
+  };`;
+  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  const w = new Worker(url);
+  w.onmessage = (e) => {
+    const { id, blob, error } = e.data;
+    const job = ENCODE_PENDING.get(id);
+    if (!job) return;
+    ENCODE_PENDING.delete(id);
+    if (blob) job.resolve(blob);
+    else job.fallback(error);
+  };
+  w.onerror = () => {
+    for (const [id, job] of ENCODE_PENDING) {
+      ENCODE_PENDING.delete(id);
+      job.fallback('worker error');
+    }
+    ENCODE_WORKER = null;
+  };
+  ENCODE_WORKER = w;
+  return w;
+}
+
+async function encodeCanvasPng(canvas) {
+  const mainThread = () => new Promise((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('画布生成失败'))), 'image/png');
+  });
+  if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined' || !window.createImageBitmap) {
+    return mainThread();
+  }
+  try {
+    const bitmap = await createImageBitmap(canvas);
+    return await new Promise((resolve, reject) => {
+      const id = ++ENCODE_SEQ;
+      const fallback = () => {
+        mainThread().then(resolve, reject);
+      };
+      ENCODE_PENDING.set(id, { resolve, reject, fallback });
+      try {
+        getEncodeWorker().postMessage({ id, bitmap }, [bitmap]);
+      } catch (err) {
+        ENCODE_PENDING.delete(id);
+        if (bitmap.close) bitmap.close();
+        fallback();
+      }
+    });
+  } catch (err) {
+    return mainThread();
+  }
+}
+
 function exportStamp() {
   const d = new Date();
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -1361,7 +1452,7 @@ function exportLossText(loss) {
   return loss < 10 ? loss.toFixed(1) : String(Math.round(loss));
 }
 
-function drawExportCard(ctx, imgs, item, x, y) {
+function drawExportCard(ctx, imgs, grades, item, x, y) {
   const { cardW: w, cardH: h } = IMG_EXPORT;
   const pad = 8;
   const chart = item.chart;
@@ -1446,14 +1537,11 @@ function drawExportCard(ctx, imgs, item, x, y) {
   /* 右上：评级图标 / PM·MAX 标记。
      垂直中心和分数对齐：分数 17.5px、基线 y+70，视觉中心约 y+64。 */
   if (item.gradeImg) {
-    const gim = imgs.get(item.gradeImg);
+    const gim = grades ? grades.get(item.gradeImg) : null;
     if (gim && gim.width && gim.height) {
       const gh = 30, gw = gh * gim.width / gim.height;
-      /* 游戏内评级图原始偏暗，页面上用 CSS 提亮；画布里同样补一下，不然导出后发灰 */
-      ctx.save();
-      ctx.filter = 'brightness(1.2) contrast(1.08)';
+      /* 评级图已在 loadGradeCanvas 里提亮过一次，这里直接画，不再走 ctx.filter */
       ctx.drawImage(gim, x + w - 10 - gw, y + 49, gw, gh);
-      ctx.restore();
     }
   } else if (item.maxed) {
     /* MAX 只用金色文字，不画任何框（和页面上带金色描边的卡片保持区别：
@@ -1593,26 +1681,295 @@ function drawExportFooter(ctx, W, H, info) {
   ctx.fillText(`${exportStamp()} · ${info.title}`, W - M, H - 21);
 }
 
+async function ensureExportFonts() {
+  /* 页面字体（Exo）是 @font-face 现载的：不等字体就绪，画布会退回系统字体 */
+  if (!document.fonts || !document.fonts.load) return;
+  await Promise.all([300, 400, 500, 600].map((w) =>
+    document.fonts.load(`${w} 16px Exo`).catch(() => null)));
+}
+
+/* ---------------- 玩家 Best 图（BEST 50 / MAX 50 / PM 50） ----------------
+   参照 yurisaki Player Bests 的紧凑排版：5 列 × 最多 10 行的一张横图，
+   头像、名字、PTT、TOP10/TOP50 均值都在图头，整张图一屏装得下，
+   不再是一张需要上下滚动才能看完的长网页。 */
+const BEST_IMG = {
+  W: 1600, pad: 40, headerH: 250, footerH: 46, bodyGap: 16,
+  cols: 5, cardW: 296, cardH: 58, gapX: 10, gapY: 6,
+  scale: 1.2, maxPixels: 3e6,
+};
+
+function playerBestAverages() {
+  const b = (state.player.best50 || []);
+  const avg = (arr) => (arr.length ? arr.reduce((s, x) => s + (x.ptt || 0), 0) / arr.length : 0);
+  return { top10: avg(b.slice(0, 10)), top50: avg(b.slice(0, 50)) };
+}
+
+function drawCoverImage(ctx, im, x, y, w, h) {
+  if (!im || !im.width || !im.height) return false;
+  const s = Math.max(w / im.width, h / im.height);
+  const sw = w / s, sh = h / s;
+  ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h);
+  return true;
+}
+
+function drawBestHeader(ctx, W, opts, imgs) {
+  const H = BEST_IMG.headerH, M = BEST_IMG.pad;
+  const p = state.player;
+
+  ctx.fillStyle = '#0b0912';
+  ctx.fillRect(0, 0, W, H);
+
+  /* 背景用第一名封面铺满再压暗（和参考图的角色背景同一个思路） */
+  const cover = opts.coverJacket ? imgs.get(opts.coverJacket) : null;
+  if (cover) {
+    ctx.save();
+    ctx.globalAlpha = .62;
+    drawCoverImage(ctx, cover, 0, 0, W, H);
+    ctx.restore();
+  }
+  const shadeY = ctx.createLinearGradient(0, 0, 0, H);
+  shadeY.addColorStop(0, 'rgba(9,7,15,.34)');
+  shadeY.addColorStop(.55, 'rgba(9,7,15,.74)');
+  shadeY.addColorStop(1, '#0b0912');
+  ctx.fillStyle = shadeY;
+  ctx.fillRect(0, 0, W, H);
+  const shadeX = ctx.createLinearGradient(0, 0, W, 0);
+  shadeX.addColorStop(0, 'rgba(8,6,14,.80)');
+  shadeX.addColorStop(.55, 'rgba(8,6,14,.34)');
+  shadeX.addColorStop(1, 'rgba(8,6,14,.10)');
+  ctx.fillStyle = shadeX;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.font = imgFont(10, 500);
+  ctx.fillText('ARCAEA · 查分台', M, 34);
+  ctx.fillStyle = '#fff';
+  ctx.font = imgFont(32, 600);
+  ctx.fillText(opts.title, M, 76);
+
+  /* 玩家：头像 + 名字 + 数据来源 */
+  const av = 44, ax = M, ay = 100;
+  canvasRoundRect(ctx, ax, ay, av, av, 10);
+  ctx.fillStyle = 'rgba(255,255,255,.10)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const name = currentExportName();
+  ctx.fillStyle = '#fff';
+  ctx.font = imgFont(19, 600);
+  ctx.textAlign = 'center';
+  ctx.fillText((name || '?').slice(0, 1).toUpperCase(), ax + av / 2, ay + av / 2 + 7);
+  ctx.textAlign = 'left';
+
+  ctx.font = imgFont(21, 600);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(textEllipsis(ctx, name, 330), ax + av + 14, ay + 21);
+  ctx.font = imgFont(9.5, 400);
+  ctx.fillStyle = 'rgba(200,193,218,.72)';
+  const srcLabel = state.demoMode ? '示例数据' : (activeSlot ? slotLabel(activeSlot) : '本地存档');
+  ctx.fillText(srcLabel, ax + av + 14, ay + 37);
+
+  /* PTT 大号 */
+  ctx.font = imgFont(30, 600);
+  ctx.fillStyle = '#f6efff';
+  ctx.fillText(p.total ? p.total.toFixed(3) : '0.000', M, 198);
+  ctx.font = imgFont(9, 500);
+  ctx.fillStyle = 'rgba(200,193,218,.6)';
+  ctx.fillText('POTENTIAL', M, 214);
+
+  /* 右列统计 */
+  const stats = playerBestAverages();
+  const rx = W - M;
+  ctx.textAlign = 'right';
+  ctx.font = imgFont(9.5, 500);
+  ctx.fillStyle = 'rgba(200,193,218,.65)';
+  ctx.fillText('BEST TOP10 AVG', rx, 50);
+  ctx.font = imgFont(20, 600);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(stats.top10 ? stats.top10.toFixed(3) : '—', rx, 74);
+
+  ctx.font = imgFont(9.5, 500);
+  ctx.fillStyle = 'rgba(200,193,218,.65)';
+  ctx.fillText('BEST TOP50 AVG', rx, 106);
+  ctx.font = imgFont(20, 600);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(stats.top50 ? stats.top50.toFixed(3) : '—', rx, 130);
+
+  const maxTxt = p.pmMax != null ? p.pmMax : '—';
+  const acc = p.avgAcc ? (p.avgAcc * 100).toFixed(3) + '%' : '—';
+  ctx.font = imgFont(9.5, 400);
+  ctx.fillStyle = 'rgba(205,198,222,.8)';
+  ctx.fillText(`已游玩 ${p.played.length} · PM ${p.pm} · MAX ${maxTxt} · 平均准度 ${acc}`, rx, 162);
+
+  if (opts.subtitle) {
+    ctx.font = imgFont(9.5, 400);
+    ctx.fillStyle = 'rgba(205,198,222,.7)';
+    ctx.fillText(opts.subtitle, rx, 186);
+  }
+
+  ctx.strokeStyle = 'rgba(255,255,255,.09)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(M, H - 14);
+  ctx.lineTo(W - M, H - 14);
+  ctx.stroke();
+}
+
+function drawBestCard(ctx, imgs, grades, item, x, y) {
+  const { cardW: w, cardH: h } = BEST_IMG;
+  const chart = item.chart;
+
+  canvasRoundRect(ctx, x, y, w, h, 6);
+  ctx.fillStyle = 'rgba(22,18,34,.93)';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  /* 统一普通细边，不描金框（金色只用在 MAX 文字 / 分数 / 进度条上） */
+  ctx.strokeStyle = 'rgba(255,255,255,.09)';
+  ctx.stroke();
+
+  /* 封面 */
+  const js = 46, jx = x + 6, jy = y + 6;
+  ctx.save();
+  canvasRoundRect(ctx, jx, jy, js, js, 4);
+  ctx.clip();
+  const im = imgs.get(item.jacket);
+  if (im && im.width && im.height) {
+    const side = Math.min(im.width, im.height);
+    ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, jx, jy, js, js);
+  } else {
+    ctx.fillStyle = '#241d36';
+    ctx.fillRect(jx, jy, js, js);
+  }
+  ctx.restore();
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const bx = jx + js + 9;
+  const maxW = x + w - 38 - bx;
+
+  ctx.font = imgFont(11.5, 500);
+  ctx.fillStyle = '#f2eefb';
+  ctx.fillText(textEllipsis(ctx, chartDisplayTitle(chart), maxW), bx, y + 20);
+
+  ctx.font = imgFont(14.5, 600);
+  ctx.fillStyle = item.maxed ? '#ffe3a4' : '#ffffff';
+  ctx.fillText(item.played ? fmtScore(normScore(item.score, chart.notes)) : '未游玩', bx, y + 39);
+
+  ctx.font = imgFont(8.5, 400);
+  ctx.fillStyle = 'rgba(192,185,212,.85)';
+  let meta = '';
+  if (item.played && item.hasConst) meta += `PTT ${scoreToPtt(chart.constant, item.score, chart.notes).toFixed(2)}`;
+  if (item.hasConst) meta += `${meta ? ' · ' : ''}定数 ${chart.constant.toFixed(1)}`;
+  if (item.loss != null && item.loss > 0) meta += ` · 失分 ${exportLossText(item.loss)}`;
+  if (meta) ctx.fillText(textEllipsis(ctx, meta, maxW), bx, y + 51);
+
+  /* 名次 */
+  if (item.rank) {
+    ctx.font = imgFont(9.5, 600);
+    ctx.fillStyle = item.rank <= 10 ? '#ffd77a' : 'rgba(205,198,222,.8)';
+    ctx.textAlign = 'right';
+    ctx.fillText('#' + item.rank, x + w - 8, y + 17);
+    ctx.textAlign = 'left';
+  }
+
+  /* 右下角：评级图标 / MAX / PM */
+  const gr = item.gradeImg ? grades.get(item.gradeImg) : null;
+  if (gr && gr.width) {
+    const gh = 15, gw = (gh * gr.width) / gr.height;
+    ctx.drawImage(gr, x + w - 8 - gw, y + 36, gw, gh);
+  } else if (item.maxed || item.pm) {
+    ctx.font = imgFont(8.5, 600);
+    ctx.fillStyle = item.maxed ? '#ffd77a' : '#ffb8dc';
+    ctx.textAlign = 'right';
+    ctx.fillText(item.maxed ? 'MAX' : 'PM', x + w - 8, y + 50);
+    ctx.textAlign = 'left';
+  }
+
+  /* 底部进度条 */
+  if (item.played && item.hasNotes) {
+    const ratio = Math.max(0, Math.min(1, normScore(item.score, chart.notes) / maxScoreOf(chart.notes)));
+    ctx.fillStyle = item.maxed ? '#ffd77a' : (item.pm ? '#f0a8cc' : '#8fb4ff');
+    ctx.fillRect(x + 6, y + h - 3, (w - 12) * ratio, 2);
+  }
+}
+
+function drawBestFooter(ctx, W, H) {
+  const M = BEST_IMG.pad;
+  ctx.textAlign = 'left';
+  ctx.font = imgFont(9, 400);
+  ctx.fillStyle = 'rgba(170,163,190,.55)';
+  ctx.fillText(exportStamp(), M, H - 17);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(170,163,190,.55)';
+  ctx.fillText('Generated by Arcaea 查分台 · 本地生成', W - M, H - 17);
+}
+
+async function renderPlayerBestsImage(opts) {
+  const IMG = BEST_IMG;
+  const items = opts.items || [];
+  await ensureExportFonts();
+
+  const jackets = Array.from(new Set(items.map((it) => it.jacket).filter(Boolean)));
+  const gradeUrls = Array.from(new Set(items.map((it) => it.gradeImg).filter(Boolean)));
+  const imgs = new Map();
+  const grades = new Map();
+  await Promise.all([
+    ...jackets.map(async (u) => imgs.set(u, await loadExportImage(u))),
+    ...gradeUrls.map(async (u) => grades.set(u, await loadGradeCanvas(u))),
+  ]);
+
+  const rows = Math.max(1, Math.ceil(items.length / IMG.cols));
+  const bodyTop = IMG.headerH + IMG.bodyGap;
+  const W = IMG.W;
+  const H = bodyTop + rows * IMG.cardH + (rows - 1) * IMG.gapY + IMG.footerH;
+
+  const S = Math.min(IMG.scale, Math.sqrt(IMG.maxPixels / (W * H)));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * S);
+  cv.height = Math.round(H * S);
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+
+  ctx.fillStyle = '#0b0912';
+  ctx.fillRect(0, 0, W, H);
+
+  drawBestHeader(ctx, W, {
+    title: opts.title,
+    subtitle: opts.subtitle,
+    coverJacket: items[0] && items[0].jacket,
+  }, imgs);
+
+  for (let i = 0; i < items.length; i++) {
+    const col = i % IMG.cols;
+    const row = Math.floor(i / IMG.cols);
+    const x = IMG.pad + col * (IMG.cardW + IMG.gapX);
+    const y = bodyTop + row * (IMG.cardH + IMG.gapY);
+    drawBestCard(ctx, imgs, grades, items[i], x, y);
+  }
+
+  drawBestFooter(ctx, W, H);
+
+  return encodeCanvasPng(cv);
+}
+
 async function renderChartsImage(opts) {
   const { groups, title, subtitle, name, ptt, stats } = opts;
   const IMG = IMG_EXPORT;
-  /* 页面字体（Exo）是 @font-face 现载的：不等字体就绪，画布会退回系统字体 */
-  if (document.fonts && document.fonts.load) {
-    await Promise.all([300, 400, 500, 600].map((w) =>
-      document.fonts.load(`${w} 16px Exo`).catch(() => null)));
-  }
+  await ensureExportFonts();
   const items = [];
   groups.forEach((g) => g.items.forEach((it) => items.push(it)));
 
-  /* 预载所有封面 / 评级图标 */
-  const urls = [];
-  items.forEach((it) => {
-    urls.push(it.jacket);
-    if (it.gradeImg) urls.push(it.gradeImg);
-  });
-  const uniq = Array.from(new Set(urls.filter(Boolean)));
+  /* 预载所有封面 / 评级图（评级图已提前提亮成 canvas） */
+  const jackets = Array.from(new Set(items.map((it) => it.jacket).filter(Boolean)));
+  const gradeUrls = Array.from(new Set(items.map((it) => it.gradeImg).filter(Boolean)));
   const imgs = new Map();
-  await Promise.all(uniq.map(async (u) => { imgs.set(u, await loadExportImage(u)); }));
+  const grades = new Map();
+  await Promise.all([
+    ...jackets.map(async (u) => imgs.set(u, await loadExportImage(u))),
+    ...gradeUrls.map(async (u) => grades.set(u, await loadGradeCanvas(u))),
+  ]);
 
   const W = IMG.pad * 2 + IMG.cols * IMG.cardW + (IMG.cols - 1) * IMG.gapX;
   let contentTop = IMG.headerH + 10;
@@ -1669,18 +2026,13 @@ async function renderChartsImage(opts) {
       const row = Math.floor(i / IMG.cols);
       const cx = IMG.pad + col * (IMG.cardW + IMG.gapX);
       const cy = cardsTop + row * (IMG.cardH + IMG.gapY);
-      drawExportCard(ctx, imgs, group.items[i], cx, cy);
+      drawExportCard(ctx, imgs, grades, group.items[i], cx, cy);
     }
   }
 
   drawExportFooter(ctx, W, H, { title });
 
-  return new Promise((resolve, reject) => {
-    cv.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error('画布过大，浏览器无法生成图片'));
-    }, 'image/png');
-  });
+  return encodeCanvasPng(cv);
 }
 
 /* ---------------- 图片预览层 ----------------
@@ -1705,6 +2057,9 @@ function openImagePreview(title) {
   const img = $('#ip-img');
   img.hidden = true;
   img.removeAttribute('src');
+  img.dataset.wide = '';
+  const body = document.querySelector('.imgpreview-body');
+  if (body) body.classList.remove('is-wide');
   const dl = $('#ip-download');
   if (dl) dl.disabled = true;
   return token;
@@ -1718,6 +2073,10 @@ function showImagePreview(token, blob, filename) {
   previewState.filename = filename;
   const img = $('#ip-img');
   img.onload = () => {
+    const wide = img.naturalWidth >= img.naturalHeight * 1.05;
+    img.dataset.wide = wide ? '1' : '';
+    const body = document.querySelector('.imgpreview-body');
+    if (body) body.classList.toggle('is-wide', wide);
     const mb = blob.size / 1048576;
     const sub = $('#ip-sub');
     if (sub) {
@@ -1776,10 +2135,10 @@ function downloadPreviewImage() {
 function bindImagePreview() {
   const overlay = $('#imgpreview');
   if (!overlay) return;
-  /* 只有「图片本身」和「功能按钮」不触发关闭，其余空白处点击 = 返回查分站 */
+  /* 只有点「预览层外的暗色背景」才返回查分站；
+     点面板本身（包括生成中）不关闭，避免误触打断生成。 */
   overlay.addEventListener('click', (e) => {
-    if (e.target.closest('#ip-img') || e.target.closest('button') || e.target.closest('a')) return;
-    closeImagePreview();
+    if (e.target === overlay) closeImagePreview();
   });
   $('#ip-close').addEventListener('click', closeImagePreview);
   $('#ip-download').addEventListener('click', downloadPreviewImage);
@@ -1799,15 +2158,12 @@ async function exportChartsImage(kind) {
     toast('先载入成绩，才能导出图片');
     return;
   }
-  let groups, title, subtitle, base;
+  let groups, title, subtitle, base, best = null;
   if (kind === 'b50') {
     if (!p.best50.length) { toast('还没有 Best 50 成绩'); return; }
-    groups = [{
-      label: 'BEST 50',
-      items: p.best50.map((it, i) => exportItem(it.chart, it.score, i + 1)),
-    }];
-    title = 'Best 50';
-    subtitle = '按 PTT 降序';
+    best = { items: p.best50.map((it, i) => exportItem(it.chart, it.score, i + 1)) };
+    title = 'BEST 50';
+    subtitle = `按 PTT 降序 · ${p.best50.length} 张`;
     base = 'Arcaea_B50';
   } else if (kind === 'level') {
     const lv = state.level;
@@ -1855,10 +2211,7 @@ async function exportChartsImage(kind) {
     const diffLabel = f < 0 ? '主要难度' : (RC_NAME[f] || ('难度 ' + f));
     const diffShort = f < 0 ? 'MAIN' : String(RC_NAME[f] || ('RC' + f)).replace(/\+/g, 'plus');
     const kindLabel = isMax ? 'MAX' : 'PM';
-    groups = [{
-      label: `${diffLabel} · ${kindLabel} 50`,
-      items: sorted.map((c, i) => exportItem(c, scoreOf(c), i + 1)),
-    }];
+    best = { items: sorted.map((c, i) => exportItem(c, scoreOf(c), i + 1)) };
     title = isMax ? 'MAX 50' : 'PM 50';
     subtitle = `${diffLabel} · 按定数降序 · ${sorted.length} 张`
       + (picked.length > sorted.length ? `（共 ${picked.length} 张，显示前 50）` : '（不足 50，全部显示）')
@@ -1871,12 +2224,16 @@ async function exportChartsImage(kind) {
   /* 先开预览（显示生成中），生成完再挂图；期间用户关掉预览就丢弃结果 */
   const token = openImagePreview(title);
   try {
-    const blob = await renderChartsImage({
-      groups, title, subtitle,
-      name: currentExportName(),
-      ptt: p.total.toFixed(3),
-      stats: playerStatsText(),
-    });
+    /* BEST 50 / MAX 50 / PM 50 用紧凑横版（参考 yurisaki 排版，一屏看全）；
+       按等级仍然是分组长图。 */
+    const blob = best
+      ? await renderPlayerBestsImage({ title, subtitle, items: best.items })
+      : await renderChartsImage({
+          groups, title, subtitle,
+          name: currentExportName(),
+          ptt: p.total.toFixed(3),
+          stats: playerStatsText(),
+        });
     showImagePreview(token, blob, filename);
   } catch (err) {
     console.error(err);

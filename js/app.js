@@ -2065,7 +2065,7 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
   }
 
   /* 右下角难度色三角 */
-  drawDiffCorner(ctx, chart, x, y, w, h, 11, 6);
+  drawDiffCorner(ctx, chart, x, y, w, h, 16, 7);
 }
 
 function drawBestFooter(ctx, W, H) {
@@ -2134,7 +2134,7 @@ async function renderPlayerBestsImage(opts) {
 const LEVEL_IMG = {
   pad: 32,
   cw: 112,       // 卡宽 = 曲绘边长
-  cardH: 174,    // 曲绘 112 + 曲名/分数/失分文字区 62
+  cardH: 150,    // 曲绘 112 + 分数区 38（失分改到封面右下角，不再占文字行）
   gap: 8,
   headerH: 200, footerH: 52,
   cols: 9,       // 每行 9 张（用户要求）
@@ -2215,49 +2215,61 @@ function drawLevelCard(ctx, imgs, item, x, y) {
   }
   ctx.restore();
 
-  /* 曲名：两行 */
+  /* 难度角标放在曲绘右下角，失分数字直接写在角标上（不再单独占一行）。
+     角标先画，再把数字压在上面；深色描边保证在绿色/蓝色牌面上也能看清。 */
+  drawDiffCorner(ctx, chart, x, y, cw, cw, 26, 8);
+  if (item.loss != null) {
+    const lossText = exportLossText(item.loss);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    let fs = 9.5;
+    ctx.font = imgFont(fs, 700);
+    const maxLossW = 18;
+    while (ctx.measureText(lossText).width > maxLossW && fs > 7.5) {
+      fs -= 0.5;
+      ctx.font = imgFont(fs, 700);
+    }
+    const tx = x + cw - 4, ty = y + cw - 4;
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(9, 7, 15, .62)';
+    ctx.strokeText(lossText, tx, ty);
+    ctx.fillStyle = 'rgba(255, 255, 255, .96)';
+    ctx.fillText(lossText, tx, ty);
+    ctx.textAlign = 'left';
+  }
+
+  /* 简化卡片不再显示曲名：封面本身足够辨识，把省下的空间留给分数。
+     分数：MAX / MAX-xx / 普通分数；异常物量紧跟在 PM/MAX 分数右侧。 */
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = imgFont(9.5, 500);
-  ctx.fillStyle = '#f2eefb';
-  const [l1, l2] = wrapTitleLines(ctx, chartDisplayTitle(chart), cw - 12);
-  ctx.fillText(l1, x + 6, y + cw + 13);
-  if (l2) ctx.fillText(l2, x + 6, y + cw + 25);
-
-  /* 分数：MAX / MAX-xx / 普通分数 */
-  ctx.font = imgFont(12, 600);
   const score = normScore(item.score, chart.notes);
-  if (item.maxed) {
-    ctx.fillStyle = '#ffe3a4';
-    ctx.fillText('MAX', x + 6, y + cw + 42);
-  } else if (item.pm) {
-    const gap = Math.max(0, Math.round(maxScoreOf(chart.notes) - score));
-    ctx.fillStyle = '#ffd0e6';
-    ctx.fillText(`MAX-${gap}`, x + 6, y + cw + 42);
-  } else {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(fmtScore(score), x + 6, y + cw + 42);
-  }
+  const scoreBaseline = y + cw + 30;
+  ctx.font = imgFont(16, 600);
+  const scoreText = item.maxed ? 'MAX'
+    : item.pm ? `MAX-${Math.max(0, Math.round(maxScoreOf(chart.notes) - score))}`
+      : fmtScore(score);
+  ctx.fillStyle = item.maxed ? '#ffe3a4' : (item.pm ? '#ffd0e6' : '#ffffff');
+  ctx.fillText(scoreText, x + 6, scoreBaseline);
 
-  /* 底部信息：失分（和页面卡片 / 查分表 N 列同一口径，含服务器异常物量），
-     异常物量只在 PM / MAX 时追加，普通成绩不额外占位。
-     MAX 的失分为 0 也保留，保证每张简化卡片都有失分这一项。 */
-  ctx.font = imgFont(8.5, 500);
-  let footX = x + 6;
-  if (item.loss != null) {
-    const lossText = `失分 ${exportLossText(item.loss)}`;
-    ctx.fillStyle = 'rgba(201, 182, 255, .95)';
-    ctx.fillText(lossText, footX, y + cw + 57);
-    footX += ctx.measureText(lossText).width + 7;
-  }
   if (item.anomaly > 0 && (item.maxed || item.pm)) {
-    ctx.fillStyle = 'rgba(255, 255, 255, .78)';
-    ctx.fillText(`异常 +${item.anomaly}`, footX, y + cw + 57);
+    /* 和 MAX-xx 同一行；空间不够时压缩异常文字字号，优先保证不截断。 */
+    const scoreW = ctx.measureText(scoreText).width;
+    let anomalyText = `异常 +${item.anomaly}`;
+    let anomalyFont = 8.5;
+    const maxAnomalyW = cw - 12 - scoreW - 5;
+    ctx.font = imgFont(anomalyFont, 500);
+    while (ctx.measureText(anomalyText).width > maxAnomalyW && anomalyFont > 7) {
+      anomalyFont -= 0.5;
+      ctx.font = imgFont(anomalyFont, 500);
+    }
+    if (ctx.measureText(anomalyText).width > maxAnomalyW) {
+      anomalyText = `+${item.anomaly}`;
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, .72)';
+    ctx.fillText(anomalyText, x + 6 + scoreW + 5, scoreBaseline);
   }
 
-  /* 右下角难度色三角 */
-  drawDiffCorner(ctx, chart, x, y, cw, cardH, 15, 8);
-}
+  }
 
 async function renderLevelSheetImage(opts) {
   const { items, title, subtitle, name, ptt, stats } = opts;

@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.3.5",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.5/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.5/ArcaeaOFFLINEpro.exe",
+  "version": "1.3.6",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.6/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.6/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.5/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.6/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "1fba04c533d09d76e1732518c53b5adbb93c704b88f8b9c3da3e669ea4030671",
+  "sha256": "bcc9d38a2c727de4ba4c7fd9f8c6b30b20b069795928b75db05b3d5bd6e0402f",
   "codeChanged": true,
-  "notes": "1) 等级导出简化卡片：难度角标移到曲绘右下角并放大，失分数字直接写在角标上，不再显示歌名，分数字号放大、卡片更短；2) 异常物量紧跟 MAX-xx 显示，不再挂在失分旁；3) B50 导出难度角标同步放大。"
+  "notes": "1) 新增从旧 8000 端口迁移浏览器缓存：载入成绩 → 本地缓存 → 尝试读取 8000 旧缓存；2) 放大导出图片的谱面卡片难度角标（B50 / MAX50 / PM50 / 按等级），等级卡失分数字同步放大；3) 默认端口改为 27801，避免 8000 被其他程序占用。"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797576193
+  "updatedAt": 1797579006
  },
  "files": [
   {

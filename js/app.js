@@ -36,13 +36,14 @@ const DIFF_UI = {
 /* INS 徽章：游戏 7.x 结果页的 max-recall-ins 原图，与 BYD 同一套牌面裁剪 */
 const DIFF_UI_INS = { file: 'diff_maxrecall_ins', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 };
 
-/* 难度色：卡片右下角的三角标记用这套颜色（和 CSS 的 --past/--present/... 一致） */
+/* 难度色：与游戏内难度牌的主色对应（PST 蓝 / PRS 绿 / FTR 品红 / BYD 红 / ETR 紫罗兰），
+   卡片右下角的三角标记和导出图都用这套颜色。 */
 const DIFF_COLORS = {
   0: '#3f9ee0',   // PAST
-  1: '#9a6be0',   // PRESENT
-  2: '#c0397c',   // FUTURE
-  3: '#c8452f',   // BEYOND
-  4: '#7f5bd8',   // ETERNAL
+  1: '#8fbf4a',   // PRESENT
+  2: '#b04a86',   // FUTURE
+  3: '#cf3b3b',   // BEYOND
+  4: '#8a76c9',   // ETERNAL
 };
 const DIFF_COLOR_INS = '#d9a441';
 function diffColorOf(chart) {

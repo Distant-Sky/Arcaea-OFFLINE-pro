@@ -90,12 +90,36 @@ function jacketUrl(song, rc) {
 function bgUrl(name) { return CFG.assetBase + 'img/world/' + name + '.jpg'; }
 
 /* 某个谱面实际显示的曲名。
-   BYD / ETR 有可能是另一首歌（songlist 里该难度带 title_localized），
-   例如 PRAGMATISM 的 BYD 叫 PRAGMATISM -RESURRECTION-。 */
+   有日文标题就用日文（例如 Flyburg and Endroll → フライブルクとエンドロウル），
+   没有就保持英文原名；zh/ko 那几条只是拉丁转写，不再参与。 */
+function localizedSongTitle(titles, fallback) {
+  if (titles && typeof titles.ja === 'string' && titles.ja.trim()) return titles.ja;
+  return fallback || '';
+}
+function songTitleOf(song) {
+  if (!song) return '';
+  return localizedSongTitle(song.titles, song.title);
+}
 function chartDisplayTitle(chart) {
   if (!chart) return '';
   if (chart.titleOverride) return chart.titleOverride;
-  return (chart.song && chart.song.title) || '';
+  return songTitleOf(chart.song);
+}
+
+/* 搜索用：本地化标题 + 原始标题 + 所有语言标题都能命中（打英文也能搜到日文名） */
+function chartSearchText(chart) {
+  if (!chart) return '';
+  const parts = [chartDisplayTitle(chart)];
+  const song = chart.song;
+  if (song) {
+    if (song.title) parts.push(song.title);
+    if (song.titles) {
+      for (const v of Object.values(song.titles)) {
+        if (typeof v === 'string' && v) parts.push(v);
+      }
+    }
+  }
+  return parts.join('\n').toLowerCase();
 }
 function diffUi(rc, ins) {
   if (ins) return DIFF_UI_INS;
@@ -1142,7 +1166,7 @@ function filterCharts(all, q, onlyUnplayed, sort) {
   if (q) {
     const needle = q.toLowerCase();
     charts = charts.filter((c) => {
-      const t = chartDisplayTitle(c).toLowerCase();
+      const t = chartSearchText(c);
       return t.includes(needle) || (packOf(c.song) || '').toLowerCase().includes(needle);
     });
   }
@@ -2514,7 +2538,7 @@ function renderAnomalyTable() {
     const lossHTML = !played ? '<span class="dim">未游玩</span>'
       : (loss == null ? '<span class="dim">—</span>' : loss.toFixed(2));
     return `<tr class="${played ? 'hit' : ''}">
-      <td class="an-title" title="${esc(chart.song.title)}">${esc(chart.song.title)}</td>
+      <td class="an-title" title="${esc(chartDisplayTitle(chart))}">${esc(chartDisplayTitle(chart))}</td>
       <td>${diffBadge(chart.rc, chart.levelLabel, 0.38, chart.ins)}</td>
       <td class="mono">${chart.notes}</td>
       <td class="mono an-extra">+${extra}</td>

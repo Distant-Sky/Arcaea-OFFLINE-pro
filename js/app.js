@@ -36,8 +36,9 @@ const DIFF_UI = {
 /* INS 徽章：游戏 7.x 结果页的 max-recall-ins 原图，与 BYD 同一套牌面裁剪 */
 const DIFF_UI_INS = { file: 'diff_maxrecall_ins', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 };
 
-/* 难度色：与游戏内难度牌的主色对应（PST 蓝 / PRS 绿 / FTR 品红 / BYD 红 / ETR 紫罗兰），
-   卡片右下角的三角标记和导出图都用这套颜色。 */
+/* 难度色：与游戏内难度牌的主色对应（PST 蓝 / PRS 绿 / FTR 品红 / BYD 红 / ETR 紫罗兰）。
+   现在只用在导出图右下角的三角标记上；主界面卡片不再画这个标记。
+   INS 的徽章本身是深蓝牌面，不再使用黄色。 */
 const DIFF_COLORS = {
   0: '#3f9ee0',   // PAST
   1: '#8fbf4a',   // PRESENT
@@ -45,7 +46,7 @@ const DIFF_COLORS = {
   3: '#cf3b3b',   // BEYOND
   4: '#8a76c9',   // ETERNAL
 };
-const DIFF_COLOR_INS = '#d9a441';
+const DIFF_COLOR_INS = '#3f56b8';
 function diffColorOf(chart) {
   if (chart && chart.ins) return DIFF_COLOR_INS;
   return DIFF_COLORS[chart ? chart.rc : 2] || DIFF_COLORS[2];
@@ -1051,7 +1052,6 @@ function cardHTML(chart, opt) {
       <div class="cc-meta cc-foot">定数 ${constText} · 物量 ${notesText}${anomalyHTML}${lossHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
       ${bar}
     </div>
-    <i class="cc-diff-flag" style="--flag:${diffColorOf(chart)}" title="${esc(rcName(chart))}"></i>
   </article>`;
 }
 
@@ -1190,9 +1190,59 @@ function filterCharts(all, q, onlyUnplayed, sort) {
   return applySort(charts, sort);
 }
 
+/* 按定数分层：同一标级内，每个定数一个组（参考 yurisaki 的组面板）。
+   组顺序默认按定数降序；点「定数」排序时跟随升/降序。
+   组内按当前排序；按定数排序时组内改用 PTT 降序，避免未游玩混在已游玩中间。 */
+function groupChartsByConstant(charts, sort) {
+  const groups = new Map();
+  charts.forEach((c) => {
+    const hasConst = Number.isFinite(c.constant) && c.constant > 0;
+    const key = hasConst ? c.constant.toFixed(1) : '?';
+    if (!groups.has(key)) {
+      groups.set(key, {
+        constant: hasConst ? Number(c.constant.toFixed(1)) : null,
+        charts: [],
+      });
+    }
+    groups.get(key).charts.push(c);
+  });
+  const list = Array.from(groups.values());
+  /* 按定数排序时，组内按 PTT 降序：组顺序体现定数，组内仍然先看高分/高 PTT，
+     不要按曲目编号把未游玩和已游玩混在一起。 */
+  if (sort.key === 'const') {
+    list.forEach((g) => { g.charts = applySort(g.charts, { key: 'ptt', dir: 'desc' }); });
+  }
+  const dir = sort.key === 'const' && sort.dir === 'asc' ? 1 : -1;
+  list.sort((a, b) => {
+    if (a.constant == null && b.constant == null) return 0;
+    if (a.constant == null) return 1;       // 未收录定数永远排最后
+    if (b.constant == null) return -1;
+    return (a.constant - b.constant) * dir;
+  });
+  return list;
+}
+
+function constGroupsHTML(groups) {
+  return `<div class="const-groups">${groups.map((g) => {
+    const total = g.charts.length;
+    const played = g.charts.filter((c) => scoreOf(c) !== 0).length;
+    const num = g.constant == null ? '?' : g.constant.toFixed(1);
+    return `<section class="const-group" aria-label="定数 ${esc(num)}">
+      <div class="const-rail">
+        <span class="const-kicker">定数</span>
+        <span class="const-num">${esc(num)}</span>
+        <span class="const-count"><b>${total}</b> 张<br><b>${played}</b> 已游</span>
+      </div>
+      <div class="const-panel">
+        <div class="const-cards">${g.charts.map((c) => cardHTML(c, { showPtt: true })).join('')}</div>
+      </div>
+    </section>`;
+  }).join('')}</div>`;
+}
+
 /* 通用：把一组谱面渲染到卡片列表（含搜索 / 未游玩筛选 / 排序 / 概要） */
 function renderChartList(opt) {
-  const { all, q, onlyUnplayed, sort, cardsEl, summaryEl, noteLead } = opt;
+  const { all, q, onlyUnplayed, sort, cardsEl, summaryEl, noteLead, groupByConstant } = opt;
   const charts = filterCharts(all, q, onlyUnplayed, sort);
 
   const playedAll = all.filter((c) => scoreOf(c) !== 0);
@@ -1214,8 +1264,18 @@ function renderChartList(opt) {
   const shown = q || onlyUnplayed
     ? `（筛选后显示 ${charts.length} / ${all.length} 张）`
     : `（共 ${all.length} 张，全部列出）`;
+  const sortName = { ptt: 'PTT', loss: '失分', score: '分数', const: '定数' }[sort.key] || 'PTT';
+  const orderNote = groupByConstant
+    ? (sort.key === 'const'
+      ? ` · 按定数${sort.dir === 'asc' ? '升序' : '降序'}分层，组内按 PTT 降序`
+      : ` · 按定数分层，组内按 ${sortName} ${sort.dir === 'asc' ? '升序' : '降序'}`)
+    : '';
+  cardsEl.classList.toggle('is-grouped', !!groupByConstant);
   cardsEl.innerHTML = charts.length
-    ? `<div class="list-note">${esc(noteLead)} ${esc(shown)}</div>` + charts.map((c) => cardHTML(c, { showPtt: true })).join('')
+    ? `<div class="list-note">${esc(noteLead + orderNote)} ${esc(shown)}</div>`
+      + (groupByConstant
+        ? constGroupsHTML(groupChartsByConstant(charts, sort))
+        : charts.map((c) => cardHTML(c, { showPtt: true })).join(''))
     : emptyHTML('没有符合条件的谱面', '换个条件，或清空搜索/筛选试试。');
 }
 
@@ -1255,6 +1315,7 @@ function renderLevel() {
     summaryEl: $('#level-summary'),
     summaryHead: [lsItem(unknown ? '?' : levelToLabel(lv), '标级')],
     noteLead: unknown ? '标级 ?（未收录谱面）' : `标级 ${levelToLabel(lv)}`,
+    groupByConstant: state.levelSort.key === 'const',
   });
 }
 
@@ -1331,7 +1392,7 @@ function canvasRoundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/* 谱面卡片右下角的难度三角：颜色对应 PST/PRS/FTR/BYD/ETR（INS 金色） */
+/* 导出图谱面卡片右下角的难度三角：颜色对应 PST/PRS/FTR/BYD/ETR（INS 深蓝，对齐 INS 徽章） */
 function drawDiffCorner(ctx, chart, x, y, w, h, size, radius) {
   ctx.save();
   canvasRoundRect(ctx, x, y, w, h, radius || 0);
@@ -1469,6 +1530,29 @@ async function encodeCanvasPng(canvas) {
   }
 }
 
+/* 等级图上传 QQ 有 12MB 限制：先按 1.5× 渲染，若 PNG 仍超限，
+   就按面积比例逐步缩小画布再编码，直到低于上限。
+   只缩小、不转 JPEG，保持 PNG 的文字边缘；目标留一点余量（11.2MiB）。 */
+async function encodeCanvasPngUnder(canvas, maxBytes) {
+  let blob = await encodeCanvasPng(canvas);
+  let scale = 1;
+  while (blob.size > maxBytes && scale > 0.2) {
+    const ratio = Math.sqrt(maxBytes / blob.size) * 0.985;
+    const next = Math.max(0.2, Math.min(0.97, scale * ratio));
+    if (next >= scale - 0.005) break;
+    scale = next;
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(canvas.width * scale));
+    out.height = Math.max(1, Math.round(canvas.height * scale));
+    const ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, 0, 0, out.width, out.height);
+    blob = await encodeCanvasPng(out);
+  }
+  return blob;
+}
+
 function exportStamp() {
   const d = new Date();
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -1496,8 +1580,11 @@ function exportItem(chart, score, rank) {
   const gradeImg = played && !maxed && !pm && GRADE_IMG[grade] ? gradeImgURL(grade) : null;
   const loss = (played && hasConst && hasNotes)
     ? lossOf(chart.constant, score, chart.notes, chart.rc, null, chart.srvNotes) : null;
+  /* 服务器异常物量：只在谱面卡片已经 PM / MAX 时展示（见 drawLevelCard），
+     普通成绩只影响失分，不再额外标注。 */
+  const anomaly = played ? notesAnomaly(chart, score) : 0;
   return {
-    chart, score, rank, played, hasNotes, hasConst, maxed, pm, grade, gradeImg, loss,
+    chart, score, rank, played, hasNotes, hasConst, maxed, pm, grade, gradeImg, loss, anomaly,
     jacket: jacketUrl(chart.song, chart.rc),
   };
 }
@@ -1955,13 +2042,15 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
     ctx.textAlign = 'left';
   }
 
-  /* 右下角：评级图标 / MAX / PM */
+  /* 右下角：评级图标 / MAX / PM。
+     B50 图的卡片只有 189×62，原来评级图标 12px 太小，和曲线/分数挤在一起；
+     放大到 20px，并把 MAX/PM 文字同步放大，保证缩略图里也能看清。 */
   const gr = item.gradeImg ? grades.get(item.gradeImg) : null;
   if (gr && gr.width) {
-    const gh = 12, gw = (gh * gr.width) / gr.height;
-    ctx.drawImage(gr, x + w - 6 - gw, y + 34, gw, gh);
+    const gh = 20, gw = (gh * gr.width) / gr.height;
+    ctx.drawImage(gr, x + w - 6 - gw, y + 28, gw, gh);
   } else if (item.maxed || item.pm) {
-    ctx.font = imgFont(7.5, 600);
+    ctx.font = imgFont(10, 600);
     ctx.fillStyle = item.maxed ? '#ffd77a' : '#ffb8dc';
     ctx.textAlign = 'right';
     ctx.fillText(item.maxed ? 'MAX' : 'PM', x + w - 6, y + 47);
@@ -2038,18 +2127,56 @@ async function renderPlayerBestsImage(opts) {
   return encodeCanvasPng(cv);
 }
 
-/* ---------------- 按等级成绩单（竖版小卡 + 曲绘在上） ----------------
-   不再按定数分组长图：整张是一张横版成绩单，PM/MAX 在前（按准度降序），
-   其余按分数降序。卡片把曲绘放在上方、曲名/分数压在下面，
-   列数按张数动态计算，整图尽量保持横版比例，预览一屏就能看全。 */
+/* ---------------- 按等级成绩单（竖版小卡 + 曲绘在上 + 定数分层） ----------------
+   照 yurisaki 的 Player Achievements 排版：每个定数一组，左边大定数标签，
+   右边一个带边框的面板包住该定数的所有卡片；组按定数降序排列。
+   卡片本身沿用「曲绘在上、曲名两行、分数在下」的样式。 */
 const LEVEL_IMG = {
   pad: 32,
   cw: 112,       // 卡宽 = 曲绘边长
+  cardH: 174,    // 曲绘 112 + 曲名/分数/失分文字区 62
   gap: 8,
   headerH: 200, footerH: 52,
-  ratio: 1.42,   // 目标宽高比
-  maxPixels: 6.2e6,
+  cols: 9,       // 每行 9 张（用户要求）
+  labelW: 96,    // 左侧大定数标签宽度
+  colGap: 16,    // 标签到面板的距离
+  panelPad: 12,  // 面板内边距
+  panelGap: 26,  // 组与组之间的距离
+  panelRadius: 18,
+  /* 1.5× 超采样：文字边缘比 1× 清楚，同时避免 2× 的 20MB 大图。
+     maxPixels 留足余量，保证大图也能到 1.5×；maxBytes 是 QQ 12MB 上限，
+     实际压到 11.2MiB，留出上传余量。 */
+  scale: 1.5,
+  maxPixels: 2.4e7,
+  maxBytes: 11.2 * 1024 * 1024,
 };
+
+/* 按定数把已游玩谱面分组；组顺序固定为定数降序，未收录定数排最后。
+   组内顺序沿用 items 的现有顺序（PM 按准度、其余按分数）。 */
+function groupLevelItems(items) {
+  const map = new Map();
+  items.forEach((it) => {
+    const c = it.chart.constant;
+    const hasConst = Number.isFinite(c) && c > 0;
+    const key = hasConst ? c.toFixed(1) : '?';
+    if (!map.has(key)) {
+      map.set(key, {
+        constant: hasConst ? Number(c.toFixed(1)) : null,
+        label: hasConst ? Number(c.toFixed(1)).toFixed(1) : '?',
+        items: [],
+      });
+    }
+    map.get(key).items.push(it);
+  });
+  const groups = Array.from(map.values());
+  groups.sort((a, b) => {
+    if (a.constant == null && b.constant == null) return 0;
+    if (a.constant == null) return 1;
+    if (b.constant == null) return -1;
+    return b.constant - a.constant;
+  });
+  return groups;
+}
 
 function levelItemAcc(item) {
   const n = item.chart.notes;
@@ -2058,8 +2185,7 @@ function levelItemAcc(item) {
 }
 
 function drawLevelCard(ctx, imgs, item, x, y) {
-  const { cw } = LEVEL_IMG;
-  const cardH = cw + 48;
+  const { cw, cardH } = LEVEL_IMG;
   const chart = item.chart;
 
   canvasRoundRect(ctx, x, y, cw, cardH, 8);
@@ -2113,6 +2239,22 @@ function drawLevelCard(ctx, imgs, item, x, y) {
     ctx.fillText(fmtScore(score), x + 6, y + cw + 42);
   }
 
+  /* 底部信息：失分（和页面卡片 / 查分表 N 列同一口径，含服务器异常物量），
+     异常物量只在 PM / MAX 时追加，普通成绩不额外占位。
+     MAX 的失分为 0 也保留，保证每张简化卡片都有失分这一项。 */
+  ctx.font = imgFont(8.5, 500);
+  let footX = x + 6;
+  if (item.loss != null) {
+    const lossText = `失分 ${exportLossText(item.loss)}`;
+    ctx.fillStyle = 'rgba(201, 182, 255, .95)';
+    ctx.fillText(lossText, footX, y + cw + 57);
+    footX += ctx.measureText(lossText).width + 7;
+  }
+  if (item.anomaly > 0 && (item.maxed || item.pm)) {
+    ctx.fillStyle = 'rgba(255, 255, 255, .78)';
+    ctx.fillText(`异常 +${item.anomaly}`, footX, y + cw + 57);
+  }
+
   /* 右下角难度色三角 */
   drawDiffCorner(ctx, chart, x, y, cw, cardH, 15, 8);
 }
@@ -2121,23 +2263,26 @@ async function renderLevelSheetImage(opts) {
   const { items, title, subtitle, name, ptt, stats } = opts;
   await ensureExportFonts();
   const IMG = LEVEL_IMG;
-  const cardH = IMG.cw + 48;
-  const N = Math.max(1, items.length);
+  const cardH = IMG.cardH;
+  const cols = IMG.cols;
+  const panelX = IMG.pad + IMG.labelW + IMG.colGap;
+  const panelW = IMG.panelPad * 2 + cols * IMG.cw + (cols - 1) * IMG.gap;
+  const W = panelX + panelW + IMG.pad;
+
+  const groups = groupLevelItems(items);
+  groups.forEach((g) => {
+    g.rows = Math.max(1, Math.ceil(g.items.length / cols));
+    g.panelH = IMG.panelPad * 2 + g.rows * cardH + (g.rows - 1) * IMG.gap;
+  });
+  const groupsH = groups.reduce((sum, g) => sum + g.panelH, 0)
+    + Math.max(0, groups.length - 1) * IMG.panelGap;
+  const H = IMG.headerH + 14 + groupsH + 14 + IMG.footerH;
 
   const jackets = Array.from(new Set(items.map((it) => it.jacket).filter(Boolean)));
   const imgs = new Map();
   await Promise.all(jackets.map(async (u) => imgs.set(u, await loadExportImage(u))));
 
-  /* 列数按张数算，目标是横版：宽高比接近 IMG.ratio */
-  const k = IMG.ratio * cardH / IMG.cw;
-  let cols = Math.ceil(Math.sqrt(N * k));
-  cols = Math.max(1, Math.min(cols, 48));
-  const rows = Math.max(1, Math.ceil(N / cols));
-
-  const W = IMG.pad * 2 + cols * IMG.cw + (cols - 1) * IMG.gap;
-  const H = IMG.headerH + 12 + rows * cardH + (rows - 1) * IMG.gap + 12 + IMG.footerH;
-
-  const S = Math.min(2, Math.sqrt(IMG.maxPixels / (W * H)));
+  const S = Math.min(IMG.scale, Math.sqrt(IMG.maxPixels / (W * H)));
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(W * S));
   cv.height = Math.max(1, Math.round(H * S));
@@ -2154,17 +2299,56 @@ async function renderLevelSheetImage(opts) {
 
   drawExportHeader(ctx, W, { name, ptt, stats, title, subtitle });
 
-  const top = IMG.headerH + 12;
-  items.forEach((it, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const x = IMG.pad + col * (IMG.cw + IMG.gap);
-    const y = top + row * (cardH + IMG.gap);
-    drawLevelCard(ctx, imgs, it, x, y);
+  let y = IMG.headerH + 14;
+  groups.forEach((g) => {
+    /* 左侧：定数大标签 */
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(240, 168, 204, .78)';
+    ctx.fillRect(IMG.pad, y + 10, 26, 2);
+    ctx.fillStyle = 'rgba(214, 207, 230, .58)';
+    ctx.font = imgFont(9, 500);
+    ctx.fillText('定数', IMG.pad, y + 31);
+    ctx.fillStyle = '#f7f1ff';
+    ctx.font = imgFont(44, 300);
+    ctx.fillText(g.label, IMG.pad, y + 74);
+    ctx.fillStyle = 'rgba(214, 207, 230, .52)';
+    ctx.font = imgFont(10, 400);
+    ctx.fillText(`${g.items.length} 张`, IMG.pad, y + 94);
+
+    /* 右侧：包住整组卡片的面板 */
+    ctx.save();
+    canvasRoundRect(ctx, panelX, y, panelW, g.panelH, IMG.panelRadius);
+    const pg = ctx.createLinearGradient(0, y, 0, y + g.panelH);
+    pg.addColorStop(0, 'rgba(255,255,255,.055)');
+    pg.addColorStop(.48, 'rgba(255,255,255,.022)');
+    pg.addColorStop(1, 'rgba(255,255,255,.012)');
+    ctx.fillStyle = pg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.085)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    /* 顶部内高光，让面板有一点厚度 */
+    ctx.beginPath();
+    ctx.moveTo(panelX + 18, y + 1);
+    ctx.lineTo(panelX + panelW - 18, y + 1);
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    ctx.stroke();
+    ctx.restore();
+
+    g.items.forEach((it, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = panelX + IMG.panelPad + col * (IMG.cw + IMG.gap);
+      const cy = y + IMG.panelPad + row * (cardH + IMG.gap);
+      drawLevelCard(ctx, imgs, it, x, cy);
+    });
+
+    y += g.panelH + IMG.panelGap;
   });
 
   drawExportFooter(ctx, W, H, { title });
-  return encodeCanvasPng(cv);
+  return encodeCanvasPngUnder(cv, LEVEL_IMG.maxBytes);
 }
 
 async function renderChartsImage(opts) {
@@ -2249,9 +2433,99 @@ async function renderChartsImage(opts) {
 }
 
 /* ---------------- 图片预览层 ----------------
-   导出图不在点击时直接下载：先生成、挂在页面里预览，
-   下载按钮只放在预览层内；点图片外的非按钮区域返回查分站。 */
-const previewState = { token: null, url: null, filename: '' };
+   导出图不在点击时直接下载：先生成、挂在页面里预览。
+   预览默认把整张图 fit 进可视区（不出现滚动条），并支持：
+   +/- 按钮、适应屏幕、1:1、滚轮缩放、按住拖动查看。 */
+const previewState = { token: null, url: null, filename: '', view: null, drag: null };
+const PREVIEW_MARGIN = 18;
+
+function previewClamp(n, lo, hi) {
+  return Math.min(hi, Math.max(lo, n));
+}
+
+function previewApply() {
+  const v = previewState.view;
+  const stage = $('#ip-stage');
+  const img = $('#ip-img');
+  if (!v || !stage || !img) return;
+  const rect = stage.getBoundingClientRect();
+  const maxX = Math.max(0, (v.natW * v.scale - rect.width) / 2);
+  const maxY = Math.max(0, (v.natH * v.scale - rect.height) / 2);
+  v.x = previewClamp(v.x, -maxX, maxX);
+  v.y = previewClamp(v.y, -maxY, maxY);
+  img.style.transform = `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.scale})`;
+  const label = $('#ip-zoom-label');
+  if (label) label.textContent = Math.round(v.scale * 100) + '%';
+}
+
+/* 整张图 fit 进预览区：不放大超过原图（小图 100%），大图取宽/高比例较小者。 */
+function previewFitImage(img) {
+  if (!img || !img.naturalWidth || !img.naturalHeight) return null;
+  const stage = $('#ip-stage');
+  if (!stage) return null;
+  const rect = stage.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return null;
+  const innerW = Math.max(1, rect.width - PREVIEW_MARGIN * 2);
+  const innerH = Math.max(1, rect.height - PREVIEW_MARGIN * 2);
+  const fit = Math.min(1, innerW / img.naturalWidth, innerH / img.naturalHeight);
+  previewState.view = {
+    natW: img.naturalWidth,
+    natH: img.naturalHeight,
+    fitScale: fit,
+    minScale: fit,
+    maxScale: Math.max(2, fit * 8),
+    scale: fit,
+    x: 0,
+    y: 0,
+  };
+  img.style.width = img.naturalWidth + 'px';
+  img.style.height = img.naturalHeight + 'px';
+  previewApply();
+  return previewState.view;
+}
+
+/* 以屏幕坐标 anchor 为中心缩放；不传 anchor 就以预览区中心缩放。 */
+function previewSetScale(nextScale, anchor) {
+  const v = previewState.view;
+  const stage = $('#ip-stage');
+  if (!v || !stage) return;
+  const next = previewClamp(nextScale, v.minScale, v.maxScale);
+  if (Math.abs(next - v.scale) < 1e-5) return;
+  const rect = stage.getBoundingClientRect();
+  const ax = anchor ? anchor.x - rect.left - rect.width / 2 : 0;
+  const ay = anchor ? anchor.y - rect.top - rect.height / 2 : 0;
+  const ix = (ax - v.x) / v.scale;
+  const iy = (ay - v.y) / v.scale;
+  v.scale = next;
+  v.x = ax - ix * next;
+  v.y = ay - iy * next;
+  previewApply();
+}
+
+/* 窗口尺寸变化：若用户仍在整图模式就重新 fit，已经放大/拖动则保留当前倍率。 */
+function previewRefitOnResize() {
+  const v = previewState.view;
+  const img = $('#ip-img');
+  const stage = $('#ip-stage');
+  if (!v || !img || !stage || !img.naturalWidth) return;
+  const rect = stage.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const fit = Math.min(1,
+    Math.max(1, rect.width - PREVIEW_MARGIN * 2) / img.naturalWidth,
+    Math.max(1, rect.height - PREVIEW_MARGIN * 2) / img.naturalHeight);
+  const wasFit = Math.abs(v.scale - v.fitScale) < 1e-4;
+  v.fitScale = fit;
+  v.minScale = fit;
+  v.maxScale = Math.max(2, fit * 8);
+  if (wasFit) {
+    v.scale = fit;
+    v.x = 0;
+    v.y = 0;
+  } else {
+    v.scale = previewClamp(v.scale, v.minScale, v.maxScale);
+  }
+  previewApply();
+}
 
 function openImagePreview(title) {
   const overlay = $('#imgpreview');
@@ -2270,9 +2544,15 @@ function openImagePreview(title) {
   const img = $('#ip-img');
   img.hidden = true;
   img.removeAttribute('src');
-  img.dataset.wide = '';
-  const body = document.querySelector('.imgpreview-body');
-  if (body) body.classList.remove('is-wide');
+  img.style.width = '';
+  img.style.height = '';
+  img.style.transform = '';
+  img.style.visibility = '';
+  img.onload = null;
+  const bar = $('#ip-zoom-bar');
+  if (bar) bar.hidden = true;
+  const stage = $('#ip-stage');
+  if (stage) stage.classList.remove('is-dragging');
   const dl = $('#ip-download');
   if (dl) dl.disabled = true;
   return token;
@@ -2286,18 +2566,22 @@ function showImagePreview(token, blob, filename) {
   previewState.filename = filename;
   const img = $('#ip-img');
   img.onload = () => {
-    const wide = img.naturalWidth >= img.naturalHeight * 1.05;
-    img.dataset.wide = wide ? '1' : '';
-    const body = document.querySelector('.imgpreview-body');
-    if (body) body.classList.toggle('is-wide', wide);
+    if (previewState.token !== token) return;
     const mb = blob.size / 1048576;
     const sub = $('#ip-sub');
     if (sub) {
-      sub.textContent = `${img.naturalWidth} × ${img.naturalHeight} · ${mb.toFixed(2)} MB · 点图片外空白处返回，右上角下载`;
+      sub.textContent = `${img.naturalWidth} × ${img.naturalHeight} · ${mb.toFixed(2)} MB · 滚轮缩放 / 拖动查看`;
     }
+    const bar = $('#ip-zoom-bar');
+    if (bar) bar.hidden = false;
+    /* 工具条出现后同步计算 fit 尺寸；算好之前保持不可见，避免大图闪一下。
+       这里不再延后到 rAF，避免用户已经点了缩放后又被延迟的首次 fit 覆盖。 */
+    previewFitImage(img);
+    img.style.visibility = 'visible';
   };
   img.src = url;
   img.alt = filename;
+  img.style.visibility = 'hidden';
   img.hidden = false;
   $('#ip-loading').hidden = true;
   const dl = $('#ip-download');
@@ -2306,6 +2590,9 @@ function showImagePreview(token, blob, filename) {
 
 function failImagePreview(token, err) {
   if (!previewState.token || previewState.token !== token) return;
+  previewState.view = null;
+  const bar = $('#ip-zoom-bar');
+  if (bar) bar.hidden = true;
   const sub = $('#ip-sub');
   if (sub) sub.textContent = '生成失败';
   $('#ip-loading').hidden = true;
@@ -2323,14 +2610,25 @@ function closeImagePreview() {
   }
   previewState.token = null;
   previewState.filename = '';
+  previewState.view = null;
+  previewState.drag = null;
   overlay.hidden = true;
   overlay.classList.remove('show');
   document.documentElement.classList.remove('no-scroll');
   document.body.classList.remove('no-scroll');
+  const bar = $('#ip-zoom-bar');
+  if (bar) bar.hidden = true;
+  const stage = $('#ip-stage');
+  if (stage) stage.classList.remove('is-dragging');
   const img = $('#ip-img');
   if (img) {
+    img.onload = null;
     img.hidden = true;
     img.removeAttribute('src');
+    img.style.width = '';
+    img.style.height = '';
+    img.style.transform = '';
+    img.style.visibility = '';
   }
 }
 
@@ -2348,13 +2646,93 @@ function downloadPreviewImage() {
 function bindImagePreview() {
   const overlay = $('#imgpreview');
   if (!overlay) return;
+  const stage = $('#ip-stage');
+  const img = $('#ip-img');
+
   /* 只有点「预览层外的暗色背景」才返回查分站；
-     点面板本身（包括生成中）不关闭，避免误触打断生成。 */
+     点面板本身（包括生成中）不关闭，避免误触打断生成或拖动。 */
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) closeImagePreview();
   });
   $('#ip-close').addEventListener('click', closeImagePreview);
   $('#ip-download').addEventListener('click', downloadPreviewImage);
+
+  const zoomIn = $('#ip-zoom-in');
+  const zoomOut = $('#ip-zoom-out');
+  const zoomFit = $('#ip-zoom-fit');
+  const zoomOne = $('#ip-zoom-one');
+  if (zoomIn) zoomIn.addEventListener('click', () => {
+    const v = previewState.view;
+    if (v) previewSetScale(v.scale * 1.25);
+  });
+  if (zoomOut) zoomOut.addEventListener('click', () => {
+    const v = previewState.view;
+    if (v) previewSetScale(v.scale / 1.25);
+  });
+  if (zoomFit) zoomFit.addEventListener('click', () => {
+    if (previewState.view) previewFitImage($('#ip-img'));
+  });
+  if (zoomOne) zoomOne.addEventListener('click', () => {
+    if (previewState.view) previewSetScale(1);
+  });
+
+  if (img) img.addEventListener('dragstart', (e) => e.preventDefault());
+  if (!stage) return;
+
+  stage.addEventListener('wheel', (e) => {
+    if (!previewState.view) return;
+    e.preventDefault();
+    previewSetScale(previewState.view.scale * Math.exp(-e.deltaY * 0.0015),
+      { x: e.clientX, y: e.clientY });
+  }, { passive: false });
+
+  stage.addEventListener('pointerdown', (e) => {
+    const v = previewState.view;
+    if (!v || e.button > 0) return;
+    previewState.drag = {
+      id: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: v.x,
+      originY: v.y,
+    };
+    stage.classList.add('is-dragging');
+    try { stage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    e.preventDefault();
+  });
+
+  const endDrag = (e) => {
+    const d = previewState.drag;
+    if (!d || (e && e.pointerId !== d.id)) return;
+    previewState.drag = null;
+    stage.classList.remove('is-dragging');
+    if (e) {
+      try {
+        if (stage.hasPointerCapture(d.id)) stage.releasePointerCapture(d.id);
+      } catch (_) { /* ignore */ }
+    }
+  };
+
+  window.addEventListener('pointermove', (e) => {
+    const d = previewState.drag;
+    const v = previewState.view;
+    if (!d || !v || e.pointerId !== d.id) return;
+    v.x = d.originX + (e.clientX - d.startX);
+    v.y = d.originY + (e.clientY - d.startY);
+    previewApply();
+    e.preventDefault();
+  });
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    if (!previewState.view || overlay.hidden) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (previewState.view && !overlay.hidden) previewRefitOnResize();
+    }, 120);
+  });
 }
 
 function playerStatsText() {
@@ -2387,7 +2765,8 @@ async function exportChartsImage(kind) {
     const charts = filterCharts(all, state.levelSearch.trim(), state.levelOnlyUnplayed, state.levelSort)
       .filter((c) => scoreOf(c) !== 0);
     if (!charts.length) { toast('当前等级没有已游玩谱面可导出'); return; }
-    /* 不再按定数分组：PM / MAX 在前（按准度降序），其余在后（按分数降序） */
+    /* 导出图在 renderLevelSheetImage 里按定数分层；
+       这里只负责生成条目，并让组内 PM/MAX 在前（按准度）、其余按分数。 */
     levelItems = charts.map((c) => exportItem(c, scoreOf(c), null));
     levelItems.sort((a, b) => {
       const apm = a.maxed || a.pm;
@@ -2398,7 +2777,7 @@ async function exportChartsImage(kind) {
     });
     const lvText = levelToLabel(lv);
     title = unknown ? '标级 ?' : `标级 ${lvText}`;
-    subtitle = `PM 按准度 · 其余按分数 · ${charts.length} 张已游玩`;
+    subtitle = `按定数分层 · 组内 PM 按准度、其余按分数 · ${charts.length} 张`;
     base = `Arcaea_Lv${String(lvText).replace('+', 'plus')}`;
   } else {
     /* MAX 50 / PM 50：当前难度下按定数降序取前 50 张（不足 50 就全部）。

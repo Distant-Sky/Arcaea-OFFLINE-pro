@@ -346,7 +346,7 @@
 
 <div class="toast" id="toast"></div>
 
-<!-- 图片导出预览：生成后先挂在这里，下载按钮在预览内，点图片外空白处关闭 -->
+<!-- 图片导出预览：整张图 fit 进窗口，支持缩放/拖动；点暗色背景关闭 -->
 <div class="imgpreview" id="imgpreview" hidden>
   <div class="imgpreview-card" role="dialog" aria-modal="true" aria-labelledby="ip-title">
     <div class="imgpreview-head">
@@ -362,10 +362,21 @@
         <button class="btn ghost" id="ip-close">关闭</button>
       </div>
     </div>
+    <div class="imgpreview-zoom" id="ip-zoom-bar" hidden>
+      <button type="button" class="ip-zoom-btn" id="ip-zoom-out" title="缩小" aria-label="缩小">−</button>
+      <span class="ip-zoom-label" id="ip-zoom-label">100%</span>
+      <button type="button" class="ip-zoom-btn" id="ip-zoom-in" title="放大" aria-label="放大">+</button>
+      <span class="ip-zoom-divider" aria-hidden="true"></span>
+      <button type="button" class="ip-zoom-btn" id="ip-zoom-fit" title="整张图放进窗口">适应屏幕</button>
+      <button type="button" class="ip-zoom-btn" id="ip-zoom-one" title="按原图像素显示">1:1</button>
+      <span class="ip-zoom-hint">滚轮缩放 · 拖动查看</span>
+    </div>
     <div class="imgpreview-body" id="ip-body">
       <div class="imgpreview-loading" id="ip-loading">正在生成图片…</div>
       <div class="imgpreview-error" id="ip-error" hidden></div>
-      <img id="ip-img" alt="导出预览" hidden>
+      <div class="imgpreview-stage" id="ip-stage">
+        <img id="ip-img" alt="导出预览" hidden>
+      </div>
     </div>
   </div>
 </div>

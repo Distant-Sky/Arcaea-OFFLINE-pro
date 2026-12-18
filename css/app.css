@@ -252,14 +252,7 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   box-shadow: 0 10px 22px rgba(5, 3, 12, .5), 0 0 0 1px rgba(240,168,204,.22);
 }
 
-/* 右下角难度色三角：PST/PRS/FTR/BYD/ETR（INS 金色），颜色由卡片内联 --flag 指定 */
-.cc-diff-flag {
-  position: absolute; right: 0; bottom: 0; z-index: 3;
-  width: 15px; height: 15px;
-  background: var(--flag, var(--future));
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  pointer-events: none; opacity: .92;
-}
+
 
 .cc-jacket {
   position: relative; width: 84px; flex: 0 0 84px;
@@ -463,6 +456,53 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 }
 .ls-item span { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ls-item label { font-size: 11px; color: var(--ink-faint); letter-spacing: .1em; }
+
+/* 等级查询：按定数分层。左边大定数标签，右边一层包住该定数的全部卡片，
+   让 10.6 / 10.5 / 10.4 的边界一眼可见（参考 yurisaki 的成绩页）。 */
+.cards.is-grouped { display: block; }
+.const-groups { display: flex; flex-direction: column; gap: 26px; margin-top: 4px; }
+.const-group {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.const-rail {
+  position: sticky; top: 18px;
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 9px 0 12px 4px;
+}
+.const-rail::before {
+  content: '';
+  width: 28px; height: 2px; border-radius: 2px; margin-bottom: 10px;
+  background: linear-gradient(90deg, rgba(240,168,204,.9), rgba(240,168,204,0));
+}
+.const-kicker {
+  font-family: var(--exo); font-size: 10px; line-height: 1;
+  letter-spacing: .22em; color: var(--ink-faint);
+}
+.const-num {
+  margin-top: 3px;
+  font-family: var(--exo); font-size: 38px; font-weight: 300; line-height: 1.02;
+  color: #fff; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 24px rgba(240,168,204,.18);
+}
+.const-count {
+  margin-top: 7px;
+  font-size: 10.5px; line-height: 1.6; color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+.const-count b { color: var(--ink-dim); font-weight: 600; }
+.const-panel {
+  min-width: 0; padding: 12px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,.085);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.018) 42%, rgba(255,255,255,.008)),
+    rgba(10,8,18,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 34px rgba(0,0,0,.14);
+}
+.const-cards { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* ---------- 推荐 ---------- */
 .reco-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -842,6 +882,32 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   .tabs { order: 3; width: 100%; overflow-x: auto; }
   .cards, .b50-grid { grid-template-columns: 1fr; }
 }
+/* 定数分层：组内列数跟卡片列表一致，窄屏把左侧大标签收成横向标题 */
+@media (min-width: 1561px) {
+  .const-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 1400px) {
+  .const-group { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+  .const-num { font-size: 34px; }
+  .const-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1040px) {
+  .const-group { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
+  .const-num { font-size: 31px; }
+  .const-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .const-group { display: block; }
+  .const-rail {
+    position: static; flex-direction: row; align-items: baseline; gap: 9px;
+    padding: 0 0 9px;
+  }
+  .const-rail::before { display: none; }
+  .const-num { margin-top: 0; font-size: 30px; }
+  .const-count { margin-top: 0; line-height: 1.3; }
+  .const-panel { padding: 10px; border-radius: 16px; }
+  .const-cards { grid-template-columns: 1fr; }
+}
 /* ---------------- 数据源进度条 ----------------
    给耗时较长的源（官方 aol 抓取/加载、yurisaki 下载）用。
    st3 与万能查分表是本地瞬时解析，不出现这条。 */
@@ -934,20 +1000,24 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 .imgpreview {
   position: fixed; inset: 0; z-index: 95;
   display: grid; place-items: center; padding: 3vh 2.5vw;
-  background: rgba(4, 3, 9, .84); backdrop-filter: blur(8px);
+  /* 不要用 backdrop-filter：全屏模糊会和大图的 transform 合成，实测拖动掉到 ~27fps。
+     这里用静态暗色渐变代替，观感接近但不再触发实时背景模糊。 */
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(28, 19, 43, .78), rgba(4, 3, 9, .91) 62%),
+    rgba(4, 3, 9, .88);
   animation: modalFade .18s ease-out;
 }
 .imgpreview[hidden] { display: none; }
 .imgpreview-card {
   display: flex; flex-direction: column;
-  width: min(1560px, 100%); max-height: 94vh;
+  width: min(1560px, 100%); height: 94vh; max-height: 94vh;
   border-radius: 18px; border: 1px solid rgba(255,255,255,.16);
   background: linear-gradient(180deg, rgba(28,23,44,.98), rgba(11,9,18,.99));
   box-shadow: 0 40px 120px rgba(0,0,0,.75);
   overflow: hidden;
 }
 .imgpreview-head {
-  display: flex; align-items: center; gap: 16px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 13px 16px; border-bottom: 1px solid rgba(255,255,255,.08);
   background: linear-gradient(120deg, rgba(216,107,160,.10), transparent 55%);
 }
@@ -958,31 +1028,67 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .imgpreview-actions { margin-left: auto; display: flex; gap: 10px; flex: 0 0 auto; }
+/* 缩放工具条：图片默认整张 fit 进预览，工具条负责缩放/复位 */
+.imgpreview-zoom {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 7px 16px; border-bottom: 1px solid rgba(255,255,255,.07);
+  background: rgba(0,0,0,.2);
+}
+.imgpreview-zoom[hidden] { display: none !important; }
+.ip-zoom-btn {
+  min-width: 30px; height: 28px; padding: 0 10px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 8px;
+  background: rgba(255,255,255,.055); color: var(--ink-dim);
+  font: 600 12px/1 'Exo', 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+  cursor: pointer;
+}
+.ip-zoom-btn:hover { color: #fff; background: rgba(255,255,255,.1); border-color: rgba(240,168,204,.45); }
+.ip-zoom-btn:active { transform: translateY(1px); }
+.ip-zoom-label {
+  min-width: 50px; text-align: center; color: var(--ink-faint);
+  font-size: 11.5px; font-variant-numeric: tabular-nums;
+}
+.ip-zoom-divider { width: 1px; height: 16px; background: rgba(255,255,255,.1); }
+.ip-zoom-hint { margin-left: auto; color: var(--ink-faint); font-size: 10.5px; white-space: nowrap; }
 .imgpreview-body {
-  flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px;
-  display: flex; align-items: flex-start; justify-content: center;
+  position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0;
+  display: grid; place-items: center;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(216,107,160,.07), transparent 60%),
     #07060c;
 }
-.imgpreview-body img {
-  display: block; max-width: 100%;
-  width: auto; height: auto; object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 24px 70px rgba(0,0,0,.65); user-select: none;
+.imgpreview-stage {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; cursor: grab; touch-action: none;
 }
-/* 横版图（BEST 50 / MAX 50 / PM 50）整张塞进一屏，不需要上下滚动 */
-.imgpreview-body.is-wide { align-items: center; overflow: hidden; }
-.imgpreview-body.is-wide img { max-height: calc(94vh - 132px); width: auto; }
+.imgpreview-stage.is-dragging { cursor: grabbing; }
+.imgpreview-stage img {
+  position: relative; display: block; flex: 0 0 auto;
+  max-width: none; max-height: none; width: auto; height: auto;
+  border-radius: 8px; transform-origin: center center; will-change: transform;
+  box-shadow: 0 24px 70px rgba(0,0,0,.65); user-select: none;
+  -webkit-user-drag: none; touch-action: none;
+}
 /* 元素带 hidden 时必须真的隐藏（否则生成中会露出裂图） */
 .imgpreview-body img[hidden], .imgpreview-body [hidden] { display: none !important; }
-.imgpreview-loading { color: var(--ink-dim); font-size: 13px; letter-spacing: .06em; padding: 80px 0; }
+.imgpreview-loading { position: relative; z-index: 2; color: var(--ink-dim); font-size: 13px; letter-spacing: .06em; padding: 80px 0; }
 .imgpreview-loading::after {
   content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 8px;
   border-radius: 50%; border: 2px solid rgba(255,255,255,.2); border-top-color: #f0a8cc;
   animation: spin .8s linear infinite; vertical-align: -1px;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.imgpreview-error { color: #ff9b9b; font-size: 13px; padding: 40px 0; }
+.imgpreview-error { position: relative; z-index: 2; color: #ff9b9b; font-size: 13px; padding: 40px 0; }
+@media (max-width: 720px) {
+  .imgpreview { padding: 2vh 2vw; }
+  .imgpreview-card { height: 94vh; max-height: 94vh; }
+  .imgpreview-head { gap: 10px; padding: 10px 12px; }
+  .imgpreview-actions { margin-left: 0; width: 100%; }
+  .imgpreview-actions .btn { flex: 1 1 auto; }
+  .imgpreview-zoom { padding: 6px 10px; gap: 6px; flex-wrap: wrap; }
+  .ip-zoom-hint { display: none; }
+  .ip-zoom-btn { padding: 0 8px; }
+}
 body.no-scroll { overflow: hidden; }
 html.no-scroll, html.no-scroll body { overflow: hidden; }

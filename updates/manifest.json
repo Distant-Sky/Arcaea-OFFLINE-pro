@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.3.4",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.4/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.4/ArcaeaOFFLINEpro.exe",
+  "version": "1.3.5",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.5/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.5/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.4/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.5/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "61795c383286b079bf898e5ae63e80d2af9caf0bd7069672bb3ff7b460b416f4",
+  "sha256": "1fba04c533d09d76e1732518c53b5adbb93c704b88f8b9c3da3e669ea4030671",
   "codeChanged": true,
-  "notes": "1) 等级查询切到「定数」排序时按定数分层展示；2) 按等级导出改为按定数分组的横版成绩单，并自动把等级图压到 12MB 以内（QQ 可发送）；3) 导出预览支持滚轮缩放/拖动/适应屏幕/1:1，大图拖动更流畅；4) B50 导出放大评级图标和 MAX/PM 徽章；5) 导出图补充异常物量标记，主界面卡片移除难度色三角（导出图保留）。"
+  "notes": "1) 等级导出简化卡片：难度角标移到曲绘右下角并放大，失分数字直接写在角标上，不再显示歌名，分数字号放大、卡片更短；2) 异常物量紧跟 MAX-xx 显示，不再挂在失分旁；3) B50 导出难度角标同步放大。"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797575642
+  "updatedAt": 1797576193
  },
  "files": [
   {

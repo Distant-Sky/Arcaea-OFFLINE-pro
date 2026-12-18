@@ -126,6 +126,12 @@ function isPmScore(score, notes) {
 }
 /* MAX 分数 = 10,000,000 + 物量 */
 function maxScoreOf(notes) { return PM_SCORE + (notes || 0); }
+/* 真·MAX：-1，或归一后到达 / 超过 1e7 + 物量（缺物量的未收录谱面不算 MAX） */
+function isMaxedScore(chart, score) {
+  if (!(score > 0 || score === -1)) return false;
+  if (!chart || !(Number.isFinite(chart.notes) && chart.notes > 0)) return false;
+  return score === -1 || normScore(score, chart.notes) >= maxScoreOf(chart.notes);
+}
 /* 把 -1（MAX）归一成真实 MAX 分数，其它保持原值 */
 function normScore(score, notes) {
   if (score === -1) return maxScoreOf(notes);
@@ -942,8 +948,7 @@ function cardHTML(chart, opt) {
   const perfect = played && isPmScore(score, chart.notes);
   /* MAX = 真的打满（-1，或到/超过 1e7+物量）。PM 是「全 PURE 但没到 MAX」，
      两者共用一个 isPmScore，所以卡片这里单独再判一次，给 MAX 一套更醒目的外观。 */
-  const maxed = played && hasNotes
-    && (score === -1 || normScore(score, chart.notes) >= maxScoreOf(chart.notes));
+  const maxed = played && isMaxedScore(chart, score);
   const gradeName = played ? gradeOf(score) : '';
   const scale = opt.compact ? 0.42 : 0.5;
 
@@ -1339,8 +1344,7 @@ function exportItem(chart, score, rank) {
   const hasNotes = Number.isFinite(chart.notes) && chart.notes > 0;
   const hasConst = Number.isFinite(chart.constant) && chart.constant > 0;
   const played = score !== 0;
-  const maxed = played && hasNotes
-    && (score === -1 || normScore(score, chart.notes) >= maxScoreOf(chart.notes));
+  const maxed = played && isMaxedScore(chart, score);
   const pm = played && !maxed && isPmScore(score, chart.notes);
   const grade = played ? gradeOf(score) : '';
   const gradeImg = played && !maxed && !pm && GRADE_IMG[grade] ? gradeImgURL(grade) : null;
@@ -1679,14 +1683,106 @@ async function renderChartsImage(opts) {
   });
 }
 
-function downloadBlob(blob, filename) {
+/* ---------------- 图片预览层 ----------------
+   导出图不在点击时直接下载：先生成、挂在页面里预览，
+   下载按钮只放在预览层内；点图片外的非按钮区域返回查分站。 */
+const previewState = { token: null, url: null, filename: '' };
+
+function openImagePreview(title) {
+  const overlay = $('#imgpreview');
+  if (!overlay) return null;
+  closeImagePreview();
+  const token = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  previewState.token = token;
+  overlay.hidden = false;
+  overlay.classList.add('show');
+  document.documentElement.classList.add('no-scroll');
+  document.body.classList.add('no-scroll');
+  $('#ip-title').textContent = `图片预览 · ${title}`;
+  $('#ip-sub').textContent = '正在生成图片…';
+  $('#ip-loading').hidden = false;
+  $('#ip-error').hidden = true;
+  const img = $('#ip-img');
+  img.hidden = true;
+  img.removeAttribute('src');
+  const dl = $('#ip-download');
+  if (dl) dl.disabled = true;
+  return token;
+}
+
+function showImagePreview(token, blob, filename) {
+  if (!previewState.token || previewState.token !== token) return;
+  if (previewState.url) URL.revokeObjectURL(previewState.url);
+  const url = URL.createObjectURL(blob);
+  previewState.url = url;
+  previewState.filename = filename;
+  const img = $('#ip-img');
+  img.onload = () => {
+    const mb = blob.size / 1048576;
+    const sub = $('#ip-sub');
+    if (sub) {
+      sub.textContent = `${img.naturalWidth} × ${img.naturalHeight} · ${mb.toFixed(2)} MB · 点图片外空白处返回，右上角下载`;
+    }
+  };
+  img.src = url;
+  img.alt = filename;
+  img.hidden = false;
+  $('#ip-loading').hidden = true;
+  const dl = $('#ip-download');
+  if (dl) dl.disabled = false;
+}
+
+function failImagePreview(token, err) {
+  if (!previewState.token || previewState.token !== token) return;
+  const sub = $('#ip-sub');
+  if (sub) sub.textContent = '生成失败';
+  $('#ip-loading').hidden = true;
+  const box = $('#ip-error');
+  box.hidden = false;
+  box.textContent = '图片生成失败：' + (err && err.message ? err.message : String(err));
+}
+
+function closeImagePreview() {
+  const overlay = $('#imgpreview');
+  if (!overlay) return;
+  if (previewState.url) {
+    URL.revokeObjectURL(previewState.url);
+    previewState.url = null;
+  }
+  previewState.token = null;
+  previewState.filename = '';
+  overlay.hidden = true;
+  overlay.classList.remove('show');
+  document.documentElement.classList.remove('no-scroll');
+  document.body.classList.remove('no-scroll');
+  const img = $('#ip-img');
+  if (img) {
+    img.hidden = true;
+    img.removeAttribute('src');
+  }
+}
+
+function downloadPreviewImage() {
+  if (!previewState.url) return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
+  a.href = previewState.url;
+  a.download = previewState.filename || 'arcaea-score.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  toast('已开始下载图片');
+}
+
+function bindImagePreview() {
+  const overlay = $('#imgpreview');
+  if (!overlay) return;
+  /* 只有「图片本身」和「功能按钮」不触发关闭，其余空白处点击 = 返回查分站 */
+  overlay.addEventListener('click', (e) => {
+    if (e.target.closest('#ip-img') || e.target.closest('button') || e.target.closest('a')) return;
+    closeImagePreview();
+  });
+  $('#ip-close').addEventListener('click', closeImagePreview);
+  $('#ip-download').addEventListener('click', downloadPreviewImage);
 }
 
 function playerStatsText() {
@@ -1713,7 +1809,7 @@ async function exportChartsImage(kind) {
     title = 'Best 50';
     subtitle = '按 PTT 降序';
     base = 'Arcaea_B50';
-  } else {
+  } else if (kind === 'level') {
     const lv = state.level;
     const unknown = lv === 'unknown';
     const all = unknown
@@ -1738,9 +1834,42 @@ async function exportChartsImage(kind) {
     title = unknown ? '标级 ?' : `标级 ${lvText}`;
     subtitle = `按定数分组 · ${charts.length} 张已游玩 · 排序 ${sortLabelOf(state.levelSort)}`;
     base = `Arcaea_Lv${String(lvText).replace('+', 'plus')}`;
+  } else {
+    /* MAX 50 / PM 50：当前难度下按定数降序取前 50 张（不足 50 就全部）。
+       PM 口径和顶部统计一致：分数 > 1e7（含 MAX）。 */
+    const f = state.diffFilter;
+    const isMax = kind === 'max50';
+    const pool = f < 0
+      ? state.chartIndex.filter((c) => c.rc === 2 || c.rc === 3 || c.rc === 4)
+      : state.chartIndex.filter((c) => c.rc === f);
+    const picked = pool.filter((c) => {
+      const raw = scoreOf(c);
+      if (!(raw > 0 || raw === -1)) return false;
+      return isMax ? isMaxedScore(c, raw) : isPmScore(raw, c.notes);
+    });
+    if (!picked.length) {
+      toast(isMax ? '当前难度还没有 MAX 谱面' : '当前难度还没有 PM 谱面');
+      return;
+    }
+    const sorted = applySort(picked, { key: 'const', dir: 'desc' }).slice(0, 50);
+    const diffLabel = f < 0 ? '主要难度' : (RC_NAME[f] || ('难度 ' + f));
+    const diffShort = f < 0 ? 'MAIN' : String(RC_NAME[f] || ('RC' + f)).replace(/\+/g, 'plus');
+    const kindLabel = isMax ? 'MAX' : 'PM';
+    groups = [{
+      label: `${diffLabel} · ${kindLabel} 50`,
+      items: sorted.map((c, i) => exportItem(c, scoreOf(c), i + 1)),
+    }];
+    title = isMax ? 'MAX 50' : 'PM 50';
+    subtitle = `${diffLabel} · 按定数降序 · ${sorted.length} 张`
+      + (picked.length > sorted.length ? `（共 ${picked.length} 张，显示前 50）` : '（不足 50，全部显示）')
+      + (isMax ? ' · 仅 MAX' : ' · 含 MAX');
+    base = `Arcaea_${diffShort}_${kindLabel}50`;
   }
 
-  toast('正在生成图片…');
+  const stamp = exportStamp().replace(/[: ]/g, '-');
+  const filename = `${base}_${stamp}.png`;
+  /* 先开预览（显示生成中），生成完再挂图；期间用户关掉预览就丢弃结果 */
+  const token = openImagePreview(title);
   try {
     const blob = await renderChartsImage({
       groups, title, subtitle,
@@ -1748,12 +1877,10 @@ async function exportChartsImage(kind) {
       ptt: p.total.toFixed(3),
       stats: playerStatsText(),
     });
-    const stamp = exportStamp().replace(/[: ]/g, '-');
-    downloadBlob(blob, `${base}_${stamp}.png`);
-    toast('图片已导出');
+    showImagePreview(token, blob, filename);
   } catch (err) {
     console.error(err);
-    toast('图片生成失败：' + (err && err.message ? err.message : err));
+    failImagePreview(token, err);
   }
 }
 
@@ -4349,6 +4476,11 @@ async function boot() {
   if (btnExportB50) btnExportB50.addEventListener('click', () => exportChartsImage('b50'));
   const btnExportLevel = $('#btn-export-level');
   if (btnExportLevel) btnExportLevel.addEventListener('click', () => exportChartsImage('level'));
+  const btnExportMax50 = $('#btn-export-max50');
+  if (btnExportMax50) btnExportMax50.addEventListener('click', () => exportChartsImage('max50'));
+  const btnExportPm50 = $('#btn-export-pm50');
+  if (btnExportPm50) btnExportPm50.addEventListener('click', () => exportChartsImage('pm50'));
+  bindImagePreview();
   const btnUpdate = $('#btn-check');
   if (btnUpdate) btnUpdate.addEventListener('click', checkUpdateNow);
 
@@ -4530,7 +4662,7 @@ async function boot() {
   bindSortBox('#diff-sort', 'diffSort', renderDiff);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal(); closeDetail(); }
+    if (e.key === 'Escape') { closeImagePreview(); closeModal(); closeDetail(); }
   });
 
   /* 拖到任意位置也能载入 */

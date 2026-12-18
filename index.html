@@ -90,8 +90,11 @@
       <h2>Best 50</h2>
       <div class="b50-legend">
         <span class="b50-hint" id="b50-hint"></span>
-        <button class="btn ghost" id="btn-export-b50" title="把当前 Best 50 导出为 PNG 图片">导出图片</button>
       </div>
+      <button class="btn export-btn" id="btn-export-b50" title="生成 Best 50 图片并在页面内预览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+        导出图片
+      </button>
     </div>
     <div class="b50-grid" id="b50-grid"></div>
   </section>
@@ -101,18 +104,21 @@
     <div class="level-head">
       <h2>按等级查询</h2>
       <div class="level-chips" id="level-chips"></div>
-      <div class="level-extra">
-        <label class="chk"><input type="checkbox" id="level-unplayed"> 只看未游玩 / 未满</label>
-        <input class="search" id="level-search" placeholder="搜索曲名 / 曲师">
-        <div class="sortbox" id="level-sort">
-          <span class="sort-label">排序</span>
-          <button class="sortbtn active" data-sort="ptt">PTT <i class="dir desc"></i></button>
-          <button class="sortbtn" data-sort="loss">失分 <i class="dir desc"></i></button>
-          <button class="sortbtn" data-sort="score">分数 <i class="dir desc"></i></button>
-          <button class="sortbtn" data-sort="const">定数 <i class="dir desc"></i></button>
-        </div>
-        <button class="btn ghost" id="btn-export-level" title="把当前标级的已游玩谱面按定数分组导出为 PNG 图片">导出图片</button>
+    </div>
+    <div class="level-extra">
+      <label class="chk"><input type="checkbox" id="level-unplayed"> 只看未游玩 / 未满</label>
+      <input class="search" id="level-search" placeholder="搜索曲名 / 曲师">
+      <div class="sortbox" id="level-sort">
+        <span class="sort-label">排序</span>
+        <button class="sortbtn active" data-sort="ptt">PTT <i class="dir desc"></i></button>
+        <button class="sortbtn" data-sort="loss">失分 <i class="dir desc"></i></button>
+        <button class="sortbtn" data-sort="score">分数 <i class="dir desc"></i></button>
+        <button class="sortbtn" data-sort="const">定数 <i class="dir desc"></i></button>
       </div>
+      <button class="btn export-btn" id="btn-export-level" title="生成当前标级的图片，在页面内预览后下载">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+        导出图片
+      </button>
     </div>
     <div class="level-summary" id="level-summary"></div>
     <div class="cards" id="level-cards"></div>
@@ -123,17 +129,25 @@
     <div class="level-head">
       <h2>按难度查询</h2>
       <div class="level-chips" id="diff-chips"></div>
-      <div class="level-extra">
-        <label class="chk"><input type="checkbox" id="diff-unplayed"> 只看未游玩 / 未满</label>
-        <input class="search" id="diff-search" placeholder="搜索曲名 / 曲师">
-        <div class="sortbox" id="diff-sort">
-          <span class="sort-label">排序</span>
-          <button class="sortbtn active" data-sort="ptt">PTT <i class="dir desc"></i></button>
-          <button class="sortbtn" data-sort="loss">失分 <i class="dir desc"></i></button>
-          <button class="sortbtn" data-sort="score">分数 <i class="dir desc"></i></button>
-          <button class="sortbtn" data-sort="const">定数 <i class="dir desc"></i></button>
-        </div>
+    </div>
+    <div class="level-extra">
+      <label class="chk"><input type="checkbox" id="diff-unplayed"> 只看未游玩 / 未满</label>
+      <input class="search" id="diff-search" placeholder="搜索曲名 / 曲师">
+      <div class="sortbox" id="diff-sort">
+        <span class="sort-label">排序</span>
+        <button class="sortbtn active" data-sort="ptt">PTT <i class="dir desc"></i></button>
+        <button class="sortbtn" data-sort="loss">失分 <i class="dir desc"></i></button>
+        <button class="sortbtn" data-sort="score">分数 <i class="dir desc"></i></button>
+        <button class="sortbtn" data-sort="const">定数 <i class="dir desc"></i></button>
       </div>
+      <button class="btn export-btn gold" id="btn-export-max50" title="当前难度下按定数取前 50 张 MAX 谱面，生成图片预览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18"/><path d="M5 17 3 8l5 4 4-7 4 7 5-4-2 9"/></svg>
+        MAX 50
+      </button>
+      <button class="btn export-btn" id="btn-export-pm50" title="当前难度下按定数取前 50 张 PM 谱面，生成图片预览">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 6.2 6.4.6-4.9 4.2 1.5 6.3-5.6-3.4-5.6 3.4 1.5-6.3L3 10.3l6.4-.6z"/></svg>
+        PM 50
+      </button>
     </div>
     <div class="level-summary" id="diff-summary"></div>
     <div class="cards" id="diff-cards"></div>
@@ -331,6 +345,30 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- 图片导出预览：生成后先挂在这里，下载按钮在预览内，点图片外空白处关闭 -->
+<div class="imgpreview" id="imgpreview" hidden>
+  <div class="imgpreview-card" role="dialog" aria-modal="true" aria-labelledby="ip-title">
+    <div class="imgpreview-head">
+      <div class="imgpreview-titles">
+        <b id="ip-title">图片预览</b>
+        <span id="ip-sub">正在生成图片…</span>
+      </div>
+      <div class="imgpreview-actions">
+        <button class="btn export-btn" id="ip-download" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+          下载图片
+        </button>
+        <button class="btn ghost" id="ip-close">关闭</button>
+      </div>
+    </div>
+    <div class="imgpreview-body" id="ip-body">
+      <div class="imgpreview-loading" id="ip-loading">正在生成图片…</div>
+      <div class="imgpreview-error" id="ip-error" hidden></div>
+      <img id="ip-img" alt="导出预览" hidden>
+    </div>
+  </div>
+</div>
 
 <!-- 谱面详情弹窗 -->
 <div class="modal detail-modal" id="detail-modal">

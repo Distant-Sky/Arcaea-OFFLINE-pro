@@ -1,24 +1,24 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.3.1",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.1/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.1/ArcaeaOFFLINEpro.exe",
+  "version": "1.3.2",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.2/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.2/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.1/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.2/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "4832eda9291fb68898d54c5158993332c273bb96f81f9783f316749c9913bc16",
+  "sha256": "3f256b66a90f7c0a33de22eea9eaf78b63f0cbf568d879f19c75aa3e3acf6c20",
   "codeChanged": true,
-  "notes": "修复整图导出分辨率偏低（1.3.0 在 2x 屏或放大查看时发糊）：BEST 50 / MAX 50 / PM 50 改为 1.75x 输出（1829×1691，约 2.1MB，出图约 0.3 秒）。版面保持窄卡片（189×62、曲名两行）。"
+  "notes": "1) 按等级导出改为横版成绩单：竖版小卡（曲绘在上、曲名/分数在下），预览一屏看全，不再长图滑动；PM/MAX 在前按准度、其余按分数；PM 显示 MAX-xx，MAX 显示 MAX。2) 所有谱面卡片右下角新增难度色三角：PST 蓝 / PRS 紫 / FTR 品红 / BYD 红 / ETR 紫罗兰（INS 金），页面与导出图同步。"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797567106
+  "updatedAt": 1797568662
  },
  "files": [
   {

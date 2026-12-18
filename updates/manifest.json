@@ -12,13 +12,13 @@
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
    "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.2/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "3f256b66a90f7c0a33de22eea9eaf78b63f0cbf568d879f19c75aa3e3acf6c20",
+  "sha256": "7ba185c9a5f9149de88fb76bbe7ea11d6cf22a5e4df061177f1586977a506c87",
   "codeChanged": true,
-  "notes": "1) 按等级导出改为横版成绩单：竖版小卡（曲绘在上、曲名/分数在下），预览一屏看全，不再长图滑动；PM/MAX 在前按准度、其余按分数；PM 显示 MAX-xx，MAX 显示 MAX。2) 所有谱面卡片右下角新增难度色三角：PST 蓝 / PRS 紫 / FTR 品红 / BYD 红 / ETR 紫罗兰（INS 金），页面与导出图同步。"
+  "notes": "1) 按等级导出改为横版成绩单：竖版小卡（曲绘在上、曲名/分数在下），预览一屏看全，不再长图滑动；PM/MAX 在前按准度、其余按分数；PM 显示 MAX-xx，MAX 显示 MAX。2) 所有谱面卡片右下角新增难度色三角：PST 蓝 / PRS 绿 / FTR 品红 / BYD 红 / ETR 紫罗兰（INS 金），页面与导出图同步。"
  },
  "assets": {
   "gameVersion": "",
-  "updatedAt": 1797568662
+  "updatedAt": 1797568806
  },
  "files": [
   {

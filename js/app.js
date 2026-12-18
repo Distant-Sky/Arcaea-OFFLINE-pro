@@ -1717,9 +1717,9 @@ async function ensureExportFonts() {
    头像、名字、PTT、TOP10/TOP50 均值都在图头，整张图一屏装得下，
    不再是一张需要上下滚动才能看完的长网页。 */
 const BEST_IMG = {
-  W: 1600, pad: 40, headerH: 250, footerH: 46, bodyGap: 16,
-  cols: 5, cardW: 296, cardH: 58, gapX: 10, gapY: 6,
-  scale: 1.2, maxPixels: 3e6,
+  W: 1045, pad: 32, headerH: 236, footerH: 42, bodyGap: 14,
+  cols: 5, cardW: 189, cardH: 62, gapX: 9, gapY: 6,
+  scale: 1, maxPixels: 2.6e6,
 };
 
 function playerBestAverages() {
@@ -1766,15 +1766,15 @@ function drawBestHeader(ctx, W, opts, imgs) {
 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.font = imgFont(10, 500);
-  ctx.fillText('ARCAEA · 查分台', M, 34);
+  ctx.font = imgFont(9, 500);
+  ctx.fillText('ARCAEA · 查分台', M, 28);
   ctx.fillStyle = '#fff';
-  ctx.font = imgFont(32, 600);
-  ctx.fillText(opts.title, M, 76);
+  ctx.font = imgFont(28, 600);
+  ctx.fillText(opts.title, M, 64);
 
   /* 玩家：头像 + 名字 + 数据来源 */
-  const av = 44, ax = M, ay = 100;
-  canvasRoundRect(ctx, ax, ay, av, av, 10);
+  const av = 40, ax = M, ay = 90;
+  canvasRoundRect(ctx, ax, ay, av, av, 9);
   ctx.fillStyle = 'rgba(255,255,255,.10)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.22)';
@@ -1782,63 +1782,86 @@ function drawBestHeader(ctx, W, opts, imgs) {
   ctx.stroke();
   const name = currentExportName();
   ctx.fillStyle = '#fff';
-  ctx.font = imgFont(19, 600);
+  ctx.font = imgFont(17, 600);
   ctx.textAlign = 'center';
-  ctx.fillText((name || '?').slice(0, 1).toUpperCase(), ax + av / 2, ay + av / 2 + 7);
+  ctx.fillText((name || '?').slice(0, 1).toUpperCase(), ax + av / 2, ay + av / 2 + 6);
   ctx.textAlign = 'left';
 
-  ctx.font = imgFont(21, 600);
+  ctx.font = imgFont(18, 600);
   ctx.fillStyle = '#fff';
-  ctx.fillText(textEllipsis(ctx, name, 330), ax + av + 14, ay + 21);
-  ctx.font = imgFont(9.5, 400);
+  ctx.fillText(textEllipsis(ctx, name, 300), ax + av + 12, ay + 20);
+  ctx.font = imgFont(9, 400);
   ctx.fillStyle = 'rgba(200,193,218,.72)';
   const srcLabel = state.demoMode ? '示例数据' : (activeSlot ? slotLabel(activeSlot) : '本地存档');
-  ctx.fillText(srcLabel, ax + av + 14, ay + 37);
+  ctx.fillText(srcLabel, ax + av + 12, ay + 36);
 
   /* PTT 大号 */
-  ctx.font = imgFont(30, 600);
+  ctx.font = imgFont(26, 600);
   ctx.fillStyle = '#f6efff';
-  ctx.fillText(p.total ? p.total.toFixed(3) : '0.000', M, 198);
-  ctx.font = imgFont(9, 500);
+  ctx.fillText(p.total ? p.total.toFixed(3) : '0.000', M, 176);
+  ctx.font = imgFont(8.5, 500);
   ctx.fillStyle = 'rgba(200,193,218,.6)';
-  ctx.fillText('POTENTIAL', M, 214);
+  ctx.fillText('POTENTIAL', M, 192);
 
   /* 右列统计 */
   const stats = playerBestAverages();
   const rx = W - M;
   ctx.textAlign = 'right';
-  ctx.font = imgFont(9.5, 500);
+  ctx.font = imgFont(9, 500);
   ctx.fillStyle = 'rgba(200,193,218,.65)';
-  ctx.fillText('BEST TOP10 AVG', rx, 50);
-  ctx.font = imgFont(20, 600);
+  ctx.fillText('BEST TOP10 AVG', rx, 44);
+  ctx.font = imgFont(18, 600);
   ctx.fillStyle = '#fff';
-  ctx.fillText(stats.top10 ? stats.top10.toFixed(3) : '—', rx, 74);
+  ctx.fillText(stats.top10 ? stats.top10.toFixed(3) : '—', rx, 64);
 
-  ctx.font = imgFont(9.5, 500);
+  ctx.font = imgFont(9, 500);
   ctx.fillStyle = 'rgba(200,193,218,.65)';
-  ctx.fillText('BEST TOP50 AVG', rx, 106);
-  ctx.font = imgFont(20, 600);
+  ctx.fillText('BEST TOP50 AVG', rx, 92);
+  ctx.font = imgFont(18, 600);
   ctx.fillStyle = '#fff';
-  ctx.fillText(stats.top50 ? stats.top50.toFixed(3) : '—', rx, 130);
+  ctx.fillText(stats.top50 ? stats.top50.toFixed(3) : '—', rx, 112);
 
   const maxTxt = p.pmMax != null ? p.pmMax : '—';
   const acc = p.avgAcc ? (p.avgAcc * 100).toFixed(3) + '%' : '—';
-  ctx.font = imgFont(9.5, 400);
+  ctx.font = imgFont(9, 400);
   ctx.fillStyle = 'rgba(205,198,222,.8)';
-  ctx.fillText(`已游玩 ${p.played.length} · PM ${p.pm} · MAX ${maxTxt} · 平均准度 ${acc}`, rx, 162);
+  ctx.fillText(`已游玩 ${p.played.length} · PM ${p.pm} · MAX ${maxTxt} · 平均准度 ${acc}`, rx, 142);
 
   if (opts.subtitle) {
-    ctx.font = imgFont(9.5, 400);
+    ctx.font = imgFont(9, 400);
     ctx.fillStyle = 'rgba(205,198,222,.7)';
-    ctx.fillText(opts.subtitle, rx, 186);
+    ctx.fillText(opts.subtitle, rx, 163);
   }
 
   ctx.strokeStyle = 'rgba(255,255,255,.09)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(M, H - 14);
-  ctx.lineTo(W - M, H - 14);
+  ctx.moveTo(M, H - 12);
+  ctx.lineTo(W - M, H - 12);
   ctx.stroke();
+}
+
+/* 曲名最多两行：一行放得下就直接一行；放不下时尽量让两行长度均衡，
+   不要出现第一行塞满、第二行只剩一个字的断法。第二行仍超长再截断。 */
+function wrapTitleLines(ctx, text, maxW) {
+  const s = String(text == null ? '' : text);
+  if (!s) return ['', ''];
+  if (ctx.measureText(s).width <= maxW) return [s, ''];
+  let lo = 0, hi = s.length;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (ctx.measureText(s.slice(0, mid)).width <= maxW) lo = mid; else hi = mid - 1;
+  }
+  const cutMax = Math.max(1, Math.min(lo, s.length - 1));
+  /* 两行都放得下时取接近中间的位置；实在一行装不下才用最大可容纳宽度 */
+  let cut = Math.min(cutMax, Math.ceil(s.length / 2));
+  if (s.length > cutMax * 2) cut = cutMax;
+  /* 英文优先在空格处断，避免把单词劈开 */
+  const space = s.lastIndexOf(' ', cut);
+  if (space > 0 && space >= Math.floor(cut * 0.6)) cut = space;
+  const line1 = s.slice(0, cut).trim();
+  const line2 = textEllipsis(ctx, s.slice(cut).trim(), maxW);
+  return [line1, line2];
 }
 
 function drawBestCard(ctx, imgs, grades, item, x, y) {
@@ -1854,7 +1877,7 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
   ctx.stroke();
 
   /* 封面 */
-  const js = 46, jx = x + 6, jy = y + 6;
+  const js = 42, jx = x + 6, jy = y + 10;
   ctx.save();
   canvasRoundRect(ctx, jx, jy, js, js, 4);
   ctx.clip();
@@ -1870,44 +1893,47 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  const bx = jx + js + 9;
-  const maxW = x + w - 38 - bx;
+  const bx = jx + js + 7;
+  const maxW = x + w - 26 - bx;
 
-  ctx.font = imgFont(11.5, 500);
+  /* 曲名最多两行，不再为了塞下一行把卡片撑宽 */
+  ctx.font = imgFont(9.5, 500);
   ctx.fillStyle = '#f2eefb';
-  ctx.fillText(textEllipsis(ctx, chartDisplayTitle(chart), maxW), bx, y + 20);
+  const [title1, title2] = wrapTitleLines(ctx, chartDisplayTitle(chart), maxW);
+  ctx.fillText(title1, bx, y + 17);
+  if (title2) ctx.fillText(title2, bx, y + 29);
 
-  ctx.font = imgFont(14.5, 600);
+  ctx.font = imgFont(13, 600);
   ctx.fillStyle = item.maxed ? '#ffe3a4' : '#ffffff';
-  ctx.fillText(item.played ? fmtScore(normScore(item.score, chart.notes)) : '未游玩', bx, y + 39);
+  ctx.fillText(item.played ? fmtScore(normScore(item.score, chart.notes)) : '未游玩', bx, y + 45);
 
-  ctx.font = imgFont(8.5, 400);
+  ctx.font = imgFont(7.5, 400);
   ctx.fillStyle = 'rgba(192,185,212,.85)';
   let meta = '';
   if (item.played && item.hasConst) meta += `PTT ${scoreToPtt(chart.constant, item.score, chart.notes).toFixed(2)}`;
   if (item.hasConst) meta += `${meta ? ' · ' : ''}定数 ${chart.constant.toFixed(1)}`;
   if (item.loss != null && item.loss > 0) meta += ` · 失分 ${exportLossText(item.loss)}`;
-  if (meta) ctx.fillText(textEllipsis(ctx, meta, maxW), bx, y + 51);
+  if (meta) ctx.fillText(textEllipsis(ctx, meta, maxW), bx, y + 56);
 
   /* 名次 */
   if (item.rank) {
-    ctx.font = imgFont(9.5, 600);
+    ctx.font = imgFont(8.5, 600);
     ctx.fillStyle = item.rank <= 10 ? '#ffd77a' : 'rgba(205,198,222,.8)';
     ctx.textAlign = 'right';
-    ctx.fillText('#' + item.rank, x + w - 8, y + 17);
+    ctx.fillText('#' + item.rank, x + w - 6, y + 13);
     ctx.textAlign = 'left';
   }
 
   /* 右下角：评级图标 / MAX / PM */
   const gr = item.gradeImg ? grades.get(item.gradeImg) : null;
   if (gr && gr.width) {
-    const gh = 15, gw = (gh * gr.width) / gr.height;
-    ctx.drawImage(gr, x + w - 8 - gw, y + 36, gw, gh);
+    const gh = 12, gw = (gh * gr.width) / gr.height;
+    ctx.drawImage(gr, x + w - 6 - gw, y + 34, gw, gh);
   } else if (item.maxed || item.pm) {
-    ctx.font = imgFont(8.5, 600);
+    ctx.font = imgFont(7.5, 600);
     ctx.fillStyle = item.maxed ? '#ffd77a' : '#ffb8dc';
     ctx.textAlign = 'right';
-    ctx.fillText(item.maxed ? 'MAX' : 'PM', x + w - 8, y + 50);
+    ctx.fillText(item.maxed ? 'MAX' : 'PM', x + w - 6, y + 47);
     ctx.textAlign = 'left';
   }
 

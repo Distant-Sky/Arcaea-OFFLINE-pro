@@ -100,6 +100,15 @@ _JOBS = {}
 _JOBS_LOCK = threading.Lock()
 _JOB_SEQ = 0
 
+# 旧端口缓存迁移：浏览器按 origin（协议+域名+端口）隔离 localStorage。
+# 换到 27801 后，旧 8000 下的成绩还在，但新页面读不到。
+# 迁移时临时在 8000 起一个只读页面，让浏览器在自己对应的 origin 下读取后
+# 通过 postMessage 交回新页面；读完立刻停掉，不长期占用 8000。
+LEGACY_PORT = 8000
+_LEGACY_SERVER = None
+_LEGACY_TIMER = None
+_LEGACY_LOCK = threading.Lock()
+
 
 def _save_job_log(job, tail):
     """失败时把完整输出写到 exe 旁边的日志，方便排查。
@@ -690,6 +699,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == '/__local/ping':
             return self._json(200, {'ok': True, 'port': PORT})
 
+        path_only = urllib.parse.urlsplit(self.path).path
+        if path_only == '/__local/legacy/start':
+            ok, err = start_legacy_server()
+            return self._json(200 if ok else 409,
+                              {'ok': ok, 'port': LEGACY_PORT, 'error': err})
+        if path_only == '/__local/legacy/stop':
+            stop_legacy_server()
+            return self._json(200, {'ok': True})
+
         # 抓取任务进度查询：/__local/job?id=job1
         if self.path.startswith('/__local/job'):
             q = urllib.parse.urlsplit(self.path).query
@@ -954,6 +972,170 @@ class ThreadingServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     """
     daemon_threads = True
     allow_reuse_address = True
+
+
+# 迁移页只做一件事：在旧 origin（localhost/127.0.0.1:8000）下读取 localStorage，
+# 再通过 postMessage 交回新页面。页面不联网、不引外部脚本。
+LEGACY_PAGE = r"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Arcaea 旧缓存迁移</title>
+<style>
+  body { font: 15px/1.7 system-ui, "Microsoft YaHei", sans-serif; color: #ddd;
+         background: #17151c; padding: 24px; }
+  code { color: #ffd966; }
+</style>
+</head>
+<body>
+<p id="msg">正在读取旧端口缓存…</p>
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var rawTarget = params.get('target') || '';
+  var target = '';
+  try {
+    var u = new URL(rawTarget);
+    if (u.protocol === 'http:' &&
+        (u.hostname === '127.0.0.1' || u.hostname === 'localhost') &&
+        u.port) {
+      target = u.origin;
+    }
+  } catch (e) { /* 没有合法目标就不发送 */ }
+
+  function done(payload) {
+    if (target && window.parent && window.parent !== window) {
+      window.parent.postMessage(payload, target);
+    } else {
+      document.getElementById('msg').textContent =
+        '请从查分站「本地缓存」里点「尝试读取 8000 旧缓存」发起迁移。';
+    }
+  }
+
+  function collect() {
+    var data = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('arcaea.') === 0) {
+          data[k] = localStorage.getItem(k);
+        }
+      }
+    } catch (e) {
+      done({ type: 'arcaea-legacy', ok: false, origin: location.origin,
+             error: String(e) });
+      return;
+    }
+    done({ type: 'arcaea-legacy', ok: true, origin: location.origin,
+           data: data, count: Object.keys(data).length });
+  }
+
+  if (document.readyState === 'complete') collect();
+  else window.addEventListener('load', collect);
+})();
+</script>
+</body>
+</html>
+"""
+
+
+class LegacyHandler(http.server.BaseHTTPRequestHandler):
+    """8000 端口上的临时迁移页服务，不提供目录列表。"""
+
+    def do_GET(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path not in ('/', '/__local/legacy.html'):
+            self.send_error(404, 'Not Found')
+            return
+        body = LEGACY_PAGE.encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+class LegacyServer(ThreadingServer):
+    """迁移页专用：不要复用端口。
+
+    Windows 下 SO_REUSEADDR 会让两个进程同时绑同一个端口，
+    如果 8000 已被别的程序占着，绑定仍可能「成功」，随后请求实际
+    落到谁手里不确定。start_legacy_server 会先探测端口，
+    这里再加一道不允许复用的保护。
+    """
+    allow_reuse_address = False
+
+
+def _legacy_port_busy():
+    """8000 上是否已有程序在监听（用一次本地连接探测）。"""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.settimeout(0.4)
+    try:
+        probe.connect(('127.0.0.1', LEGACY_PORT))
+        return True
+    except OSError:
+        return False
+    finally:
+        try:
+            probe.close()
+        except Exception:
+            pass
+
+
+def start_legacy_server():
+    """临时监听 127.0.0.1:8000，供浏览器读取旧 origin 的 localStorage。"""
+    global _LEGACY_SERVER, _LEGACY_TIMER
+    with _LEGACY_LOCK:
+        if _LEGACY_SERVER is not None:
+            return True, ''
+        if _legacy_port_busy():
+            return False, '8000 端口已被其他程序占用，请先关闭它再读取旧缓存'
+        try:
+            srv = LegacyServer(('127.0.0.1', LEGACY_PORT), LegacyHandler)
+        except OSError as e:
+            return False, '8000 端口无法监听（%s），请先关闭占用它的程序' % e
+        th = threading.Thread(target=srv.serve_forever, daemon=True,
+                              name='legacy-cache')
+        th.start()
+        _LEGACY_SERVER = srv
+        _LEGACY_TIMER = threading.Timer(120.0, stop_legacy_server)
+        _LEGACY_TIMER.daemon = True
+        _LEGACY_TIMER.start()
+    return True, ''
+
+
+def stop_legacy_server():
+    """关闭临时迁移服务。shutdown 不能在 serve_forever 的线程里直接调。"""
+    global _LEGACY_SERVER, _LEGACY_TIMER
+    with _LEGACY_LOCK:
+        srv = _LEGACY_SERVER
+        _LEGACY_SERVER = None
+        timer = _LEGACY_TIMER
+        _LEGACY_TIMER = None
+    if timer:
+        try:
+            timer.cancel()
+        except Exception:
+            pass
+    if not srv:
+        return
+
+    def _close():
+        try:
+            srv.shutdown()
+        except Exception:
+            pass
+        try:
+            srv.server_close()
+        except Exception:
+            pass
+
+    threading.Thread(target=_close, daemon=True,
+                     name='legacy-cache-stop').start()
 
 
 def main():

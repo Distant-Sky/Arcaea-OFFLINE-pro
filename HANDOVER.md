@@ -303,6 +303,11 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 ### 10.5 端口与「本地接口」
 - `serve.py` 直接跑默认 27801；`start.py` 默认 27801 并覆盖 `serve_mod.PORT`。
 - 页面里的 `/__local/*` 只在 exe/本地服务下有效；纯静态托管（GitHub Pages）时这些按钮会失败，属预期。
+- 浏览器 `localStorage` 按 origin（含端口）隔离，旧 8000 的成绩不会跟到 27801。
+  迁移接口：`GET /__local/legacy/start` 临时在 `127.0.0.1:8000` 起一页只读迁移页，
+  前端 iframe 分别读取 `http://127.0.0.1:8000` 和 `http://localhost:8000` 的
+  `arcaea.*` 键后 `postMessage` 回 27801；读完调 `GET /__local/legacy/stop` 释放。
+  8000 已被占用时先探测端口并返回 409，不要长期占用 8000。
 
 ### 10.6 UI 素材尺寸
 - 难度牌 `DIFF_UI` 里的 `numX/numY/numW/numH` 是按 132×110 预裁图调的；换图要一起改。

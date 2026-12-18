@@ -333,8 +333,14 @@
         数据保存在<b>你的浏览器本地</b>（localStorage），不会离开这台电脑。
       </p>
       <div class="src-actions">
+        <button class="btn ghost" id="btn-migrate-old">尝试读取 8000 旧缓存</button>
         <button class="btn ghost" id="btn-clear-cache">清除本地缓存</button>
       </div>
+      <p class="src-note" style="margin-top:8px">
+        换过端口/地址后，旧浏览器缓存仍留在原地址（<code>localhost:8000</code>
+        或 <code>127.0.0.1:8000</code>）。点上面的按钮会临时读取 8000 端口并取回这些数据；
+        如果 8000 正被其他程序占用，会读取失败。
+      </p>
     </div>
 
     <div class="modal-status" id="modal-status"></div>

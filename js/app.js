@@ -3423,6 +3423,14 @@ const CACHE_LEGACY = 'arcaea.scoreCache.v1';   /* 旧版单一缓存，启动时
 const ACTIVE_SLOT_KEY = 'arcaea.activeSlot.v1'; /* 上次使用的槽：刷新/重启后优先恢复它 */
 const CACHE_MAX_AGE = 60 * 24 * 3600 * 1000;   /* 60 天内的缓存仍然自动恢复 */
 
+/* 旧端口 8000 的浏览器缓存迁移：端口变了以后 localStorage 不会跟着走，
+   但旧 origin 下的数据还在。启动 8000 的临时迁移页分别读取这两个 origin。 */
+const LEGACY_PORT = 8000;
+const LEGACY_ORIGINS = [
+  `http://127.0.0.1:${LEGACY_PORT}`,
+  `http://localhost:${LEGACY_PORT}`,
+];
+
 /* 当前数据属于哪个槽：官方数据 = 服务器名，其他为固定槽 */
 let activeSlot = null;
 
@@ -3715,6 +3723,124 @@ function restoreUserData() {
   const stamp = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
   toast(`已恢复 ${slotLabel(slot)}（${stamp} 载入）：${scores.size} 条成绩`);
   return true;
+}
+
+/* 从旧端口 8000 的 iframe 里取一次 localStorage。
+   浏览器不会允许 27801 直接读 8000 的 localStorage，所以让旧 origin 自己读、
+   用 postMessage 交过来。 */
+function legacyFrameOnce(origin, target) {
+  return new Promise((resolve) => {
+    const frame = document.createElement('iframe');
+    frame.style.display = 'none';
+    frame.setAttribute('aria-hidden', 'true');
+    let settled = false;
+    let timer = null;
+    const done = (result) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+      frame.remove();
+      resolve(result);
+    };
+    const onMessage = (ev) => {
+      if (ev.origin !== origin) return;
+      if (!ev.data || ev.data.type !== 'arcaea-legacy') return;
+      if (ev.source !== frame.contentWindow) return;
+      done(ev.data);
+    };
+    window.addEventListener('message', onMessage);
+    timer = setTimeout(() => done({ ok: false, error: 'timeout' }), 7000);
+    frame.src = `${origin}/__local/legacy.html?target=${encodeURIComponent(target)}`
+      + `&_=${Date.now()}`;
+    document.body.appendChild(frame);
+  });
+}
+
+/* 只导入新 origin 里还不存在的键；已有数据不覆盖。 */
+function importLegacyEntries(data) {
+  let imported = 0;
+  let kept = 0;
+  let failed = 0;
+  for (const [k, v] of Object.entries(data || {})) {
+    if (!k.startsWith('arcaea.') || typeof v !== 'string') continue;
+    try {
+      if (localStorage.getItem(k) === null) {
+        localStorage.setItem(k, v);
+        imported++;
+      } else {
+        kept++;
+      }
+    } catch (e) {
+      failed++;
+    }
+  }
+  return { imported, kept, failed };
+}
+
+async function migrateLegacyCache() {
+  const btn = $('#btn-migrate-old');
+  const oldText = btn ? btn.textContent : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '正在读取 8000…';
+  }
+  let started = false;
+  try {
+    let info;
+    try {
+      const res = await fetch('/__local/legacy/start', { cache: 'no-store' });
+      info = await res.json();
+    } catch (e) {
+      toast('本地服务不可用，无法读取旧端口缓存');
+      return;
+    }
+    if (!info || !info.ok) {
+      toast((info && info.error) || '无法启动 8000 旧缓存读取服务');
+      return;
+    }
+    started = true;
+
+    const target = location.origin;
+    const results = [];
+    for (const origin of LEGACY_ORIGINS) {
+      results.push({ origin, ...(await legacyFrameOnce(origin, target)) });
+    }
+
+    /* 两个 origin 都可能存着数据；后读到的同键覆盖先读到的。 */
+    const found = {};
+    for (const r of results) {
+      if (r.ok && r.data) Object.assign(found, r.data);
+    }
+    if (!Object.keys(found).length) {
+      const errors = results.filter((r) => !r.ok).length;
+      toast(errors === results.length
+        ? '旧端口 8000 已无法访问，未读到缓存'
+        : '旧端口 8000 没有发现查分站缓存');
+      return;
+    }
+
+    const stats = importLegacyEntries(found);
+    renderCacheState();
+    if (stats.imported && state.scores.size === 0) restoreUserData();
+    if (stats.imported) {
+      toast(`已从 8000 旧端口找回 ${stats.imported} 项缓存，可在「本地缓存」里切换`);
+    } else if (stats.kept) {
+      toast('旧端口的缓存已经存在，无需重复导入');
+    } else if (stats.failed) {
+      toast('读到了旧缓存，但写入新端口失败（浏览器存储空间可能已满）');
+    } else {
+      toast('旧端口有数据，但没有可导入的缓存');
+    }
+  } finally {
+    if (started) {
+      fetch('/__local/legacy/stop', { cache: 'no-store' }).catch(() => {});
+    }
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = oldText || '尝试读取 8000 旧缓存';
+    }
+  }
 }
 
 let toastTimer = null;
@@ -5497,6 +5623,8 @@ async function boot() {
     });
   });
   $('#btn-use-online').addEventListener('click', useOfficialData);
+  const migrateOldBtn = $('#btn-migrate-old');
+  if (migrateOldBtn) migrateOldBtn.addEventListener('click', migrateLegacyCache);
   $('#btn-clear-cache').addEventListener('click', () => {
     if (!window.confirm('确定清除本设备上的所有成绩数据吗？\n\n'
       + '会删除：本地缓存的所有存档、登录状态、yurisaki 后缀记录。\n'

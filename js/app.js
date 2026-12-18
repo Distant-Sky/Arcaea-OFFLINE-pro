@@ -1719,7 +1719,7 @@ async function ensureExportFonts() {
 const BEST_IMG = {
   W: 1045, pad: 32, headerH: 236, footerH: 42, bodyGap: 14,
   cols: 5, cardW: 189, cardH: 62, gapX: 9, gapY: 6,
-  scale: 1, maxPixels: 2.6e6,
+  scale: 1.75, maxPixels: 3.3e6,
 };
 
 function playerBestAverages() {

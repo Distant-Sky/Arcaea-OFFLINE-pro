@@ -252,6 +252,15 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   box-shadow: 0 10px 22px rgba(5, 3, 12, .5), 0 0 0 1px rgba(240,168,204,.22);
 }
 
+/* 右下角难度色三角：PST/PRS/FTR/BYD/ETR（INS 金色），颜色由卡片内联 --flag 指定 */
+.cc-diff-flag {
+  position: absolute; right: 0; bottom: 0; z-index: 3;
+  width: 15px; height: 15px;
+  background: var(--flag, var(--future));
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  pointer-events: none; opacity: .92;
+}
+
 .cc-jacket {
   position: relative; width: 84px; flex: 0 0 84px;
   background-size: cover; background-position: center;

@@ -36,6 +36,20 @@ const DIFF_UI = {
 /* INS 徽章：游戏 7.x 结果页的 max-recall-ins 原图，与 BYD 同一套牌面裁剪 */
 const DIFF_UI_INS = { file: 'diff_maxrecall_ins', w: 132, h: 110, numX: 22, numY: 26, numW: 106, numH: 58, numDy: 0, fontSize: 44 };
 
+/* 难度色：卡片右下角的三角标记用这套颜色（和 CSS 的 --past/--present/... 一致） */
+const DIFF_COLORS = {
+  0: '#3f9ee0',   // PAST
+  1: '#9a6be0',   // PRESENT
+  2: '#c0397c',   // FUTURE
+  3: '#c8452f',   // BEYOND
+  4: '#7f5bd8',   // ETERNAL
+};
+const DIFF_COLOR_INS = '#d9a441';
+function diffColorOf(chart) {
+  if (chart && chart.ins) return DIFF_COLOR_INS;
+  return DIFF_COLORS[chart ? chart.rc : 2] || DIFF_COLORS[2];
+}
+
 /* ---------------- 状态 ---------------- */
 const state = {
   songs: [],                 // 曲目（含谱面）
@@ -1036,6 +1050,7 @@ function cardHTML(chart, opt) {
       <div class="cc-meta cc-foot">定数 ${constText} · 物量 ${notesText}${anomalyHTML}${lossHTML}${opt.extra ? ' · ' + esc(opt.extra) : ''}${opt.target !== undefined ? ` · 目标 <b class="cc-target">${esc(fmtScore(opt.target))}</b>` : ''}</div>
       ${bar}
     </div>
+    <i class="cc-diff-flag" style="--flag:${diffColorOf(chart)}" title="${esc(rcName(chart))}"></i>
   </article>`;
 }
 
@@ -1313,6 +1328,21 @@ function canvasRoundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, rr);
   ctx.arcTo(x, y, x + w, y, rr);
   ctx.closePath();
+}
+
+/* 谱面卡片右下角的难度三角：颜色对应 PST/PRS/FTR/BYD/ETR（INS 金色） */
+function drawDiffCorner(ctx, chart, x, y, w, h, size, radius) {
+  ctx.save();
+  canvasRoundRect(ctx, x, y, w, h, radius || 0);
+  ctx.clip();
+  ctx.beginPath();
+  ctx.moveTo(x + w - size, y + h);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x + w, y + h - size);
+  ctx.closePath();
+  ctx.fillStyle = diffColorOf(chart);
+  ctx.fill();
+  ctx.restore();
 }
 
 /* 按像素宽度截断，结尾省略号（Canvas 没有 CSS ellipsis） */
@@ -1943,6 +1973,9 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
     ctx.fillStyle = item.maxed ? '#ffd77a' : (item.pm ? '#f0a8cc' : '#8fb4ff');
     ctx.fillRect(x + 6, y + h - 3, (w - 12) * ratio, 2);
   }
+
+  /* 右下角难度色三角 */
+  drawDiffCorner(ctx, chart, x, y, w, h, 11, 6);
 }
 
 function drawBestFooter(ctx, W, H) {
@@ -2001,6 +2034,135 @@ async function renderPlayerBestsImage(opts) {
 
   drawBestFooter(ctx, W, H);
 
+  return encodeCanvasPng(cv);
+}
+
+/* ---------------- 按等级成绩单（竖版小卡 + 曲绘在上） ----------------
+   不再按定数分组长图：整张是一张横版成绩单，PM/MAX 在前（按准度降序），
+   其余按分数降序。卡片把曲绘放在上方、曲名/分数压在下面，
+   列数按张数动态计算，整图尽量保持横版比例，预览一屏就能看全。 */
+const LEVEL_IMG = {
+  pad: 32,
+  cw: 112,       // 卡宽 = 曲绘边长
+  gap: 8,
+  headerH: 200, footerH: 52,
+  ratio: 1.42,   // 目标宽高比
+  maxPixels: 6.2e6,
+};
+
+function levelItemAcc(item) {
+  const n = item.chart.notes;
+  if (!item.played || !(n > 0)) return 0;
+  return normScore(item.score, n) / maxScoreOf(n);
+}
+
+function drawLevelCard(ctx, imgs, item, x, y) {
+  const { cw } = LEVEL_IMG;
+  const cardH = cw + 48;
+  const chart = item.chart;
+
+  canvasRoundRect(ctx, x, y, cw, cardH, 8);
+  ctx.fillStyle = 'rgba(23, 19, 36, .94)';
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = item.maxed ? 'rgba(255,215,122,.34)'
+    : item.pm ? 'rgba(255,178,218,.30)' : 'rgba(255,255,255,.09)';
+  ctx.stroke();
+
+  /* 曲绘在上（正方形，圆角裁切） */
+  ctx.save();
+  canvasRoundRect(ctx, x, y, cw, cw, 8);
+  ctx.clip();
+  const im = imgs.get(item.jacket);
+  if (im && im.width && im.height) {
+    const side = Math.min(im.width, im.height);
+    ctx.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, x, y, cw, cw);
+  } else {
+    ctx.fillStyle = '#241d36';
+    ctx.fillRect(x, y, cw, cw);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.font = imgFont(20, 400);
+    ctx.textAlign = 'center';
+    ctx.fillText('♪', x + cw / 2, y + cw / 2 + 7);
+    ctx.textAlign = 'left';
+  }
+  ctx.restore();
+
+  /* 曲名：两行 */
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = imgFont(9.5, 500);
+  ctx.fillStyle = '#f2eefb';
+  const [l1, l2] = wrapTitleLines(ctx, chartDisplayTitle(chart), cw - 12);
+  ctx.fillText(l1, x + 6, y + cw + 13);
+  if (l2) ctx.fillText(l2, x + 6, y + cw + 25);
+
+  /* 分数：MAX / MAX-xx / 普通分数 */
+  ctx.font = imgFont(12, 600);
+  const score = normScore(item.score, chart.notes);
+  if (item.maxed) {
+    ctx.fillStyle = '#ffe3a4';
+    ctx.fillText('MAX', x + 6, y + cw + 42);
+  } else if (item.pm) {
+    const gap = Math.max(0, Math.round(maxScoreOf(chart.notes) - score));
+    ctx.fillStyle = '#ffd0e6';
+    ctx.fillText(`MAX-${gap}`, x + 6, y + cw + 42);
+  } else {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(fmtScore(score), x + 6, y + cw + 42);
+  }
+
+  /* 右下角难度色三角 */
+  drawDiffCorner(ctx, chart, x, y, cw, cardH, 15, 8);
+}
+
+async function renderLevelSheetImage(opts) {
+  const { items, title, subtitle, name, ptt, stats } = opts;
+  await ensureExportFonts();
+  const IMG = LEVEL_IMG;
+  const cardH = IMG.cw + 48;
+  const N = Math.max(1, items.length);
+
+  const jackets = Array.from(new Set(items.map((it) => it.jacket).filter(Boolean)));
+  const imgs = new Map();
+  await Promise.all(jackets.map(async (u) => imgs.set(u, await loadExportImage(u))));
+
+  /* 列数按张数算，目标是横版：宽高比接近 IMG.ratio */
+  const k = IMG.ratio * cardH / IMG.cw;
+  let cols = Math.ceil(Math.sqrt(N * k));
+  cols = Math.max(1, Math.min(cols, 48));
+  const rows = Math.max(1, Math.ceil(N / cols));
+
+  const W = IMG.pad * 2 + cols * IMG.cw + (cols - 1) * IMG.gap;
+  const H = IMG.headerH + 12 + rows * cardH + (rows - 1) * IMG.gap + 12 + IMG.footerH;
+
+  const S = Math.min(2, Math.sqrt(IMG.maxPixels / (W * H)));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(W * S));
+  cv.height = Math.max(1, Math.round(H * S));
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S);
+
+  ctx.fillStyle = '#0b0912';
+  ctx.fillRect(0, 0, W, H);
+  const bodyG = ctx.createLinearGradient(0, IMG.headerH, 0, H);
+  bodyG.addColorStop(0, '#0c0a14');
+  bodyG.addColorStop(1, '#120e1d');
+  ctx.fillStyle = bodyG;
+  ctx.fillRect(0, IMG.headerH, W, H - IMG.headerH);
+
+  drawExportHeader(ctx, W, { name, ptt, stats, title, subtitle });
+
+  const top = IMG.headerH + 12;
+  items.forEach((it, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const x = IMG.pad + col * (IMG.cw + IMG.gap);
+    const y = top + row * (cardH + IMG.gap);
+    drawLevelCard(ctx, imgs, it, x, y);
+  });
+
+  drawExportFooter(ctx, W, H, { title });
   return encodeCanvasPng(cv);
 }
 
@@ -2208,7 +2370,7 @@ async function exportChartsImage(kind) {
     toast('先载入成绩，才能导出图片');
     return;
   }
-  let groups, title, subtitle, base, best = null;
+  let levelItems = null, title, subtitle, base, best = null;
   if (kind === 'b50') {
     if (!p.best50.length) { toast('还没有 Best 50 成绩'); return; }
     best = { items: p.best50.map((it, i) => exportItem(it.chart, it.score, i + 1)) };
@@ -2224,21 +2386,18 @@ async function exportChartsImage(kind) {
     const charts = filterCharts(all, state.levelSearch.trim(), state.levelOnlyUnplayed, state.levelSort)
       .filter((c) => scoreOf(c) !== 0);
     if (!charts.length) { toast('当前等级没有已游玩谱面可导出'); return; }
-    const map = new Map();
-    for (const c of charts) {
-      const key = Number.isFinite(c.constant) && c.constant > 0 ? c.constant.toFixed(1) : '?';
-      if (!map.has(key)) map.set(key, []);
-      map.get(key).push(exportItem(c, scoreOf(c), null));
-    }
-    const keys = Array.from(map.keys()).sort((a, b) => {
-      const na = a === '?' ? -1 : Number(a);
-      const nb = b === '?' ? -1 : Number(b);
-      return nb - na;
+    /* 不再按定数分组：PM / MAX 在前（按准度降序），其余在后（按分数降序） */
+    levelItems = charts.map((c) => exportItem(c, scoreOf(c), null));
+    levelItems.sort((a, b) => {
+      const apm = a.maxed || a.pm;
+      const bpm = b.maxed || b.pm;
+      if (apm !== bpm) return apm ? -1 : 1;
+      if (apm) return levelItemAcc(b) - levelItemAcc(a);
+      return normScore(b.score, b.chart.notes) - normScore(a.score, a.chart.notes);
     });
-    groups = keys.map((k) => ({ label: k === '?' ? '定数 ?' : k, items: map.get(k) }));
     const lvText = levelToLabel(lv);
     title = unknown ? '标级 ?' : `标级 ${lvText}`;
-    subtitle = `按定数分组 · ${charts.length} 张已游玩 · 排序 ${sortLabelOf(state.levelSort)}`;
+    subtitle = `PM 按准度 · 其余按分数 · ${charts.length} 张已游玩`;
     base = `Arcaea_Lv${String(lvText).replace('+', 'plus')}`;
   } else {
     /* MAX 50 / PM 50：当前难度下按定数降序取前 50 张（不足 50 就全部）。
@@ -2274,12 +2433,11 @@ async function exportChartsImage(kind) {
   /* 先开预览（显示生成中），生成完再挂图；期间用户关掉预览就丢弃结果 */
   const token = openImagePreview(title);
   try {
-    /* BEST 50 / MAX 50 / PM 50 用紧凑横版（参考 yurisaki 排版，一屏看全）；
-       按等级仍然是分组长图。 */
+    /* BEST 50 / MAX 50 / PM 50 / 按等级 都是紧凑横版成绩单，预览一屏看全 */
     const blob = best
       ? await renderPlayerBestsImage({ title, subtitle, items: best.items })
-      : await renderChartsImage({
-          groups, title, subtitle,
+      : await renderLevelSheetImage({
+          items: levelItems, title, subtitle,
           name: currentExportName(),
           ptt: p.total.toFixed(3),
           stats: playerStatsText(),

@@ -1837,6 +1837,7 @@ async function ensureExportFonts() {
 const BEST_IMG = {
   W: 1045, pad: 32, headerH: 236, footerH: 42, bodyGap: 14,
   cols: 5, cardW: 189, cardH: 62, gapX: 9, gapY: 6,
+  diffCorner: 22,          // 曲绘右下角难度色三角的直角边长
   scale: 1.75, maxPixels: 3.3e6,
 };
 
@@ -2042,6 +2043,10 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
     ctx.textAlign = 'left';
   }
 
+  /* 右下角难度色三角：先画，后面的评级图标 / MAX / PM 字压在它上面，
+     角标放大后也不会把评级图标盖掉。 */
+  drawDiffCorner(ctx, chart, x, y, w, h, BEST_IMG.diffCorner, 7);
+
   /* 右下角：评级图标 / MAX / PM。
      B50 图的卡片只有 189×62，原来评级图标 12px 太小，和曲线/分数挤在一起；
      放大到 20px，并把 MAX/PM 文字同步放大，保证缩略图里也能看清。 */
@@ -2063,9 +2068,6 @@ function drawBestCard(ctx, imgs, grades, item, x, y) {
     ctx.fillStyle = item.maxed ? '#ffd77a' : (item.pm ? '#f0a8cc' : '#8fb4ff');
     ctx.fillRect(x + 6, y + h - 3, (w - 12) * ratio, 2);
   }
-
-  /* 右下角难度色三角 */
-  drawDiffCorner(ctx, chart, x, y, w, h, 16, 7);
 }
 
 function drawBestFooter(ctx, W, H) {
@@ -2143,6 +2145,7 @@ const LEVEL_IMG = {
   panelPad: 12,  // 面板内边距
   panelGap: 26,  // 组与组之间的距离
   panelRadius: 18,
+  diffCorner: 34,  // 曲绘右下角难度色三角的直角边长（失分数字写在上面）
   /* 1.5× 超采样：文字边缘比 1× 清楚，同时避免 2× 的 20MB 大图。
      maxPixels 留足余量，保证大图也能到 1.5×；maxBytes 是 QQ 12MB 上限，
      实际压到 11.2MiB，留出上传余量。 */
@@ -2216,21 +2219,22 @@ function drawLevelCard(ctx, imgs, item, x, y) {
   ctx.restore();
 
   /* 难度角标放在曲绘右下角，失分数字直接写在角标上（不再单独占一行）。
-     角标先画，再把数字压在上面；深色描边保证在绿色/蓝色牌面上也能看清。 */
-  drawDiffCorner(ctx, chart, x, y, cw, cw, 26, 8);
+     角标先画，再把数字压在上面；深色描边保证在绿色/蓝色牌面上也能看清。
+     角标放大后同步放大失分数字，避免大三角上顶着一行小字。 */
+  drawDiffCorner(ctx, chart, x, y, cw, cw, LEVEL_IMG.diffCorner, 8);
   if (item.loss != null) {
     const lossText = exportLossText(item.loss);
     ctx.textAlign = 'right';
     ctx.textBaseline = 'alphabetic';
-    let fs = 9.5;
+    let fs = 11;
     ctx.font = imgFont(fs, 700);
-    const maxLossW = 18;
-    while (ctx.measureText(lossText).width > maxLossW && fs > 7.5) {
+    const maxLossW = 24;
+    while (ctx.measureText(lossText).width > maxLossW && fs > 8.5) {
       fs -= 0.5;
       ctx.font = imgFont(fs, 700);
     }
-    const tx = x + cw - 4, ty = y + cw - 4;
-    ctx.lineWidth = 2.5;
+    const tx = x + cw - 5, ty = y + cw - 5;
+    ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(9, 7, 15, .62)';
     ctx.strokeText(lossText, tx, ty);
     ctx.fillStyle = 'rgba(255, 255, 255, .96)';

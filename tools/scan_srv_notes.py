@@ -24,6 +24,7 @@ from fetch_official_scores import build_cookie, get_json
 
 PM = 10000000
 BASE = 'https://webapi.lowiro.com'
+SITE = 'https://arcaea.lowiro.com'
 RC = {0: 'PST', 1: 'PRS', 2: 'FTR', 3: 'BYD', 4: 'ETR'}
 CACHE = os.path.join(ROOT, 'data', 'players', 'srv_notes_cache.json')
 
@@ -69,7 +70,9 @@ def apply_cache():
 
 
 def main():
-    cookie = build_cookie()
+    # build_cookie() 的默认服务器是国服（xd.cn）；这个脚本查的是国际服 AOL，
+    # cookie 必须显式按 lowiro 会话取，并用同一套国际服接口校验。
+    cookie = build_cookie('lowiro', api=BASE, site=SITE)
     songs = json.load(open(os.path.join(ROOT, 'data', 'songs.json'), encoding='utf-8'))['songs']
 
     cache = {}
@@ -90,7 +93,8 @@ def main():
             continue
         try:
             rows = get_json(f'{BASE}/webapi/score/song?song_id={sid}'
-                            f'&difficulty={rc}&limit=10', cookie, timeout=12, retries=1).get('value') or []
+                            f'&difficulty={rc}&limit=10', cookie, timeout=12, retries=1,
+                            site=SITE).get('value') or []
         except Exception:
             cache[key] = None
             continue

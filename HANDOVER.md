@@ -423,6 +423,12 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
     浏览器内导出 1526 条）全部通过。`tools/test_xlsx_export.py` 的期望行改为按 `(idx, 难度)` 在模板里
     查找 H 列，补定数后行号位移不再造成假失败。旧 7.3.1 模板保留在 `assets/tables/`；
     `updates/manifest.json` 尚未重新生成（发版前必须做）。
+  - 异常物量（发版前补查，2026-12-24）：按 AOL 排行榜全 MAX 玩家的
+    `score = 1e7 + 曲库物量` 与 `below_max` 规则，补查 5 首新曲共 20 张谱面：16 张正常、4 张异常，
+    无请求失败或无结论。新增异常：Bitter Times FTR +2 / ETR +2（`srvNotes` 1015 / 1174）、
+    Everything ETR +11（1024）、Rαiden PRS +2（892）；`data/songs.json` 异常物量谱面 76 → 80 张。
+    全库 1916 张可玩谱面中仍有 2 张无全 MAX 记录（Hiiro Gekka PST、No Way Back ETR），维持原物量。
+    `tools/scan_srv_notes.py` 现在显式用国际服 `lowiro` 会话与接口（`build_cookie()` 默认是国服）。
 
 **待办（按优先级）**：
 

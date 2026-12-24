@@ -1,30 +1,30 @@
 {
  "app": {
   "name": "Arcaea OFFLINE pro",
-  "version": "1.3.6",
+  "version": "1.3.7",
   "repo": "Distant-Sky/Arcaea-OFFLINE-pro"
  },
  "exe": {
-  "version": "1.3.6",
-  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.6/ArcaeaOFFLINEpro.exe",
-  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.6/ArcaeaOFFLINEpro.exe",
+  "version": "1.3.7",
+  "url": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.7/ArcaeaOFFLINEpro.exe",
+  "download": "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.7/ArcaeaOFFLINEpro.exe",
   "urls": [
    "http://dl.lgdydhy.top/ArcaeaOFFLINEpro.exe",
-   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.6/ArcaeaOFFLINEpro.exe"
+   "https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/download/v1.3.7/ArcaeaOFFLINEpro.exe"
   ],
-  "sha256": "bcc9d38a2c727de4ba4c7fd9f8c6b30b20b069795928b75db05b3d5bd6e0402f",
+  "sha256": "72969d730dc1510aa90da9a662e733c33122c0612e76d2407c74fda8ba133e15",
   "codeChanged": true,
-  "notes": "1) 新增从旧 8000 端口迁移浏览器缓存：载入成绩 → 本地缓存 → 尝试读取 8000 旧缓存；2) 放大导出图片的谱面卡片难度角标（B50 / MAX50 / PM50 / 按等级），等级卡失分数字同步放大；3) 默认端口改为 27801，避免 8000 被其他程序占用。"
+  "notes": "1) 曲库更新至 7.3.10：新增 Bitter Times、Dancing on the Moon、Match to Doncho、Everything、Rαiden 共 5 首，574 首 / 1916 张谱面，新曲定数与封面、查分表模板同步；2) 按等级/难度查询页升级：总失分数/总分数、全新筛选、0 失分银框、定数分组游玩进度；3) 修复国际服载入成绩失败或超时误关弹窗；4) 示例数据重新生成（5% MAX / 35% PM / 40% 常规 / 20% 未游玩）；5) 异常物量补查：Bitter Times FTR/ETR +2、Everything ETR +11、Rαiden PRS +2。"
  },
  "assets": {
-  "gameVersion": "",
-  "updatedAt": 1797579006
+  "gameVersion": "7.3.10",
+  "updatedAt": 1798097961
  },
  "files": [
   {
    "path": "data/songs.json",
-   "size": 436286,
-   "sha256": "f1ce49f035f2161775b73a714020392687f3686d20142df83bb18ac8ffe44f47",
+   "size": 436688,
+   "sha256": "a31b39c65d4ed76ecabe25e8ea312940cae3ca032892f0bf23cc8aa8a3ec8950",
    "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/data/songs.json",
    "urls": [
     "http://dl.lgdydhy.top/data/songs.json",
@@ -759,6 +759,17 @@
    ]
   },
   {
+   "path": "assets/jackets_sm/bittertimes.webp",
+   "size": 11772,
+   "sha256": "d4f88101f93274d1e347070349475b2768ec49261904b7467ad05500711a77a7",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bittertimes.webp",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/jackets_sm/bittertimes.webp",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/bittertimes.webp",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/bittertimes.webp"
+   ]
+  },
+  {
    "path": "assets/jackets_sm/blacklotus.webp",
    "size": 11330,
    "sha256": "44edadf52d28deb8c2141e453bb1f1ba8b3bff5862b1a8ba53ac533c40e06613",
@@ -1394,6 +1405,17 @@
     "http://dl.lgdydhy.top/assets/jackets_sm/daat.webp",
     "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/daat.webp",
     "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/daat.webp"
+   ]
+  },
+  {
+   "path": "assets/jackets_sm/dancingmoon.webp",
+   "size": 12172,
+   "sha256": "7663720571f77928921a390fec644315c6d0e652389c20280f0b79e4b6deb5cc",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dancingmoon.webp",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/jackets_sm/dancingmoon.webp",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/dancingmoon.webp",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/dancingmoon.webp"
    ]
   },
   {
@@ -2054,6 +2076,17 @@
     "http://dl.lgdydhy.top/assets/jackets_sm/eveninginscarlet.webp",
     "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/eveninginscarlet.webp",
     "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/eveninginscarlet.webp"
+   ]
+  },
+  {
+   "path": "assets/jackets_sm/everything.webp",
+   "size": 9948,
+   "sha256": "88bb2a83147414a163c87575cefbf5617fec043ff19a23f00f56ee6436c9b7b0",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/everything.webp",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/jackets_sm/everything.webp",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/everything.webp",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/everything.webp"
    ]
   },
   {
@@ -3817,6 +3850,17 @@
    ]
   },
   {
+   "path": "assets/jackets_sm/macchitodoncho.webp",
+   "size": 10626,
+   "sha256": "afe2f5342729959c078e5501efba8d0d3989c09ea73fdbe29e198f9690be3489",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/macchitodoncho.webp",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/jackets_sm/macchitodoncho.webp",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/macchitodoncho.webp",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/macchitodoncho.webp"
+   ]
+  },
+  {
    "path": "assets/jackets_sm/macromod.webp",
    "size": 11938,
    "sha256": "04697e38a471ba16e34da323cda203880828e66cdf38a06a660b55080ba363c6",
@@ -5024,6 +5068,17 @@
     "http://dl.lgdydhy.top/assets/jackets_sm/radiant.webp",
     "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/radiant.webp",
     "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/radiant.webp"
+   ]
+  },
+  {
+   "path": "assets/jackets_sm/raiden.webp",
+   "size": 12746,
+   "sha256": "4acb5046eb414238429fbbb2a887b19d1578364c0cfa9affe6c7a1240196d108",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/raiden.webp",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/jackets_sm/raiden.webp",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/jackets_sm/raiden.webp",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/jackets_sm/raiden.webp"
    ]
   },
   {
@@ -7818,6 +7873,17 @@
     "http://dl.lgdydhy.top/assets/tables/Arcaea万能查分表7.3.1-模板.xlsx",
     "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/tables/Arcaea万能查分表7.3.1-模板.xlsx",
     "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/tables/Arcaea万能查分表7.3.1-模板.xlsx"
+   ]
+  },
+  {
+   "path": "assets/tables/Arcaea万能查分表7.3.10-模板.xlsx",
+   "size": 312927,
+   "sha256": "1c59ebbca2fe9aa2d4379e79bf82cc4eeb12ea39f3b2f92319aa700210af98fe",
+   "url": "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/tables/Arcaea万能查分表7.3.10-模板.xlsx",
+   "urls": [
+    "http://dl.lgdydhy.top/assets/tables/Arcaea万能查分表7.3.10-模板.xlsx",
+    "https://cdn.jsdelivr.net/gh/Distant-Sky/Arcaea-OFFLINE-pro@main/assets/tables/Arcaea万能查分表7.3.10-模板.xlsx",
+    "https://raw.githubusercontent.com/Distant-Sky/Arcaea-OFFLINE-pro/main/assets/tables/Arcaea万能查分表7.3.10-模板.xlsx"
    ]
   }
  ]

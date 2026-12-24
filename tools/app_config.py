@@ -16,7 +16,7 @@ DEBUG = True
 #   发布 1.1.1 后，本地自动变回 1.1.2-dev（tools/release.py 处理）
 # 这样 updater 的「版本护栏」永远生效：开发者本地改过的资源
 # 不会被线上旧文件判定成「有更新」而覆盖掉。
-APP_VERSION = '1.3.7'
+APP_VERSION = '1.3.8-dev'
 APP_REPO = 'Distant-Sky/Arcaea-OFFLINE-pro'
 
 # ---------------------------------------------------------------

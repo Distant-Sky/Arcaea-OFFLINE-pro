@@ -260,12 +260,12 @@ D:\anaconda\python.exe tools\release.py --version 1.2.1 --game-version 7.3.1 --n
 ```
 
 `release.py` 做四件事：改 `app_config.APP_VERSION` → 生成 `updates/manifest.json`（每个文件的 sha256，
-含 708 个资源文件）→ `build_exe.py --release` 打包（DEBUG=False）→ `gh release create` 上传
-`ArcaeaOFFLINEpro.exe` + `manifest.json` + `manifest-1.2.1.json`。
-**发版后记得 `git add updates/manifest.json` 提交**（`manifest-*.json` 被 .gitignore 忽略，只有 `manifest.json` 入库）。
+当前 715 个资源文件）→ `build_exe.py --release` 打包（DEBUG=False）→ `gh release create` 上传
+`ArcaeaOFFLINEpro.exe` + `manifest-<版本>.json`，最后把 `manifest.json` 覆盖到 `manifest-latest`。
+`manifest-*.json` 被 .gitignore 忽略，只有 `manifest.json` 入库；清单里的哈希每次发版都要重新生成。
 
-当前 `updates/manifest.json` 还是 **1.2.0** 的（内含旧模板 197785B 的哈希），
-所以下次发版前必须先重新生成清单，否则客户端会少拿到/拿错模板与素材。
+当前 `updates/manifest.json` 已随 **v1.3.7** 更新（app 1.3.7 / 曲目 7.3.10 / 715 个文件 /
+exe `codeChanged=true`），下一次发版仍需重新生成，别直接沿用。
 
 ---
 
@@ -378,16 +378,19 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 
 ## 11. 当前状态与建议下一步
 
-**当前开发状态（2026-12-24，本机工作区；尚未提交/推送，也没发 Release）**：
+**当前开发状态（2026-12-24；v1.3.7 已发布，本地开发版 1.3.8-dev）**：
 
+- **发布**：v1.3.7 已于 2026-12-24 发布
+  （https://github.com/Distant-Sky/Arcaea-OFFLINE-pro/releases/tag/v1.3.7），资产为
+  `ArcaeaOFFLINEpro.exe` + `manifest-1.3.7.json`；`manifest-latest` 已覆盖；`codeChanged=true`。
+  tag `v1.3.7` 指向提交 `af7bb2a`，开发版已 bump 到 1.3.8-dev（`cce6f66`）。
 - **AOL 失败/超时不再误关弹窗**：`js/app.js` 里的 `loginGlobalAndFetch()` / `pollFetchJob()`
   已修好；失败原因留在「载入成绩」弹窗的国际服状态栏，并明确写「本次没有导入任何数据」。
 - **开发版调试日志**：`tools/app_config.py` 的 `DEBUG=True`（源码默认），
   `debug_log.py` + `serve.py` + `start.py` 会在终端打印 `[debug]`，浏览器关键步骤
   经 `/__local/debug-log` 转发；发布版由 `build_exe.py --release` 关闭。
-- **产物**：`dist/ArcaeaOFFLINEpro-dev.exe` 已用 anaconda 3.12 构建（DEBUG=True，
-  约 22 MB），可直接跑；`dist/ArcaeaOFFLINEpro.exe` 仍是**旧正式版**（验证 release
-  模式后已原样还原），没有把测试版当正式版发出去。
+- **产物**：`dist/ArcaeaOFFLINEpro-dev.exe` 已用 anaconda 3.12 构建（DEBUG=True，约 22 MB）；
+  `dist/ArcaeaOFFLINEpro.exe` 是 v1.3.7 正式版（DEBUG=False）的构建产物，已发布。
 - 验证：AOL 登录失败/任务失败/任务丢失三条路径均保持弹窗；源站和开发版 exe 都验证过；
   release 模式确认 `/__local/ping` 返回 `debug:false`、`/__local/debug-log` 返回 404、
   终端无 `[debug]`；`test_update.py` 14 项、xlsx 两组测试通过。
@@ -422,7 +425,7 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
     无头浏览器 7.3.10 校验（574 首 / 1916 谱面 / 5 首新曲 8 个定数 / 0 张缺定数 / Best50 公式与剪枝 /
     浏览器内导出 1526 条）全部通过。`tools/test_xlsx_export.py` 的期望行改为按 `(idx, 难度)` 在模板里
     查找 H 列，补定数后行号位移不再造成假失败。旧 7.3.1 模板保留在 `assets/tables/`；
-    `updates/manifest.json` 尚未重新生成（发版前必须做）。
+    `updates/manifest.json` 已随 v1.3.7 重新生成。
   - 异常物量（发版前补查，2026-12-24）：按 AOL 排行榜全 MAX 玩家的
     `score = 1e7 + 曲库物量` 与 `below_max` 规则，补查 5 首新曲共 20 张谱面：16 张正常、4 张异常，
     无请求失败或无结论。新增异常：Bitter Times FTR +2 / ETR +2（`srvNotes` 1015 / 1174）、
@@ -432,15 +435,12 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 
 **待办（按优先级）**：
 
-1. **发版 1.3.7**：先关掉正在运行的正式版 exe，再
-   `tools/release.py --version 1.3.7 --game-version 7.3.10 ...`；它会用
-   `build_exe.py --release` 打包（DEBUG=False），并生成/上传 manifest。
-2. **模板换名/改表**：`TABLE_URL` 与模板文件名必须同步；改完跑 §9 的 3)。
-3. **Excel 实机验证**：导出的 xlsx 在 Excel 打开检查样式/公式（本机无 Excel）。
-4. **INS 自动识别回归**：下次官方出新 INS 时确认 `export_songs.py` 仍能自动标记（看 `ratingClassAlias`）。
-5. **Win7 打包环境**：`D:\py38` 缺 requests/openpyxl，当前只能用 anaconda 3.12 出
+1. **模板换名/改表**：`TABLE_URL` 与模板文件名必须同步；改完跑 §9 的 3)。
+2. **Excel 实机验证**：导出的 xlsx 在 Excel 打开检查样式/公式（本机无 Excel）。
+3. **INS 自动识别回归**：下次官方出新 INS 时确认 `export_songs.py` 仍能自动标记（看 `ratingClassAlias`）。
+4. **Win7 打包环境**：`D:\py38` 缺 requests/openpyxl，当前只能用 anaconda 3.12 出
    Win8.1+ 产物；要出 Win7 版先补依赖。
-6. 可选：给 AOL 三条失败路径补自动化回归（当前用临时 Playwright 脚本验证，脚本未入库）。
+5. 可选：给 AOL 三条失败路径补自动化回归（当前用临时 Playwright 脚本验证，脚本未入库）。
 
 ---
 

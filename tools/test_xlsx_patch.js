@@ -14,7 +14,7 @@ const vm = require('vm');
 
 const ROOT = path.dirname(__dirname);
 const APP = path.join(ROOT, 'js', 'app.js');
-const TEMPLATE = path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.1-模板.xlsx');
+const TEMPLATE = path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.10-模板.xlsx');
 const OUT_DIR = path.join(ROOT, '_test_out');
 
 function loadHelpers() {

@@ -64,6 +64,8 @@ const state = {
   level: 9.5,
   recoMode: 'ptt',
   levelOnlyUnplayed: false,
+  levelOnlyNotPm: false,
+  levelOnlyNotZeroLoss: false,
   levelSearch: '',
   /* 排序：key = ptt / loss / score / const，dir = desc / asc（默认降序） */
   levelSort: { key: 'ptt', dir: 'desc' },
@@ -71,6 +73,8 @@ const state = {
   diffFilter: -1,
   diffSort: { key: 'ptt', dir: 'desc' },
   diffOnlyUnplayed: false,
+  diffOnlyNotPm: false,
+  diffOnlyNotZeroLoss: false,
   diffSearch: '',
   view: 'b50',
   dataSource: '',
@@ -143,7 +147,7 @@ function diffUi(rc, ins) {
 }
 
 /* ============================================================
-   公式全部移植自《Arcaea 万能查分表7.3.1.xls》（H=分数 G=定数 J=物量）：
+   公式全部移植自《Arcaea 万能查分表7.3.10.xls》（H=分数 G=定数 J=物量）：
      I 列 ptt     = IF(H=-1, G+2.2, IF(H<5900000, 0, MAX(MIN(G+(H-9600000)/200000, G+2),
                     G+(H-9500000)/300000, 0) + 0.2))
      K 列 准度(大p)= IF(H=-1, J, FLOOR(H-FLOOR(H/5000000*J,1)*5000000/J,1) + 1-FLOOR(H/10000000,1)) + IF(H=0,-1,0)
@@ -537,11 +541,13 @@ async function loadSongData() {
   for (const s of state.songs) {
     state.songsByTitle.set(String(s.title).trim(), s);
     for (const d of s.diff) {
-      /* 等级一律由定数推算（.0~.6 普通 / .7~.9 带 +），查分表的等级列不再采用 */
+      /* 等级一律由定数推算（.0~.6 普通 / .7~.9 带 +），查分表的等级列不再采用。
+         新曲刚上维基、定数还没填时等级未知（"?"），不要当成 0 级或伪造等级。 */
       let lv = levelFromConstant(d.const);
       const ex = LEVEL_EXCEPTIONS.find((e) => e.rc === d.rc
         && String(s.title).trim().toLowerCase() === e.title.toLowerCase());
-      if (ex) lv = labelToLevel(ex.label);
+      if (ex && d.const > 0) lv = labelToLevel(ex.label);
+      if (!(d.const > 0)) lv = NaN;
       const chart = {
         song: s, idx: s.idx, rc: d.rc, constant: d.const, notes: d.notes, designer: d.designer,
         /* 服务器物量：部分谱面在服务器上多算了 NOTE（永远打不到）。
@@ -558,8 +564,9 @@ async function loadSongData() {
       /* 该难度的独立曲名（BYD/ETR 可能是另一首歌），没有就用主曲名 */
       chart.titleOverride = d.titleOverride || null;
       if (chart.titleOverride) chart.song = { ...s, title: chart.titleOverride };
-      /* 签到曲/隐藏曲定数为 0，跳过，避免污染等级与推荐 */
-      if (!(chart.constant > 0) || !(chart.notes > 0)) continue;
+      /* 签到曲/隐藏曲可能连物量都没有，跳过；有物量但定数缺失的新曲要保留，
+         这样能按曲名/难度查到、卡片显示「?」，只是不参与 PTT/B50。 */
+      if (!(chart.notes > 0)) continue;
       if (chart.dataScore) state.scores.set(chart.key, chart.dataScore);
       state.chartIndex.push(chart);
       state.songByKey.set(chart.key, chart);
@@ -581,6 +588,19 @@ function scoreOf(chart) {
   return (s == null || !Number.isFinite(s)) ? 0 : s;
 }
 function hasScore(chart) { return scoreOf(chart) !== 0; }
+
+/* 单张谱面的失分（卡片 / 筛选 / 总览共用，保证三处口径一致）：
+   - 缺定数、缺物量或 PST/PRS：没有失分（null）；
+   - 未游玩：lossOf 按 H=0,K=0 计算满额失分；
+   - MAX：0；另外 K 列准度达到 99.5% 的 PM 在 lossOf 公式下两项都封顶为 0，
+     所以「0 失分」不只有 MAX，非 MAX 也可能带银框（金框只在 MAX 时覆盖）。 */
+function chartLossOf(chart, score) {
+  const raw = score != null ? score : scoreOf(chart);
+  const hasConst = Number.isFinite(chart.constant) && chart.constant > 0;
+  const hasNotes = Number.isFinite(chart.notes) && chart.notes > 0;
+  if (!hasConst || !hasNotes) return null;
+  return lossOf(chart.constant, raw, chart.notes, chart.rc, null, chart.srvNotes);
+}
 
 /* 曲包显示名：优先万能查分表的「曲包」列（和玩家手里的表一致），
    取不到才退回游戏内 packlist 的 id。 */
@@ -1015,10 +1035,12 @@ function cardHTML(chart, opt) {
       gradeHTML = `<img class="cc-grade-img" src="${gradeImgURL(gradeName)}" alt="${esc(gradeName)}" title="${esc(gradeName)}">`;
     }
   }
-  /* 失分：分数离「满分基准」差多少分。异常物量只影响这里，不影响准度 */
-  const lossV = (played && hasConst && hasNotes)
-    ? lossOf(chart.constant, score, chart.notes, chart.rc, null, chart.srvNotes) : null;
-  const lossHTML = (played && lossV != null)
+  /* 失分：分数离「满分基准」差多少分。异常物量只影响这里，不影响准度。
+     失分为 0 时卡片不再写「失分 0」，改用银框标识（既包括 MAX，也包括准度 99.5%+ 的 PM）；
+     MAX 同时带 is-max，由 CSS 金框覆盖银框。 */
+  const lossV = played ? chartLossOf(chart, score) : null;
+  const zeroLoss = played && lossV === 0;
+  const lossHTML = (played && lossV != null && lossV > 0)
     ? `<span class="cc-loss" title="距理论满分差 ${lossV.toFixed(2)} 分">失分 ${lossV < 10 ? lossV.toFixed(1) : Math.round(lossV)}</span>`
     : '';
   /* 服务器物量 bug（存在多年的老问题）：belowMax + score 超过 1e7 + 库内物量时，
@@ -1035,7 +1057,7 @@ function cardHTML(chart, opt) {
 
   const dispTitle = chartDisplayTitle(chart);
   const unknownHTML = chart.unknown ? '<span class="cc-unknown" title="官方刚更新、曲库里还没有这张谱面：物量来自判定数，定数由结算 PTT 反推">未收录</span>' : '';
-  return `<article class="chart-card${chart.unknown ? ' is-unknown' : ''}${maxed ? ' is-max' : ''}" data-key="${chart.key}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
+  return `<article class="chart-card${chart.unknown ? ' is-unknown' : ''}${maxed ? ' is-max' : ''}${zeroLoss ? ' is-silver' : ''}" data-key="${chart.key}" tabindex="0" role="button" aria-label="${esc(dispTitle)}">
     <div class="cc-jacket" style="background-image:url('${jacketUrl(s, chart.rc)}')">${rank}</div>
     <div class="cc-body">
       <div class="cc-top">
@@ -1176,9 +1198,14 @@ function syncSortUI(sel, sort) {
   });
 }
 
-/* 搜索 / 未游玩筛选 / 排序：列表视图和图片导出共用同一套，保证「看到的」和「导出的」一致。 */
-function filterCharts(all, q, onlyUnplayed, sort) {
+/* 搜索 / 筛选 / 排序：列表视图和图片导出共用同一套，保证「看到的」和「导出的」一致。
+   三个筛选互相独立，可叠加（AND）：
+   - unplayed：只看未游玩；
+   - notPm：只看未PM（未游玩按未PM算）；
+   - notZeroLoss：只看未达成0失分（失分不在 0 的谱面；未游玩按满额失分算）。 */
+function filterCharts(all, q, filters, sort) {
   let charts = all;
+  filters = filters || {};
   if (q) {
     const needle = q.toLowerCase();
     charts = charts.filter((c) => {
@@ -1186,7 +1213,9 @@ function filterCharts(all, q, onlyUnplayed, sort) {
       return t.includes(needle) || (packOf(c.song) || '').toLowerCase().includes(needle);
     });
   }
-  if (onlyUnplayed) charts = charts.filter((c) => scoreOf(c) === 0);
+  if (filters.unplayed) charts = charts.filter((c) => scoreOf(c) === 0);
+  if (filters.notPm) charts = charts.filter((c) => !isPmScore(scoreOf(c), c.notes));
+  if (filters.notZeroLoss) charts = charts.filter((c) => chartLossOf(c) > 0);
   return applySort(charts, sort);
 }
 
@@ -1231,7 +1260,7 @@ function constGroupsHTML(groups) {
       <div class="const-rail">
         <span class="const-kicker">定数</span>
         <span class="const-num">${esc(num)}</span>
-        <span class="const-count"><b>${total}</b> 张<br><b>${played}</b> 已游</span>
+        <span class="const-count"><b>${played}/${total}</b>已游玩</span>
       </div>
       <div class="const-panel">
         <div class="const-cards">${g.charts.map((c) => cardHTML(c, { showPtt: true })).join('')}</div>
@@ -1240,28 +1269,34 @@ function constGroupsHTML(groups) {
   }).join('')}</div>`;
 }
 
-/* 通用：把一组谱面渲染到卡片列表（含搜索 / 未游玩筛选 / 排序 / 概要） */
+/* 通用：把一组谱面渲染到卡片列表（含搜索 / 筛选 / 排序 / 概要） */
 function renderChartList(opt) {
-  const { all, q, onlyUnplayed, sort, cardsEl, summaryEl, noteLead, groupByConstant } = opt;
-  const charts = filterCharts(all, q, onlyUnplayed, sort);
+  const { all, q, filters = {}, sort, cardsEl, summaryEl, noteLead, groupByConstant, showTotalScore } = opt;
+  const charts = filterCharts(all, q, filters, sort);
 
   const playedAll = all.filter((c) => scoreOf(c) !== 0);
   const pmAll = playedAll.filter((c) => isPmScore(scoreOf(c), c.notes));
-  /* 平均 PTT 只统计「有定数」的谱面：未收录且定数反推不出来的谱面没有 PTT */
-  const scored = playedAll.filter((c) => Number.isFinite(c.constant) && c.constant > 0);
-  const pttSum = scored.reduce((a, c) => a + scoreToPtt(c.constant, scoreOf(c), c.notes), 0);
+  /* 总失分数 / 总分数都按「已游玩」统计（和原来的平均 PTT / 平均分同一口径）。
+     总失分只累计能算出失分的谱面：PST/PRS 及缺定数/物量的未收录谱面不计。 */
+  let lossSum = 0, lossCnt = 0;
+  for (const c of playedAll) {
+    const loss = chartLossOf(c);
+    if (loss != null) { lossSum += loss; lossCnt++; }
+  }
   const scSum = playedAll.reduce((a, c) => a + normScore(scoreOf(c), c.notes), 0);
 
-  summaryEl.innerHTML = [
+  const summary = [
     ...(opt.summaryHead || []),
     lsItem(all.length, '谱面总数'),
     lsItem(`${playedAll.length} / ${all.length}`, '已游玩 / 总数'),
     lsItem(pmAll.length, 'PM 数量'),
-    lsItem(scored.length ? (pttSum / scored.length).toFixed(2) : '—', '平均 PTT'),
-    lsItem(playedAll.length ? fmtScore(Math.round(scSum / playedAll.length)) : '—', '平均分'),
-  ].join('');
+    lsItem(lossCnt ? lossSum.toFixed(2) : '—', '总失分数'),
+  ];
+  if (showTotalScore) summary.push(lsItem(playedAll.length ? fmtScore(Math.round(scSum)) : '—', '总分数'));
+  summaryEl.innerHTML = summary.join('');
 
-  const shown = q || onlyUnplayed
+  const filtersActive = !!(filters.unplayed || filters.notPm || filters.notZeroLoss);
+  const shown = q || filtersActive
     ? `（筛选后显示 ${charts.length} / ${all.length} 张）`
     : `（共 ${all.length} 张，全部列出）`;
   const sortName = { ptt: 'PTT', loss: '失分', score: '分数', const: '定数' }[sort.key] || 'PTT';
@@ -1281,7 +1316,7 @@ function renderChartList(opt) {
 
 function renderLevelChips() {
   const levels = Array.from(new Set(state.chartIndex.map((c) => c.level).filter((l) => Number.isFinite(l)))).sort((a, b) => a - b);
-  /* 未收录谱面（定数反推不出来，等级未知）单独一个「?」档 */
+  /* 定数缺失（含未收录谱面）的等级未知，单独一个「?」档 */
   const hasUnknown = state.chartIndex.some((c) => !Number.isFinite(c.level));
   if (!levels.length && !hasUnknown) { $('#level-chips').innerHTML = ''; return; }
   if (!hasUnknown && state.level === 'unknown' && levels.length) {
@@ -1294,9 +1329,18 @@ function renderLevelChips() {
     `<button class="chip ${lv === state.level ? 'active' : ''}" data-level="${lv}"><span class="chip-num">${levelToLabel(lv)}</span></button>`
   );
   if (hasUnknown) {
-    chips.push(`<button class="chip ${state.level === 'unknown' ? 'active' : ''}" data-level="unknown" title="未收录谱面：定数反推不出来"><span class="chip-num">?</span></button>`);
+    chips.push(`<button class="chip ${state.level === 'unknown' ? 'active' : ''}" data-level="unknown" title="定数未填写或未收录的谱面：等级未知"><span class="chip-num">?</span></button>`);
   }
   $('#level-chips').innerHTML = chips.join('');
+}
+
+/* 按等级查询的三个筛选；页面渲染和导出图片共用，避免导出漏掉勾选条件 */
+function levelFilterState() {
+  return {
+    unplayed: state.levelOnlyUnplayed,
+    notPm: state.levelOnlyNotPm,
+    notZeroLoss: state.levelOnlyNotZeroLoss,
+  };
 }
 
 function renderLevel() {
@@ -1309,12 +1353,12 @@ function renderLevel() {
   renderChartList({
     all,
     q: state.levelSearch.trim(),
-    onlyUnplayed: state.levelOnlyUnplayed,
+    filters: levelFilterState(),
     sort: state.levelSort,
     cardsEl: $('#level-cards'),
     summaryEl: $('#level-summary'),
     summaryHead: [lsItem(unknown ? '?' : levelToLabel(lv), '标级')],
-    noteLead: unknown ? '标级 ?（未收录谱面）' : `标级 ${levelToLabel(lv)}`,
+    noteLead: unknown ? '标级 ?（定数未填写 / 未收录谱面）' : `标级 ${levelToLabel(lv)}`,
     groupByConstant: state.levelSort.key === 'const',
   });
 }
@@ -1350,12 +1394,17 @@ function renderDiff() {
   renderChartList({
     all,
     q: state.diffSearch.trim(),
-    onlyUnplayed: state.diffOnlyUnplayed,
+    filters: {
+      unplayed: state.diffOnlyUnplayed,
+      notPm: state.diffOnlyNotPm,
+      notZeroLoss: state.diffOnlyNotZeroLoss,
+    },
     sort: state.diffSort,
     cardsEl: $('#diff-cards'),
     summaryEl: $('#diff-summary'),
     summaryHead: [lsItem(f < 0 ? '主要' : (RC_NAME[f] || f), '难度分类')],
     noteLead: label,
+    showTotalScore: true,
   });
 }
 
@@ -2778,7 +2827,7 @@ async function exportChartsImage(kind) {
     const all = unknown
       ? state.chartIndex.filter((c) => !Number.isFinite(c.level))
       : state.chartIndex.filter((c) => c.level === lv);
-    const charts = filterCharts(all, state.levelSearch.trim(), state.levelOnlyUnplayed, state.levelSort)
+    const charts = filterCharts(all, state.levelSearch.trim(), levelFilterState(), state.levelSort)
       .filter((c) => scoreOf(c) !== 0);
     if (!charts.length) { toast('当前等级没有已游玩谱面可导出'); return; }
     /* 导出图在 renderLevelSheetImage 里按定数分层；
@@ -3900,11 +3949,11 @@ function openModal() { $('#modal').classList.add('show'); }
 function closeModal() { $('#modal').classList.remove('show'); }
 
 /* 示例数据：由 tools/make_demo_data.py 程序生成的**假数据**（不含任何真实玩家成绩）。
-   四类各按比例：30% MAX、30% PM(90~99.5%)、20% 准度99%、20% 未游玩。 */
+   四类各按比例：5% MAX、35% PM(准度99~99.9%)、40% 常规(分数96~99.9%, 准度80~99%)、20% 未游玩。 */
 const PLAYER_FILES = [
   { url: 'data/players/demo.json', label: '示例数据' },
 ];
-const RESCUE_SOURCE = '万能查分表7.3.1';
+const RESCUE_SOURCE = '万能查分表7.3.10';
 
 /* ---------------- yurisaki：按后缀抓取导出包 ----------------
    用户填的后缀 → 访问 u.yurisaki.top/<后缀> → 返回 zip。
@@ -4444,35 +4493,112 @@ function aolStatus(text, cls) {
 
 function aolSay(text, cls) { aolStatus(text, cls); }
 
+/* 开发版把浏览器端关键步骤转发到 exe 终端（release 的 DEBUG=False 时
+   服务端不接收，也不会建立这个通道）。绝不转发密码、Cookie、账号。 */
+let DEBUG_LOG = false;
+
+function debugLog(tag, detail) {
+  if (!DEBUG_LOG) return;
+  const text = '[' + tag + ']' + (detail ? ' ' + detail : '');
+  try { console.debug(text); } catch (e) { /* ignore */ }
+  try {
+    fetch('/__local/debug-log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch (e) { /* ignore */ }
+}
+
+/* release 下 ping 返回 debug=false，这里不会转发任何日志。 */
+function detectDebugLog() {
+  fetch('/__local/ping', { cache: 'no-store' })
+    .then((r) => r.ok ? r.json() : null)
+    .then((d) => {
+      DEBUG_LOG = !!(d && d.debug);
+      if (DEBUG_LOG) debugLog('page.ready', location.href);
+    })
+    .catch(() => {});
+}
+
+/* 国际服登录请求最多等这么久。服务端自己的 urllib 超时可能叠加，
+   所以网页这边也要有上限：网络不通时不能让按钮永远转圈。
+   服务端登录 30s + 权限检查 30s 都能跑完；再慢就明确告诉用户超时。 */
+const AOL_REQUEST_TIMEOUT_MS = 75000;
+
+function aolTimeoutError() {
+  const e = new Error('timeout');
+  e.name = 'TimeoutError';
+  return e;
+}
+
+/* 带超时的 fetch。只用于本机服务调用，避免国际服网络卡住时
+   浏览器一直等下去；超时统一转成 TimeoutError，方便上面给出
+   「网络超时、没有导入任何数据」的明确提示。 */
+async function fetchWithTimeout(url, opts, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw aolTimeoutError();
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* 给国际服失败提示统一补一句「没有导入数据」和可用的后路。
+   服务端/浏览器给出的具体原因放在前面，用户仍能看到原始报错。 */
+function aolFailureHint(reason) {
+  return (reason ? reason + '\n' : '')
+    + '本次没有导入任何数据。\n'
+    + '国际服接口在海外，当前网络可能连不上。可换网络/开代理后重试，'
+    + '或改用「yurisaki」导出导入。';
+}
+
 async function loginGlobalAndFetch(account, password) {
   aolStatus('正在向官方验证账号…');
   let jobId = null;
+  let stage = 'ping';
   try {
-    const ping = await fetch('/__local/ping', { cache: 'no-store' });
-    if (!ping.ok) throw new Error('no local service');
+    const ping = await fetchWithTimeout('/__local/ping', { cache: 'no-store' }, 5000);
+    if (!ping.ok) throw new Error('本地服务没有响应');
+    const pingData = await ping.json().catch(() => ({}));
+    DEBUG_LOG = !!pingData.debug;
+    debugLog('aol.login.begin', 'port=' + (pingData.port || '?'));
+    stage = 'login';
 
-    const res = await fetch('/__local/fetch-global', {
+    const res = await fetchWithTimeout('/__local/fetch-global', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: account, password }),
-    });
+    }, AOL_REQUEST_TIMEOUT_MS);
     const data = await res.json().catch(() => ({}));
+    debugLog('aol.login.response', 'http=' + res.status +
+      ' async=' + !!data.async + ' job=' + (data.job || '-') +
+      ' stage=' + (data.stage || '-'));
 
-    /* 登录阶段就失败（密码错、没开通 AOL 等）：
+    /* 登录阶段就失败（密码错、没开通 AOL、网络超时等）：
        只要服务端标了 stage=login 且没起任务，就把原因原样展示出来，
        不要再吞成一句笼统的「登录失败」。 */
     if (!data.async && (data.stage === 'login' || !res.ok)) {
-      aolStatus(data.error || ('登录失败（HTTP ' + res.status + '）'), 'bad');
+      aolStatus(aolFailureHint(data.error || ('登录失败（HTTP ' + res.status + '）')), 'bad');
       return false;
     }
     if (res.ok && data.async && data.job) {
       jobId = data.job;
       aolStatus('登录成功，开始抓取成绩…', 'ok');
       try {
-        await pollFetchJob(jobId, 900, aolSay, $('#aol-status'), true);
+        /* pollFetchJob 只在「确实把成绩载入界面」后返回 true。失败时
+           它已经在国际服状态栏写好原因，这里不能再吞掉结果。 */
+        const loaded = await pollFetchJob(jobId, 900, aolSay, $('#aol-status'), true);
+        if (!loaded) return false;
       } catch (e) {
         console.error('[global fetch] 轮询异常', e);
-        aolStatus('抓取过程中出错：' + (e && e.message ? e.message : e), 'warn');
+        aolStatus(aolFailureHint('抓取过程中出错：' +
+          (e && e.message ? e.message : e)), 'bad');
         return false;
       }
       return true;
@@ -4484,15 +4610,29 @@ async function loginGlobalAndFetch(account, password) {
       if (onlineCache.global && onlineCache.global.ok) {
         if (onlineServer !== 'global') switchServer('global');
         await useOfficialData(true);
+        return true;
       }
-      return true;
+      aolStatus(aolFailureHint('官方登录成功，但没有读取到成绩数据。'), 'bad');
+      return false;
     }
-    aolStatus(data.error || ('请求失败（HTTP ' + res.status + '）'), 'bad');
+    aolStatus(aolFailureHint(data.error || ('请求失败（HTTP ' + res.status + '）')), 'bad');
     return false;
   } catch (err) {
-    aolStatus(jobId
-      ? '进度查询断了，任务可能还在跑，刷新页面可以接上。'
-      : '连不上本地服务，请确认程序窗口还开着。', 'warn');
+    debugLog('aol.error', (err && err.name ? err.name : 'Error') + ': ' +
+      (err && err.message ? err.message : String(err)));
+    if (err && err.name === 'TimeoutError') {
+      if (stage === 'ping') {
+        aolStatus('本地服务响应超时（5 秒）。请确认程序窗口还开着；本次没有导入任何数据。', 'bad');
+      } else {
+        aolStatus(aolFailureHint(
+          '连接官方登录接口超时（等了 ' + Math.round(AOL_REQUEST_TIMEOUT_MS / 1000) + ' 秒）。'), 'bad');
+      }
+    } else if (jobId) {
+      aolStatus(aolFailureHint('进度查询断了，任务可能还在跑，刷新页面可以接上。'), 'warn');
+    } else {
+      aolStatus(aolFailureHint('连不上本地服务，请确认程序窗口还开着。' +
+        (err && err.message ? '（' + err.message + '）' : '')), 'bad');
+    }
     return false;
   }
 }
@@ -4541,9 +4681,11 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
   let missStreak = 0;           /* 连续查询失败次数 */
   for (;;) {
     if (Date.now() - t0 > limit * 1000) {
+      removeFetchProgressBar(pgEl);
+      debugLog('aol.job.timeout', 'after ' + limit + 's job=' + jobId);
       say('等了很久还没抓完，任务可能仍在后台继续。' +
-        '刷新页面可以看到最新进度。', 'warn');
-      return;
+        '刷新页面可以看到最新进度；本次还没有导入成绩。', 'warn');
+      return false;
     }
     await new Promise(r => setTimeout(r, 700));
     let j;
@@ -4552,8 +4694,12 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
       const r = await fetch('/__local/job' + q, { cache: 'no-store' });
       if (r.status === 404) {
         /* 只有服务端明确说「没有这个任务」才判定丢失 */
-        say('抓取任务已丢失（服务可能重启过），请重新扫码。', 'bad');
-        return;
+        removeFetchProgressBar(pgEl);
+        debugLog('aol.job.lost', 'job=' + jobId);
+        say(isGlobalFetch
+          ? '抓取任务已丢失（服务可能重启过），请重新点「登录并抓取」。本次还没有导入成绩。'
+          : '抓取任务已丢失（服务可能重启过），请重新扫码。', 'bad');
+        return false;
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       j = await r.json();
@@ -4563,9 +4709,13 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
          连续失败很多次才提示，避免一句「中断了」吓到用户。 */
       missStreak += 1;
       if (missStreak >= 12) {
+        removeFetchProgressBar(pgEl);
+        debugLog('aol.job.unreachable', 'job=' + jobId + ' misses=' + missStreak);
         say('连不上本地服务，抓取可能已经中断。' +
-          '请确认程序窗口还开着，然后重新扫码。', 'warn');
-        return;
+          '请确认程序窗口还开着，然后' +
+          (isGlobalFetch ? '重新点「登录并抓取」。' : '重新扫码。') +
+          '本次还没有导入成绩。', 'warn');
+        return false;
       }
       say('进度同步中…（第 ' + missStreak + ' 次重试）');
       continue;
@@ -4621,6 +4771,7 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
       const isGlobal = j.server === 'global' ||
         (j.server == null && isGlobalFetch);
       const label = isGlobal ? '国际服' : '国服';
+      debugLog('aol.job.done', 'job=' + jobId + ' elapsed=' + secs + 's');
       say('成绩已抓取完毕，正在载入…', 'ok');
       onlineCache = {};
       /* 抓完直接把数据载进界面：以前只刷新了状态、要用户再点
@@ -4629,8 +4780,9 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
         await checkOnline(true);
         const cached = onlineCache[isGlobal ? 'global' : 'cn'];
         if (!cached || !cached.ok) {
+          debugLog('aol.job.load-failed', 'cache missing or not ok');
           say(label + '成绩已抓取，但读取数据失败，请点「使用官方数据」重试。', 'warn');
-          return;
+          return false;
         }
         /* 切到对应服务器再用它的数据，避免串号 */
         if (onlineServer !== (isGlobal ? 'global' : 'cn')) {
@@ -4639,9 +4791,10 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
         await useOfficialData(true);
       } catch (e) {
         console.error('[fetch job] 自动载入失败', e);
+        debugLog('aol.job.load-error', e && e.message ? e.message : String(e));
         say(label + '成绩已抓取，但自动载入失败：' +
           (e && e.message ? e.message : e) + '　点「使用官方数据」重试。', 'warn');
-        return;
+        return false;
       }
       /* ★ 抓完必须把用户带回主页：以前只载入了数据，弹窗还开着、
          视野停在成绩页或弹窗上，用户以为「抓了但什么都没变」。
@@ -4649,13 +4802,16 @@ async function pollFetchJob(jobId, maxSeconds, sayFn, statusEl, isGlobalFetch) {
       closeModal();
       switchView('b50');
       window.scrollTo({ top: 0, behavior: 'auto' });
+      debugLog('aol.job.imported', 'job=' + jobId + ' server=' + j.server);
       say(label + '成绩已导入，正在刷新…', 'ok');
       toast(label + '成绩已导入');
-      return;
+      return true;
     }
     if (j.state === 'failed') {
-      showFetchError(j, null, null);
-      return;
+      debugLog('aol.job.failed', 'job=' + jobId + ' stage=' + (j.stage || '-') +
+        ' error=' + String((j && (j.error || j.log)) || '').slice(-200));
+      showFetchError(j, null, null, say, pgEl, isGlobalFetch);
+      return false;
     }
   }
 }
@@ -4694,13 +4850,16 @@ function removeFetchProgressBar(anchorEl) {
   _progressAnchor = null;
 }
 
-/* 失败时：把后端日志翻译成人话，并给「重试」按钮 */
-function showFetchError(data, kid, macKey) {
+/* 失败时：把后端日志翻译成人话，并给「重试」按钮。
+   国际服传入 isGlobal，额外说明本次没有导入数据、可改走 yurisaki；
+   statusEl / sayFn 保证错误写在国际服自己的状态栏，而不是国服。 */
+function showFetchError(data, kid, macKey, sayFn, statusEl, isGlobal) {
   const log = String((data && (data.log || data.error)) || '');
   const text = friendlyFetchError(log, data && data.stage);
-  setQrStatus(text.main, text.level);
+  const main = isGlobal ? aolFailureHint(text.main) : text.main;
+  (sayFn || setQrStatus)(main, text.level);
   if (!text.retry || !kid) return;
-  const el = $('#qr-status');
+  const el = statusEl || $('#qr-status');
   if (!el) return;
   const b = document.createElement('button');
   b.className = 'btn ghost';
@@ -4785,7 +4944,7 @@ function friendlyFetchError(log, stage) {
     retry: true,
   };
 }
-const TABLE_URL = 'assets/tables/' + encodeURIComponent('Arcaea万能查分表7.3.1-模板.xlsx');
+const TABLE_URL = 'assets/tables/' + encodeURIComponent('Arcaea万能查分表7.3.10-模板.xlsx');
 
 /* 官方渠道的两套服务器。接口路径完全相同，只有域名与登录站不同：
      国际服：登录 arcaea.lowiro.com     接口 webapi.lowiro.com
@@ -5334,7 +5493,7 @@ async function buildFilledTable() {
 async function downloadBlankTable() {
   const link = document.createElement('a');
   link.href = TABLE_URL;
-  link.download = 'Arcaea万能查分表7.3.1-模板.xlsx';
+  link.download = 'Arcaea万能查分表7.3.10-模板.xlsx';
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -5719,7 +5878,18 @@ async function boot() {
     if (c) openDetail(c, null);
   });
 
-  $('#level-unplayed').addEventListener('change', (e) => { state.levelOnlyUnplayed = e.target.checked; renderLevel(); });
+  /* 按等级 / 按难度查询的三个筛选：勾选变化只重绘对应列表 */
+  [
+    ['#level-unplayed', 'levelOnlyUnplayed', renderLevel],
+    ['#level-not-pm', 'levelOnlyNotPm', renderLevel],
+    ['#level-not-zero-loss', 'levelOnlyNotZeroLoss', renderLevel],
+    ['#diff-unplayed', 'diffOnlyUnplayed', renderDiff],
+    ['#diff-not-pm', 'diffOnlyNotPm', renderDiff],
+    ['#diff-not-zero-loss', 'diffOnlyNotZeroLoss', renderDiff],
+  ].forEach(([sel, key, redraw]) => {
+    const el = $(sel);
+    if (el) el.addEventListener('change', (e) => { state[key] = e.target.checked; redraw(); });
+  });
   let searchTimer = null;
   $('#level-search').addEventListener('input', (e) => {
     state.levelSearch = e.target.value;
@@ -5730,10 +5900,6 @@ async function boot() {
   bindSortBox('#level-sort', 'levelSort', renderLevel);
 
   /* ---- 按难度查询 ---- */
-  const diffUnplayed = $('#diff-unplayed');
-  if (diffUnplayed) diffUnplayed.addEventListener('change', (e) => {
-    state.diffOnlyUnplayed = e.target.checked; renderDiff();
-  });
   let diffSearchTimer = null;
   const diffSearchEl = $('#diff-search');
   if (diffSearchEl) diffSearchEl.addEventListener('input', (e) => {
@@ -5804,5 +5970,6 @@ window.addEventListener('unhandledrejection', (e) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   boot();
+  detectDebugLog();
   setTimeout(resumeRunningJob, 1200);
 });

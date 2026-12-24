@@ -51,6 +51,8 @@ Best 50 = (前 50 名单曲 PTT 之和 + 前 10 名之和) / 60
 
 两个查询页都支持按 **PTT / 失分 / 分数 / 定数** 排序，点一次降序、再点升序（▲▼ 指示当前方向）。
 
+两个查询页的总览显示 **总失分数**（按难度查询还会显示 **总分数**）；筛选支持「只看未游玩」「只看未PM」「只看未达成0失分」。失分为 0 的卡片会隐藏失分数并显示银框，MAX 仍为金框；点开详情依然能看到失分数（0）。定数分组标题显示 `xx/xx已游玩`。
+
 ### 推荐游玩
 
 **提升 PTT** —— 瞄准你的 Best 50 门槛（第 50 名）给出可执行的建议：
@@ -75,7 +77,7 @@ Best 50 = (前 50 名单曲 PTT 之和 + 前 10 名之和) / 60
 - **定数**：用该谱面的结算 PTT 反推（`PTT` 与分数代入官方公式解出定数，定数按 0.1 取整并回代校验）；反推不出来就显示 `?`
 - **封面**：用占位图，卡片标「未收录」，按等级查询里单独一个 `?` 档
 
-没有定数的谱面不参与 PTT / Best 50 计算，但成绩照常显示、照常计入已游玩数量。
+没有定数的谱面（未收录，或新曲刚上维基、定数还没填）不参与 PTT / Best 50 计算，但成绩照常显示、照常计入已游玩数量；按等级查询里归入 `?` 档，卡片显示 `定数 ?`。
 
 ### 账号总览
 
@@ -95,7 +97,7 @@ PTT 构成、各等级成绩分布、评级分布、各难度统计、达标进�
 | **st3 存档** | 有游戏存档文件 | 读取本地 Arcaea 存档 |
 | **本地缓存** | 换设备 / 重复查看 | 之前载入过的成绩会自动存一份，直接调用 |
 
-> 也可以直接点「示例数据」看功能，不需要自己的账号，我们会生成随机生成的存档。
+> 也可以直接点「示例数据」看功能，不需要自己的账号。示例数据由程序生成（默认 5% MAX / 35% PM / 40% 常规 / 20% 未游玩），分数由合法判定数算出，不包含任何真实成绩。
 
 导入后成绩会缓存在浏览器本地（localStorage），下次打开自动恢复。
 需要清空时：**载入成绩 → 本地缓存 → 清除本地缓存**，会删掉本设备上的所有数据并回到初始状态。
@@ -197,34 +199,42 @@ python start.py
 无 Python 环境时要打包成 exe：
 
 ```bash
-python build_exe.py
-# 产物：dist/ArcaeaOFFLINEpro.exe
+python build_exe.py --dev       # 开发版：dist/ArcaeaOFFLINEpro-dev.exe，终端打印 [debug]
+python build_exe.py --release   # 发布版：dist/ArcaeaOFFLINEpro.exe，关闭调试日志
 ```
+
+调试开关是 `tools/app_config.py` 的 `DEBUG`，打包脚本会临时改写、打完恢复；
+发布版必须用 `--release`，否则用户会看到内部调试日志。
 
 ### 维护者：发布新版本
 
 ```bash
-# 1. 更新曲目库（新增歌曲后）
-#    曲包名优先用万能查分表的「曲包」列，表里没有的包才用 packlist 的名字
-python tools/make_pack_names.py      # 生成 data/pack_names.json（需要 data/packlist.json）
-python tools/export_songs.py        # 生成 data/songs.json（INS 谱面自动标记）
+# 1. 更新查分表：先用 素材与脚本\更新查分表.py 生成“Arcaea 万能查分表<版本>空白.xlsx”
+python tools/make_table_template.py   # 从空白表生成模板（只清 H 列，保留样式/公式）
 
-# 1.5 万能查分表模板（表格样式/公式从桌面原表来；改了表或游戏版本才需要重跑）
-python tools/make_table_template.py
+# 2. 更新曲目库（曲包名优先用查分表的「曲包」列，表里没有的包才用 packlist 的名字）
+python tools/make_pack_names.py       # 生成 data/pack_names.json（读取模板的「曲包」列）
+python tools/export_songs.py          # 生成 data/songs.json（INS 谱面自动标记）
 
-# 2. 放新封面到 assets/jackets_sm/
+# 3. 放新封面到 assets/jackets_sm/
 
-# 3. 生成更新清单（--bump 同时改版本号）
+# 4. 生成更新清单（--bump 同时改版本号）
 python tools/make_manifest.py --game-version 6.1.0 \
     --notes "新增 5 首曲目" --bump 1.0.1
 
-# 4. 打包并发布
-python build_exe.py
+# 5. 打包并发布
+python build_exe.py --release
 gh release create v1.0.1 dist/ArcaeaOFFLINEpro.exe --title "v1.0.1" --notes "新增 5 首曲目"
 
-# 5. 把清单里 exe 的 download 地址填成 release 资产直链后提交
+# 6. 把清单里 exe 的 download 地址填成 release 资产直链后提交
 git add updates/manifest.json && git commit -m "release 1.0.1" && git push
 ```
+
+> 换游戏版本时同步这四处版本号/路径：`tools/make_table_template.py` 的 `VERSION`、
+> `tools/make_pack_names.py` 的 `TABLE`、`js/app.js` 的 `TABLE_URL`、
+> `tools/test_xlsx_export.py` 的模板路径与 `auto_filter` 预期。当前 7.3.10 的筛选范围是 `A1:N1917`；
+> 源表的自动筛选范围不会自动跟着新行扩展，`更新查分表.py` 已负责扩到新末行。
+
 
 ---
 
@@ -238,8 +248,8 @@ packlist 的名字（`data/packlist.json`）。
 
 **导出成绩表**：导出的 xlsx 不是重写工作簿，而是直接改模板 zip 里的工作表
 XML（只往 H 列填分数），样式、颜色、公式、合并单元格原样保留。模板本身由
-`tools/make_table_template.py` 从桌面原表生成——只清 H 列，ptt/准度/评价分、
-等级统计、爬梯计算器的公式全部保留，打开就按分数重算。
+`tools/make_table_template.py` 从「素材与脚本」里生成器产出的空白表生成——只清 H 列，ptt/准度/评价分、
+等级统计、爬梯计算器的公式全部保留，打开就按分数重算（桌面原表只在显式传参时兜底）。
 
 **分数口径**：
 - `MAX = 10,000,000 + 物量`（每个 NOTE 多 1 分）

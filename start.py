@@ -122,6 +122,19 @@ def log(msg):
             pass
 
 
+def debug_banner():
+    """开发版打印调试开关状态；release 的 DEBUG=False 时什么也不显示。"""
+    try:
+        if TOOLS not in sys.path:
+            sys.path.insert(0, TOOLS)
+        import debug_log
+        if debug_log.DEBUG:
+            log(' 调试日志：开启（DEBUG=True，仅开发版；release 会关闭）')
+            debug_log.debug('launcher start: %s' % version_label())
+    except Exception:
+        pass
+
+
 def pip_install(pkg, prefer=TSINGHUA):
     """用镜像安装单包，失败自动换备用源。返回 (成功?, 输出末尾)"""
     mirrors = [os.environ.get('PIP_INDEX_URL'), prefer, ALIYUN,
@@ -882,6 +895,7 @@ def main():
     log('=' * 56)
     log(' Arcaea OFFLINE pro 启动器')
     log('=' * 56)
+    debug_banner()
 
     step_check_python()
     step_songs()

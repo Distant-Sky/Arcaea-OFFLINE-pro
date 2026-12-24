@@ -4,6 +4,13 @@
 """
 
 APP_NAME = 'Arcaea OFFLINE pro'
+
+# ★ 开发调试开关。
+#   True  = 终端打印 [debug] 详细日志（请求、AOL 阶段、任务状态），供开发排查；
+#   False = 不发任何调试日志，发布版必须是 False。
+# build_exe.py --release 打包前会自动改成 False，打完再恢复源码里的值；
+# build_exe.py --dev 打包的开发版强制为 True。不要手动把发布版留成 True。
+DEBUG = True
 # 开发版版本号：永远比 GitHub 上的最新正式版高一个 patch，并带 -dev 后缀。
 #   线上 v1.1.0 → 开发版 1.1.1-dev
 #   发布 1.1.1 后，本地自动变回 1.1.2-dev（tools/release.py 处理）

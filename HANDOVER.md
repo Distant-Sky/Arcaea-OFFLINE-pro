@@ -58,7 +58,7 @@ D:\apk\tools\查分表网站\
 │  ├─ packlist.json            # 游戏 packlist 原始结构（pack_names 的兜底数据源）
 │  └─ players/demo.json        # 示例数据（假数据）；其余 players/* 不入库
 ├─ assets/
-│  ├─ tables/Arcaea万能查分表7.3.1-模板.xlsx   # 导出用的模板（310KB，保留公式/样式）
+│  ├─ tables/Arcaea万能查分表7.3.10-模板.xlsx  # 导出用模板（313KB，保留公式/样式；旧 7.3.1 模板保留兼容）
 │  ├─ jackets_sm/*.webp        # 封面缩略图（入库，随更新包下发）
 │  └─ img/layouts/*.png        # 游戏 UI 素材（难度牌、登录页、背景等）
 ├─ tools/                      # Python 维护脚本 + 测试（见下）
@@ -89,26 +89,38 @@ D:\anaconda\python.exe tools\serve.py             # 直接 serve.py 默认端口
 
 打开 `http://127.0.0.1:<端口>/` 即可。`serve.py` 提供的前端可调用接口：
 `/__local/ping`、`/__local/fetch-cn`、`/__local/fetch-global`、`/__local/job`、
-`/__local/yurisaki`、`/__local/check_update`、`/__local/apply_update`。
+`/__local/yurisaki`、`/__local/check_update`、`/__local/apply_update`、
+`/__local/debug-log`（仅开发版 DEBUG=True 时接收浏览器日志）。
 
 ### 3.2 打包 exe
 
 ```powershell
-D:\anaconda\python.exe build_exe.py
-# 产物：dist\ArcaeaOFFLINEpro.exe（约 22MB，单文件）
+# 开发版：产物 dist\ArcaeaOFFLINEpro-dev.exe，终端会打印 [debug] 日志
+D:\anaconda\python.exe build_exe.py --dev
+
+# 发布版：产物 dist\ArcaeaOFFLINEpro.exe，DEBUG=False，不输出调试日志
+D:\anaconda\python.exe build_exe.py --release
 ```
 
-> README 里写的「产物：dist/查分站.exe」是旧名，**实际产物是 `dist/ArcaeaOFFLINEpro.exe`**。
-> 打包时只收 `ADD_DATA` 白名单里的路径；新增运行时需读的数据文件记得加进去。
-> Win7 兼容要求 Python 3.8 + PyInstaller 5.13.2 打包（用 3.12 打出来的只支持 Win8.1+）。
+调试开关在 `tools/app_config.py` 的 `DEBUG`。`build_exe.py` 打包时临时改它：
+`--dev` 强制 True，`--release`（以及默认无参数）强制 False，打完自动恢复源码。
+**不要手改发布版里的 DEBUG，也不要提交改过的 app_config**；发版统一走
+`tools/release.py`，它已经调用 `--release`。
+
+> 当前正式产物名是 `dist/ArcaeaOFFLINEpro.exe`；开发版另名 `ArcaeaOFFLINEpro-dev.exe`，
+> 构建时不会删掉旁边的正式版。
+> 打包时只收 `ADD_DATA` / `TOOLS_ALLOW` 白名单里的文件；新增运行时需读的数据或脚本记得加进去。
+> Win7 兼容要求 Python 3.8 + PyInstaller 5.13.2；但 py38 环境没有
+> requests/openpyxl，直接打会缺依赖。当前本机用 `D:\anaconda\python.exe`（3.12）打包，
+> 产物支持 Win8.1+。要出 Win7 版，先在 py38 环境装好依赖再打包。
 
 ### 3.3 数据重新生成（改了曲库/表时才需要）
 
 ```powershell
 D:\anaconda\python.exe tools\make_pack_names.py   # 曲包名 ← 万能查分表「曲包」列
 D:\anaconda\python.exe tools\export_songs.py      # 曲库 ← songlist.json + parsedconstant.csv
-D:\anaconda\python.exe tools\make_table_template.py  # 模板 ← 桌面原版查分表
-D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据
+D:\anaconda\python.exe tools\make_table_template.py  # 模板 ← 更新查分表.py 生成的空白表（桌面原表仅作命令行兜底）
+D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据（默认 5% MAX / 35% PM / 40% 常规 / 20% 未游玩）
 ```
 
 ---
@@ -116,11 +128,10 @@ D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据
 ## 4. 数据管线（谁生成什么）
 
 ```
-桌面原表 Arcaea 万能查分表7.3.1.xlsx ──make_table_template.py──▶ assets/tables/*-模板.xlsx（清 H 列，其余不动）
-        │                                                     ▲
-        └──make_pack_names.py──▶ data/pack_names.json ────────┘ 导出时套用
+更新查分表.py 生成的空白表 ──make_table_template.py──▶ assets/tables/Arcaea万能查分表7.3.10-模板.xlsx（清 H 列，其余不动）
+                                                        └──make_pack_names.py（读「曲包」列）──▶ data/pack_names.json（导出时套用）
 游戏曲库 songlist.json + parsedconstant.csv ──export_songs.py──▶ data/songs.json
-（素材默认取 D:\apk\tools\素材与脚本，可用命令行参数指定）
+（素材默认取 D:\apk\tools\素材与脚本；make_table_template.py 可传源文件，桌面原表只是兜底）
 ```
 
 - **`data/songs.json`** 是前端的唯一数据源：每首歌含 `title/set/bg/version/jacket`，
@@ -136,6 +147,13 @@ D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据
   不依赖查分表的「等级」列。`export_songs.py` 里还留着一个旧表的等级列输入（`LEVEL_SOURCES`，
   读 `~/Desktop/Arcaea 万能查分表6.13.2.xls`）只作兼容参考，换电脑/换表名时不用处理它。
 - `data/songs.json` 里 `const`（定数）与 `notes`（物量）来自 `parsedconstant.csv`；两者是 PTT/MAX 计算的基础。
+- 定数未填（`const=0`）但有物量的谱面（新曲刚上维基时）会保留：前端 `level` 置为未知、归入 `?` 档，
+  卡片显示 `定数 ?`，不参与 PTT/B50/推荐/失分；`notes<=0` 的签到/隐藏占位仍跳过。
+  7.3.10：新曲定数已齐（Dancing on the Moon 3.5/6.0/8.4/9.2；Match to Doncho 4.0/7.8/9.1/10.5），
+  Last | Eternity 的 3 个占位被跳过。
+- 新曲定数/更正写 `素材与脚本/manual_constants.csv`（`idx,ratingclass,constant`）；`更新查分表.py`
+  在维基定数为空时用它兜底。7.3.10 的 Dancing on the Moon 与 Match to Doncho 共 8 个难度定数
+  都补在这份手工表里。
 
 ---
 
@@ -165,7 +183,7 @@ D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据
 - `CFG.dataUrl = 'data/songs.json'`
 - `DIFF_UI` / `DIFF_UI_INS`：难度牌（`assets/img/layouts/diff_maxrecall_*.png` / `diff_maxrecall_ins.png`），
   含数字在牌面上的 `numX/numY/numW/numH` 微调参数
-- `TABLE_URL = 'assets/tables/Arcaea万能查分表7.3.1-模板.xlsx'`（**换模板文件名必须同步改这里**）
+- `TABLE_URL = 'assets/tables/Arcaea万能查分表7.3.10-模板.xlsx'`（**换模板文件名必须同步改这里**）
 - `TABLE_SHEET_NAME = 'Arcaea'`：导出时优先找这个名字的工作表（找不到再找名字含 Arcaea 的）
 
 ---
@@ -174,11 +192,17 @@ D:\anaconda\python.exe tools\make_demo_data.py    # 示例数据
 
 ### 6.1 模板
 
-`assets/tables/Arcaea万能查分表7.3.1-模板.xlsx` 由 `tools/make_table_template.py` 生成：
+`assets/tables/Arcaea万能查分表7.3.10-模板.xlsx` 由 `tools/make_table_template.py` 生成：
 **只清空 H 列（分数），其它一律不动**——I~N 的 ptt/准度/评价分公式、P~Y 的等级统计、
 AC~AI 的爬梯计算器、全部样式/列宽/合并单元格都保留。
-模板的 `styles.xml` 与桌面原表逐字节一致（310KB → 这也是它比 197KB 版本「大」的原因）。
+默认源是 `素材与脚本` 里 `更新查分表.py` 生成的空白表（桌面原表只在显式传参/兜底时用）；
+模板保留源空白表的样式（当前约 313KB）。
 
+> 7.3.10 踩过的坑：源表的自动筛选范围不会自动跟着新行扩展，新曲会落在筛选外；
+> `更新查分表.py` 现已把 `auto_filter.ref` 扩到新末行，模板为 `A1:N1917`，`test_xlsx_export.py` 会断言此范围。
+> 换版本时记得同步：`make_table_template.py` 的 `VERSION`、`make_pack_names.py` 的 `TABLE`、
+> `js/app.js` 的 `TABLE_URL`、`tools/test_xlsx_export.py` 的模板路径与筛选预期。
+>
 > 如果以后改表：重新生成模板后，**导出 xlsx 的「保留样式」逻辑必须再验证一遍**（§9）。
 
 ### 6.2 导出原理（为什么不用 SheetJS 重写）
@@ -236,7 +260,7 @@ D:\anaconda\python.exe tools\release.py --version 1.2.1 --game-version 7.3.1 --n
 ```
 
 `release.py` 做四件事：改 `app_config.APP_VERSION` → 生成 `updates/manifest.json`（每个文件的 sha256，
-含 708 个资源文件）→ `build_exe.py` 打包 → `gh release create` 上传
+含 708 个资源文件）→ `build_exe.py --release` 打包（DEBUG=False）→ `gh release create` 上传
 `ArcaeaOFFLINEpro.exe` + `manifest.json` + `manifest-1.2.1.json`。
 **发版后记得 `git add updates/manifest.json` 提交**（`manifest-*.json` 被 .gitignore 忽略，只有 `manifest.json` 入库）。
 
@@ -267,14 +291,21 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 
 补充手段：
 
-- **以下三组测试在交接前（2026-12-14，commit `392fded`）已跑绿**：`test_update.py` 13 项全过、
+- **以下三组测试在交接前（2026-12-14，commit `392fded`）已跑绿**：`test_update.py` 14 项全过、
   `test_xlsx_patch.js` 写出 307863 字节的补丁表、`test_xlsx_export.py` 全部通过（含公式/合并/筛选/样式）。
+
+- **AOL 失败态（临时 Playwright 脚本，未入库）**：起本地服务后，用路由 mock
+  `/__local/fetch-global`，分别测登录超时、登录 401、任务 failed、任务丢失；
+  断言 `#modal` 仍显示、`#aol-status` 有错误、`#qr-status` 为空、按钮恢复可用。
+  成功路径 mock 一个 done 任务，断言弹窗关闭且成绩载入。
+- **debug 开关**：开发版 `/__local/ping` 应返回 `debug:true`，终端有 `[debug]`；
+  release 模式应返回 `debug:false`、`/__local/debug-log` 返回 404、无 `[debug]` 输出。
 
 - **headless 浏览器验证前端**（本机可用 Edge）：先 `start.py --no-browser` 起服务，再
   `msedge --headless=new --dump-dom http://127.0.0.1:27801/` 抓 DOM 检查关键节点/文案/报错。
   曾用 `_smoke.html`、`_diag.html` 这类临时页做逻辑冒烟（`_*` 已被 .gitignore 忽略）。
 - **导出样式核对**：解压导出的 xlsx 与模板，比对 sheet XML 的 `<c s="…">` 数量/分布
-  （正常结果：29590 个单元格样式与模板一致、H 列有值、公式完整、`_test_out` 可丢弃）。
+  （7.3.10 正常结果：29870 个单元格样式与模板一致、H 列有值、公式完整、`_test_out` 可丢弃）。
 - 本机没有 Excel/WPS，导出表是「openpyxl + XML 比对」验证的，没有在 Excel 里肉眼打开过——
   有条件时找一台装 Excel 的机器打开一次更稳妥。
 
@@ -313,22 +344,97 @@ D:\anaconda\python.exe tools\test_ui_fixes.py
 - 难度牌 `DIFF_UI` 里的 `numX/numY/numW/numH` 是按 132×110 预裁图调的；换图要一起改。
 - INS 徽章（`diff_maxrecall_ins.png`）的徽章 CSS 配色是继承 rc=3（BYD）的，别单独写死颜色。
 
+### 10.7 AOL 超时与开发调试日志
+- 国际服登录 POST 由网页侧 `AOL_REQUEST_TIMEOUT_MS`（75 秒）兜底；服务端 `lowiro_login`
+  对**真正的超时不再重试 3 次**（网络根本到不了官方时重试只会更久）。超时/失败会留在
+  「载入成绩」弹窗，在 `#aol-status` 显示原因和「没有导入任何数据」，不要再写进国服的
+  `#qr-status`，也不要在失败时调用 `closeModal()`。
+- `pollFetchJob()` 只有真正载入成绩后才返回 true；失败/任务丢失/轮询超时都返回 false。
+  `loginGlobalAndFetch()` 必须把这个返回值原样传出去，别因为 HTTP 请求成功就关弹窗。
+- `tools/app_config.py` 的 `DEBUG` 只控制**开发版**：`True` 时终端多打印
+  `[debug]`（请求、AOL 阶段/耗时、任务状态、浏览器转发日志），发布版必须由
+  `build_exe.py --release` 打成 False。浏览器转发日志走 `/__local/debug-log`，
+  release 下该接口返回 404，不会接收任何浏览器数据。
+- 日志里**绝不打印密码、Cookie、账号明文**；只打路径、阶段、耗时、错误类型/文本。
+
+### 10.8 按等级/难度查询与示例数据
+- 两个查询页的总览不再显示平均 PTT / 平均分；都显示总失分数，按难度查询额外显示总分数。
+  总失分数 / 总分数按「已游玩」统计；总失分只累计能算出失分的谱面（PST/PRS、缺定数/物量的未收录谱面不计）。
+- 定数缺失但物量 > 0 的谱面保留在查询里并归入 `?` 档（当前 7.3.10 数据已无缺定数谱面；之后新曲定数还没填时仍按此显示），
+  卡片显示 `定数 ?`，不参与 PTT/B50/推荐/失分；`loadSongData()` 只跳过 `notes<=0` 的谱面。
+- 失分为 0 的卡片隐藏失分、加 `.is-silver` 银框；MAX 同时有 `.is-max`，金框规则在 CSS 里排在后面覆盖银框；
+  详情弹窗仍显示 `失分数 0.00`。注意当前失分公式下 K 列准度 ≥99.5% 的 PM 也会是 0 失分，
+  所以银框不一定是 MAX，别把 `is-silver` 当成 MAX 判断。
+- 筛选三项：只看未游玩、只看未PM、只看未达成0失分（两个查询页状态独立，导出图片共用同一组筛选）。
+  未游玩按未PM、且按满额失分计算；无失分数据（PST/PRS/缺字段）的谱面不会进入「未达成0失分」。
+- 定数分组小字为 `xx/xx已游玩`；分组内分数 15px，5 列断点挪到 ≥1760px，≤1440px 降为 3 列。
+- 示例数据统一由 `tools/make_demo_data.py` 生成：按最大余数法分配 5% MAX / 35% PM / 40% 常规 / 20% 未游玩。
+  常规分数占满分 96%~99.9%（同时占 1e7 也 96%~99.9%）、K 列准度 80%~99%；PM 准度 99%~99.9%。
+  每条分数都由合法判定数按官方计分公式算出（`FLOOR(1e7*(PURE+FAR/2)/物量)+大P`），
+  `belowMax` 按 MAX=0 / PM=满分-分数 / 常规=2e7-分数回填，生成时逐条反算校验，绝不拼任意数字。
+  当前默认数据（seed 20261208）共 1896 张谱面：95 MAX / 664 PM / 758 常规 / 379 未游玩（1517 条成绩）。
+
 ---
 
 ## 11. 当前状态与建议下一步
 
-**已完成并推送到 `origin/main`（功能基线 `392fded`，本文随 `69abe63`/`1da01de` 提交）**：
-INS 难度支持；曲包名改用查分表口径；导出 xlsx 保留原样式（zip 补丁）；导入 xlsx 的 SheetJS 参数 bug 修复；
-`dist/ArcaeaOFFLINEpro.exe` 已按最新代码重建（但**还没发 Release**）。
+**当前开发状态（2026-12-24，本机工作区；尚未提交/推送，也没发 Release）**：
+
+- **AOL 失败/超时不再误关弹窗**：`js/app.js` 里的 `loginGlobalAndFetch()` / `pollFetchJob()`
+  已修好；失败原因留在「载入成绩」弹窗的国际服状态栏，并明确写「本次没有导入任何数据」。
+- **开发版调试日志**：`tools/app_config.py` 的 `DEBUG=True`（源码默认），
+  `debug_log.py` + `serve.py` + `start.py` 会在终端打印 `[debug]`，浏览器关键步骤
+  经 `/__local/debug-log` 转发；发布版由 `build_exe.py --release` 关闭。
+- **产物**：`dist/ArcaeaOFFLINEpro-dev.exe` 已用 anaconda 3.12 构建（DEBUG=True，
+  约 22 MB），可直接跑；`dist/ArcaeaOFFLINEpro.exe` 仍是**旧正式版**（验证 release
+  模式后已原样还原），没有把测试版当正式版发出去。
+- 验证：AOL 登录失败/任务失败/任务丢失三条路径均保持弹窗；源站和开发版 exe 都验证过；
+  release 模式确认 `/__local/ping` 返回 `debug:false`、`/__local/debug-log` 返回 404、
+  终端无 `[debug]`；`test_update.py` 14 项、xlsx 两组测试通过。
+- AOL 那批改动文件：`js/app.js`、`tools/serve.py`、`start.py`、`tools/debug_log.py`（新增）、
+  `tools/app_config.py`、`build_exe.py`、`tools/release.py`、`README.md`、`HANDOVER.md`。
+- **2026-12-24 追加（查询页 + 示例数据）**：
+  - 按等级/难度总览改为总失分数（按难度追加总分数）；三项筛选取代原「只看未游玩 / 未满」；
+    0 失分银框（MAX 金框覆盖、详情仍显示 0）；定数分组 `xx/xx已游玩` 及分组卡片缩放/降列。
+  - `tools/make_demo_data.py` 重写：默认 5% MAX / 35% PM / 40% 常规 / 20% 未游玩，
+    分数由合法判定数生成并逐条校验；`data/players/demo.json` 已重新生成。
+  - 验证：`make_demo_data.py` 自校验通过；无头 Edge 临时脚本核对载入后的 1517 条成绩
+    （分类数量、分数占满分比例、K 列准度、belowMax 全部符合），查询总览/筛选/0 失分卡片与详情/
+    导出/多宽度卡片回归全部通过。临时验证脚本 `_verify_query.py` 不入库（`_*.py` 已被 .gitignore 忽略）。
+  - 本轮改动文件：`js/app.js`、`css/app.css`、`index.html`、`tools/make_demo_data.py`、
+    `data/players/demo.json`、`README.md`、`HANDOVER.md`。
+- **2026-12-24 追加（7.3.10 数据更新）**：
+  - 曲库：574 首 / 1916 张有物量谱面。新增 5 首：World Extend 4 的 Bitter Times、Dancing on the Moon、
+    Match to Doncho，Memory Archive 的 Everything、Rαiden；新曲包名沿用 World Extend 4 / Memory Archive。
+  - 定数：Dancing on the Moon 3.5/6.0/8.4/9.2（PST 由旧手工值 3.0 更正为 3.5）；Match to Doncho
+    4.0/7.8/9.1/10.5。8 个新曲难度定数全部写进 `manual_constants.csv`；Last | Eternity 的 3 个
+    `notes=0` 占位仍被跳过，`loadSongData()` 只跳过 `notes<=0`，缺定数时 `level=NaN`。
+  - 查分表：`素材与脚本/Arcaea 万能查分表7.3.10空白.xlsx` 与同名 `.xls`（中文表头，仅表头+公式）、
+    `assets/tables/Arcaea万能查分表7.3.10-模板.xlsx`；自动筛选扩到 `A1:N1917`。`更新查分表.py`
+    以后写入新末行时会同步扩展 `auto_filter.ref`。
+  - 新封面 5 张已入库 `assets/jackets_sm/`（均 HTTP 200，并确认是有效 WebP）。
+  - 本轮改动文件：`js/app.js`、`index.html`、`data/songs.json`、`data/pack_names.json`、
+    `assets/tables/Arcaea万能查分表7.3.10-模板.xlsx`、5 张封面、`tools/make_table_template.py`、
+    `tools/make_pack_names.py`、`tools/test_xlsx_export.py`、`tools/test_xlsx_patch.js`、`README.md`、
+    `HANDOVER.md`；仓库外更新了 `素材与脚本/更新查分表.py`、`manual_constants.csv`、`constant.csv`、
+    `parsedconstant.csv` 与两张新表。
+  - 验证：Python 语法、`test_update.py` 14 项、xlsx 两组（29870 个单元格样式一致、筛选 `A1:N1917`）、
+    无头浏览器 7.3.10 校验（574 首 / 1916 谱面 / 5 首新曲 8 个定数 / 0 张缺定数 / Best50 公式与剪枝 /
+    浏览器内导出 1526 条）全部通过。`tools/test_xlsx_export.py` 的期望行改为按 `(idx, 难度)` 在模板里
+    查找 H 列，补定数后行号位移不再造成假失败。旧 7.3.1 模板保留在 `assets/tables/`；
+    `updates/manifest.json` 尚未重新生成（发版前必须做）。
 
 **待办（按优先级）**：
 
-1. **发版 1.2.1**：`tools/release.py --version 1.2.1 --game-version 7.3.1 ...`，
-   确认 manifest 含新模板（310KB 哈希）与 INS 素材；推 `updates/manifest.json`。
+1. **发版 1.3.7**：先关掉正在运行的正式版 exe，再
+   `tools/release.py --version 1.3.7 --game-version 7.3.10 ...`；它会用
+   `build_exe.py --release` 打包（DEBUG=False），并生成/上传 manifest。
 2. **模板换名/改表**：`TABLE_URL` 与模板文件名必须同步；改完跑 §9 的 3)。
 3. **Excel 实机验证**：导出的 xlsx 在 Excel 打开检查样式/公式（本机无 Excel）。
 4. **INS 自动识别回归**：下次官方出新 INS 时确认 `export_songs.py` 仍能自动标记（看 `ratingClassAlias`）。
-5. 可选：`README.md` 的 exe 产物名（`dist/查分站.exe` → `dist/ArcaeaOFFLINEpro.exe`）顺手改掉。
+5. **Win7 打包环境**：`D:\py38` 缺 requests/openpyxl，当前只能用 anaconda 3.12 出
+   Win8.1+ 产物；要出 Win7 版先补依赖。
+6. 可选：给 AOL 三条失败路径补自动化回归（当前用临时 Playwright 脚本验证，脚本未入库）。
 
 ---
 

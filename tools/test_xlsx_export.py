@@ -16,14 +16,14 @@ import openpyxl
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TEMPLATE = os.path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.1-模板.xlsx')
+TEMPLATE = os.path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.10-模板.xlsx')
 DEFAULT = os.path.join(ROOT, '_test_out', 'export_patch_test.xlsx')
 
-EXPECT = {  # tools/test_xlsx_patch.js 里写死的几行
-    'H3': 9980000,
-    'H2': 10006285,
-    'H12': -1,
-    'H245': 9500000,
+PICKS = {  # 与 tools/test_xlsx_patch.js 的 picks 对应：(idx, 难度) -> 分数
+    (551, 3): 9980000,
+    (280, 3): 10006285,
+    (547, 3): -1,
+    (116, 2): 9500000,
 }
 
 
@@ -65,13 +65,29 @@ def main():
     wb = openpyxl.load_workbook(path, data_only=False)
     ws = wb.active
     check('工作表名', ws.title == 'Arcaea', ws.title)
-    for ref, want in EXPECT.items():
+    # 按谱面定位行：模板按定数排序，补定数/加新曲后行号会变化，不能写死 H247 之类
+    twb = openpyxl.load_workbook(TEMPLATE, data_only=False)
+    tws = twb.active
+    template_rows = {}
+    for r in range(2, tws.max_row + 1):
+        idx = tws.cell(r, 1).value
+        if isinstance(idx, float) and idx.is_integer():
+            idx = int(idx)
+        key = (idx, tws.cell(r, 6).value)
+        if key in PICKS:
+            template_rows[key] = r
+    for (idx, rc), want in PICKS.items():
+        r = template_rows.get((idx, rc))
+        if r is None:
+            check(f'模板里找不到 idx={idx} rc={rc}', False)
+            continue
+        ref = f'H{r}'
         got = ws[ref].value
-        check(f'{ref} = {want}', got == want, f'实际 {got}')
+        check(f'{ref} (idx={idx} rc={rc}) = {want}', got == want, f'实际 {got}')
     check('I2 公式还在', isinstance(ws['I2'].value, str) and ws['I2'].value.startswith('='))
     check('N2 公式还在', isinstance(ws['N2'].value, str) and ws['N2'].value.startswith('='))
     check('合并单元格 187 处', len(ws.merged_cells.ranges) == 187, len(ws.merged_cells.ranges))
-    check('自动筛选 A1:N1897', ws.auto_filter.ref == 'A1:N1897', ws.auto_filter.ref)
+    check('自动筛选 A1:N1917', ws.auto_filter.ref == 'A1:N1917', ws.auto_filter.ref)
     check('H 列数字格式保留', ws['H2'].number_format == '0_);"MAX!!"', ws['H2'].number_format)
     check('G2 渐变填充还在', ws['G2'].fill.fill_type in ('gradient', 'path'), ws['G2'].fill.fill_type)
 

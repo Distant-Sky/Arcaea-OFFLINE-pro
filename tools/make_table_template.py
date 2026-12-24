@@ -1,20 +1,23 @@
 """生成可分发的万能查分表模板：保留全部曲目 / 定数 / 物量 / 等级列和原表格样式。
 
-原始《Arcaea 万能查分表7.3.1.xlsx》里 H 列是本人分数、工作表名带账号昵称，
+原始查分表（如《Arcaea 万能查分表7.3.10.xlsx》）里 H 列是本人分数、工作表名带账号昵称，
 直接提供下载会泄露隐私。本脚本只做最小改动：
   1. 清空 H 列（分数）——★ 其它列一律不动：
      I~N 的 ptt/准度/评价分公式、P~Y 的等级统计、AC~AI 的爬梯计算器都保留，
      否则模板里大多数行没有公式，玩家填了分数也看不到 ptt。
   2. 把工作表名改成中性名字（不用账号昵称）
   3. 清掉文档属性里的作者信息
-  4. 输出 assets/tables/Arcaea万能查分表7.3.1-模板.xlsx
+  4. 输出 assets/tables/Arcaea万能查分表7.3.10-模板.xlsx
+
+默认源文件是 更新查分表.py 在「素材与脚本」目录生成的空白表；也可以用第一个参数
+手动指定桌面上的原版查分表。
 
 样式/颜色来自源表的单元格样式（fills / gradients / fonts / borders），
 openpyxl 只是改单元格的值，样式原样保留；workbook 的 fullCalcOnLoad
 也会带上，Excel 打开时按 H 列重算所有公式。
 
 用法：
-    python tools/make_table_template.py
+    python tools/make_table_template.py [源 xlsx]
 """
 import os
 import sys
@@ -23,9 +26,21 @@ from openpyxl import load_workbook
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+VERSION = '7.3.10'
+MAT_DIR = os.path.join(os.path.dirname(ROOT), '素材与脚本')
 
-SRC = os.path.join(os.path.expanduser('~'), 'Desktop', 'Arcaea 万能查分表7.3.1.xlsx')
-OUT = os.path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.1-模板.xlsx')
+OUT = os.path.join(ROOT, 'assets', 'tables',
+                   f'Arcaea万能查分表{VERSION}-模板.xlsx')
+
+# 优先用命令行传入的源文件；否则用 更新查分表.py 生成的空白表；
+# 再退回桌面上的同版本原版表（老流程）。
+_candidates = []
+if len(sys.argv) > 1:
+    _candidates.append(sys.argv[1])
+_candidates.append(os.path.join(MAT_DIR, f'Arcaea 万能查分表{VERSION}空白.xlsx'))
+_candidates.append(os.path.join(os.path.expanduser('~'), 'Desktop',
+                                f'Arcaea 万能查分表{VERSION}.xlsx'))
+SRC = next((p for p in _candidates if os.path.isfile(p)), _candidates[0])
 
 # 成绩列（1 基）：H=分数。只清这一列，右侧派生列全部保留公式。
 SCORE_COL = 8

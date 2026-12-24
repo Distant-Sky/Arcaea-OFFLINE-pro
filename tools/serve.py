@@ -26,6 +26,16 @@ import urllib.request
 import http.server
 import socketserver
 
+try:
+    # 开发版调试日志；DEBUG 来自 tools/app_config.py，发布版由 build_exe 关闭。
+    import debug_log
+    from debug_log import debug
+except Exception:           # 极端情况下不影响服务启动
+    debug_log = None
+
+    def debug(msg):
+        pass
+
 UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/120 Safari/537.36')
 
@@ -184,9 +194,11 @@ def _start_fetch_job(server, args, extra_env):
         # 只保留最近 20 个，避免无限增长
         for k in list(_JOBS)[:-20]:
             _JOBS.pop(k, None)
+    debug('job %s started server=%s' % (jid, server))
 
     def worker():
         saved = dict(os.environ)
+        t0 = time.time()
         try:
             os.environ.update(extra_env)
             # 服务进程没有控制台，不能卡在「是否提权」的 input() 上
@@ -197,6 +209,8 @@ def _start_fetch_job(server, args, extra_env):
                 job['stage'] = 'fetch'
                 job['log'] = tail1
                 job['error'] = _pick_error(tail1, '抓取失败')
+                debug('job %s failed stage=fetch elapsed=%.1fs error=%s'
+                      % (jid, time.time() - t0, job['error'][:160]))
                 _save_job_log(job, tail1)
                 return
             job['stage'] = 'build'
@@ -209,14 +223,19 @@ def _start_fetch_job(server, args, extra_env):
                 job['stage'] = 'build'
                 job['log'] = tail2
                 job['error'] = _pick_error(tail2, '转换失败')
+                debug('job %s failed stage=build elapsed=%.1fs error=%s'
+                      % (jid, time.time() - t0, job['error'][:160]))
                 _save_job_log(job, (tail1 or '') + '\n\n===== build =====\n' + (tail2 or ''))
                 return
             job['state'] = 'done'
             job['stage'] = 'done'
             job['log'] = (tail1 or '')[-800:]
+            debug('job %s done elapsed=%.1fs' % (jid, time.time() - t0))
         except Exception as e:
             job['state'] = 'failed'
             job['error'] = '%s: %s' % (type(e).__name__, e)
+            debug('job %s crashed elapsed=%.1fs error=%s: %s'
+                  % (jid, time.time() - t0, type(e).__name__, e))
         finally:
             os.environ.clear()
             os.environ.update(saved)
@@ -227,6 +246,20 @@ def _start_fetch_job(server, args, extra_env):
 
 class LoginError(Exception):
     """国际服登录失败（凭据不对、账号没开通 Online 等），消息可直接展示给用户。"""
+
+
+def _looks_like_timeout(err):
+    """判断 urllib 异常是不是「等满超时」。
+
+    这类错误没必要原样重试 3 次：用户网络根本到不了官方接口时，
+    重试只会把 90 秒的等待延长成更久，界面看起来像卡死。
+    """
+    reason = getattr(err, 'reason', err)
+    if isinstance(reason, (socket.timeout, TimeoutError)):
+        return True
+    if 'timed out' in str(reason).lower():
+        return True
+    return False
 
 
 def lowiro_login(account, password, timeout=30):
@@ -247,6 +280,7 @@ def lowiro_login(account, password, timeout=30):
     if not account or not password:
         raise LoginError('请把账号和密码都填上')
 
+    debug('AOL login begin timeout=%ss (account len=%d)' % (timeout, len(account)))
     payload = json.dumps({'email': account, 'password': password}).encode('utf-8')
     req = urllib.request.Request(
         'https://webapi.lowiro.com/auth/login',
@@ -267,6 +301,7 @@ def lowiro_login(account, password, timeout=30):
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 raw_cookies = r.headers.get_all('Set-Cookie') or []
                 body = r.read().decode('utf-8', 'replace')
+            debug('AOL login HTTP 200 (attempt %d)' % (attempt + 1))
             break
         except urllib.error.HTTPError as e:
             raw = ''
@@ -274,6 +309,7 @@ def lowiro_login(account, password, timeout=30):
                 raw = e.read().decode('utf-8', 'replace')
             except Exception:
                 pass
+            debug('AOL login HTTP %s error_code=%s' % (e.code, _error_code_of(raw)))
             if e.code in (401, 403):
                 # 官方对「账号或密码不对」也回 403 + error_code 104
                 raise LoginError(_aol_error_text(_error_code_of(raw) or 104))
@@ -282,16 +318,23 @@ def lowiro_login(account, password, timeout=30):
             raise LoginError(f'官方登录接口返回 HTTP {e.code}，请稍后再试。（{raw[:80]}）')
         except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
             last_net_err = e
+            debug('AOL login network error (attempt %d): %s: %s'
+                  % (attempt + 1, type(e).__name__, getattr(e, 'reason', e)))
+            if _looks_like_timeout(e):
+                debug('AOL login timeout; stop retrying so the UI can show the error')
+                break
             if attempt < 2:
                 time.sleep(2 * (attempt + 1))
                 continue
             break
         except Exception as e:
+            debug('AOL login unexpected error: %s: %s' % (type(e).__name__, e))
             raise LoginError(f'连不上官方登录接口：{type(e).__name__}: {e}') from e
 
     if last_net_err is not None:
         reason = getattr(last_net_err, 'reason', last_net_err)
         text = str(reason)
+        debug('AOL login gave up after network errors: %s' % text[:200])
         if isinstance(reason, socket.timeout) or 'timed out' in text.lower():
             raise LoginError(
                 '连接官方登录接口超时（国际服在海外，国内网络直连不稳定）。\n'
@@ -317,11 +360,13 @@ def lowiro_login(account, password, timeout=30):
                          '请改用「在浏览器打开官网」登录后再抓取。')
 
     cookie = '; '.join(f'{k}={v}' for k, v in jar.items())
+    debug('AOL login got %d session cookie(s); checking score access' % len(jar))
 
     # 立刻验一下：账号是否已开通 Arcaea Online。
     # 只查 /user/me 不够 —— 没开通 Online 的账号也能读到自己资料，
     # 必须直接打成绩接口，才看得出「有没有权限看成绩」。
     _check_aol_access(cookie, timeout)
+    debug('AOL login ok: session can read scores')
     return cookie
 
 
@@ -352,6 +397,8 @@ def _check_aol_access(cookie, timeout=30):
                 body = e.read().decode('utf-8', 'replace')
             except Exception:
                 pass
+            debug('AOL access-check HTTP %s error_code=%s'
+                  % (e.code, _error_code_of(body)))
             if e.code in (401, 403):
                 raise LoginError(
                     '这个账号没有开通 Arcaea Online，无法读取成绩。')
@@ -362,15 +409,22 @@ def _check_aol_access(cookie, timeout=30):
             raise
         except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
             last_net_err = e
+            debug('AOL access-check network error (attempt %d): %s: %s'
+                  % (attempt + 1, type(e).__name__, getattr(e, 'reason', e)))
+            if _looks_like_timeout(e):
+                break
             if attempt < 2:
                 time.sleep(2 * (attempt + 1))
                 continue
             break
         except Exception as e:
+            debug('AOL access-check unexpected error: %s: %s'
+                  % (type(e).__name__, e))
             raise LoginError(f'验证成绩读取权限失败：{type(e).__name__}: {e}') from e
 
     if last_net_err is not None:
         reason = getattr(last_net_err, 'reason', last_net_err)
+        debug('AOL access-check gave up: %s' % str(reason)[:200])
         raise LoginError(
             f'无法验证成绩读取权限：网络连接失败（{str(reason)[:100]}）。\n'
             '  这是网络问题，不是账号权限问题。\n'
@@ -697,7 +751,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/__local/ping':
-            return self._json(200, {'ok': True, 'port': PORT})
+            return self._json(200, {
+                'ok': True, 'port': PORT,
+                'debug': bool(getattr(debug_log, 'DEBUG', False))})
 
         path_only = urllib.parse.urlsplit(self.path).path
         if path_only == '/__local/legacy/start':
@@ -849,7 +905,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path not in ('/__local/fetch-cn', '/__local/fetch-global',
                         '/__local/yurisaki', '/__local/check_update',
-                        '/__local/apply_update'):
+                        '/__local/apply_update', '/__local/debug-log'):
             return self._json(404, {'ok': False, 'error': 'unknown endpoint'})
 
         # 只接受本站页面发起（防其他网页偷偷调用）
@@ -858,11 +914,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self._json(403, {'ok': False, 'error': 'bad origin'})
 
         n = int(self.headers.get('Content-Length') or 0)
-        raw = self.rfile.read(n) if n else b'{}'
+        # 只读合理大小的请求体；调试接口也不允许无限灌数据
+        raw = self.rfile.read(min(n, 1024 * 1024)) if n else b'{}'
         try:
             body = json.loads(raw.decode('utf-8') or '{}')
         except Exception:
             body = {}
+
+        # 开发版：浏览器关键步骤转发到终端，方便排查 AOL/轮询问题。
+        # release 的 DEBUG=False 时这里直接 404，不会接收任何浏览器日志。
+        if path == '/__local/debug-log':
+            if not getattr(debug_log, 'DEBUG', False):
+                return self._json(404, {'ok': False, 'error': 'debug disabled'})
+            text = str(body.get('text') or '')[:500].replace('\r', ' ').replace('\n', ' | ')
+            if text:
+                debug('[browser] ' + text)
+            return self._json(200, {'ok': True})
+
+        debug('POST %s origin=%s keys=%s'
+              % (path, origin or '-', ','.join(sorted(body.keys())) or '-'))
 
         # ---- 检查更新（3 秒上限，查不到就让前端稍后重试）----
         if path == '/__local/check_update':
@@ -944,14 +1014,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self._json(400, {
                         'ok': False, 'stage': 'login',
                         'error': '请把账号和密码都填上'})
+                debug('AOL login request: email_len=%d has_password=%s'
+                      % (len(email), bool(password)))
+                t_login = time.time()
                 try:
                     cookie = lowiro_login(email, password)
                 except LoginError as e:
+                    debug('AOL login failed elapsed=%.1fs error=%s'
+                          % (time.time() - t_login, str(e)[:240]))
                     return self._json(401, {'ok': False, 'stage': 'login',
                                             'error': str(e)})
                 if not cookie:
+                    debug('AOL login returned no cookie after %.1fs'
+                          % (time.time() - t_login))
                     return self._json(500, {'ok': False, 'stage': 'login',
                                             'error': '登录成功但没拿到会话，请改用浏览器登录'})
+                debug('AOL login success elapsed=%.1fs; starting fetch job'
+                      % (time.time() - t_login))
                 extra_env['LOWIRO_COOKIE'] = cookie
 
         # ★ 改成异步任务：抓取要翻几十上百页，同步等待会让浏览器
@@ -1150,14 +1229,17 @@ def main():
         print('可能是端口被占用，试试换一个：\n  查分站.exe --port 8080')
         raise
     url = f'http://127.0.0.1:{PORT}/'
+    debug('local server listening on %s' % url)
     print(f'服务已启动：{url}', flush=True)
     print('按 Ctrl+C 停止', flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
+        debug('local server stopped by Ctrl+C')
         print('\n已停止')
     except Exception as e:
         # 不让异常静默吞掉——否则用户只看到「服务已停止」却不知为何
+        debug('local server crashed: %s: %s' % (type(e).__name__, e))
         print(f'服务异常：{type(e).__name__}: {e}', flush=True)
         raise
     finally:

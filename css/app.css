@@ -319,6 +319,16 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
 }
 .cc-score.dim { font-size: 13px; color: var(--ink-faint); font-weight: 400; }
 .cc-score.best { background: linear-gradient(100deg,#fff,#ffd9ef 50%,#a9e2ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* 0 失分：银框。MAX 也满足 0 失分、会同时带 is-silver，
+   下方 .chart-card.is-max 的规则排在后面，把银框覆盖成金框。 */
+.chart-card.is-silver {
+  border-color: rgba(203, 216, 233, .55);
+  box-shadow: 0 6px 16px rgba(5, 3, 12, .4), 0 0 0 1px rgba(203, 216, 233, .16), 0 0 18px rgba(180, 198, 222, .10);
+}
+.chart-card.is-silver:hover {
+  border-color: rgba(224, 235, 248, .85);
+  box-shadow: 0 10px 22px rgba(5, 3, 12, .5), 0 0 0 1px rgba(203, 216, 233, .28), 0 0 24px rgba(180, 198, 222, .16);
+}
 /* MAX（理论值）单独一套金色外观，和 PM 的粉色区分开：
    卡片描边 + 分数渐变 + 金色徽章。 */
 .chart-card.is-max {
@@ -503,6 +513,9 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 16px 34px rgba(0,0,0,.14);
 }
 .const-cards { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 定数分层时卡片右侧还要和左侧定数栏分享同一行宽度，卡片会比普通列表更窄；
+   分数略缩小，列数断点也按卡片实际宽度收紧（见下方 @media），避免 PTT/评级徽标被裁。 */
+.const-cards .cc-score:not(.dim) { font-size: 15px; }
 
 /* ---------- 推荐 ---------- */
 .reco-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -882,9 +895,13 @@ h3 { font-size: 14px; font-weight: 600; letter-spacing: .16em; margin: 0 0 14px;
   .tabs { order: 3; width: 100%; overflow-x: auto; }
   .cards, .b50-grid { grid-template-columns: 1fr; }
 }
-/* 定数分层：组内列数跟卡片列表一致，窄屏把左侧大标签收成横向标题 */
-@media (min-width: 1561px) {
+/* 定数分层：组内卡片要和左侧定数栏分享宽度，因此比普通列表更早降列。
+   5 列从 1760px 起才放得下完整分数 + PTT + PM/评级徽标；窄屏把左侧大标签收成横向标题。 */
+@media (min-width: 1760px) {
   .const-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 1440px) {
+  .const-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 1400px) {
   .const-group { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }

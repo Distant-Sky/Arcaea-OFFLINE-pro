@@ -26,7 +26,7 @@ import openpyxl
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TABLE = os.path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.1-模板.xlsx')
+TABLE = os.path.join(ROOT, 'assets', 'tables', 'Arcaea万能查分表7.3.10-模板.xlsx')
 PACKLIST = os.path.join(ROOT, 'data', 'packlist.json')
 OUT = os.path.join(ROOT, 'data', 'pack_names.json')
 

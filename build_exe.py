@@ -2,14 +2,16 @@
 """把查分表网站打包成单文件 exe（用户无需安装 Python）。
 
 用法（在本目录执行）：
-    python build_exe.py
+    python build_exe.py --dev      开发版：终端打印 [debug] 日志
+    python build_exe.py --release  发布版：关闭调试日志（release.py 自动用）
 
 产物：
-    dist/ArcaeaOFFLINEpro.exe
+    dist/ArcaeaOFFLINEpro-dev.exe   （--dev）
+    dist/ArcaeaOFFLINEpro.exe       （--release / 默认）
 
 ⚠ 兼容性（Win7 ~ Win11）：
   * Win7 用户必须用 **Python 3.8 + PyInstaller 5.13.2** 打包（Python 3.9+ 不支持 Win7）。
-  * 本机示例：D:\\py38\\python.exe build_exe.py（该环境装有 pyinstaller==5.13.2）。
+  * 本机示例：D:\\py38\\python.exe build_exe.py --dev（该环境装有 pyinstaller==5.13.2）。
   * 产物 PE 子系统版本 5.2（<= 6.1），Win7 SP1 及以上可运行；
     Win7 建议装有 VC++ 2015-2019 运行时（PyInstaller 会尽量内置 vcruntime140.dll）。
   * 用 Python 3.12 打包的 exe 仅支持 Win8.1+，不要在 Win7 上分发。
@@ -21,6 +23,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,7 +40,16 @@ for _s in (sys.stdout, sys.stderr):
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(HERE, 'dist')
 BUILD = os.path.join(HERE, 'build')
-NAME = 'ArcaeaOFFLINEpro'
+IS_DEV = '--dev' in sys.argv[1:]
+IS_RELEASE = '--release' in sys.argv[1:] or not sys.argv[1:]
+_unknown = [a for a in sys.argv[1:] if a not in ('--dev', '--release')]
+if _unknown:
+    raise SystemExit('未知参数：%s（用法：--dev 或 --release）'
+                     % ' '.join(_unknown))
+if IS_DEV and IS_RELEASE:
+    raise SystemExit('--dev 和 --release 不能同时用')
+NAME = 'ArcaeaOFFLINEpro' + ('-dev' if IS_DEV else '')
+APP_CONFIG = os.path.join(HERE, 'tools', 'app_config.py')
 
 # 需要一并打包的「数据」路径（相对本目录）
 ADD_DATA = [
@@ -59,6 +71,7 @@ TOOLS_ALLOW = [
     'fetch_official_scores.py',
     'build_official_player.py',
     'lowiro_cookies.py',      # 被 fetch_official_scores 依赖
+    'debug_log.py',           # 开发版调试日志（DEBUG 由 app_config 控制）
     # 更新系统
     'app_config.py',
     'updater.py',
@@ -191,15 +204,67 @@ def build_asset_args(sep):
     return args
 
 
+def _patch_debug_flag(enabled):
+    """把 tools/app_config.py 的 DEBUG 临时改成指定值，返回原始全文。
+
+    打包脚本运行在源码目录里；PyInstaller 会把当时的 app_config.py
+    原样收进 exe，所以发布版只需在打包期间写 False，打完立刻恢复源码。
+    """
+    with open(APP_CONFIG, 'r', encoding='utf-8') as f:
+        original = f.read()
+    pattern = r'(?m)^DEBUG\s*=\s*(?:True|False)[ \t]*(?:#.*)?$'
+    replacement = 'DEBUG = %s' % ('True' if enabled else 'False')
+    updated, count = re.subn(pattern, replacement, original, count=1)
+    if count != 1:
+        raise SystemExit('✗ 找不到 tools/app_config.py 里的 DEBUG 开关，拒绝打包')
+    with open(APP_CONFIG, 'w', encoding='utf-8', newline='') as f:
+        f.write(updated)
+    return original
+
+
+def _restore_config(original):
+    try:
+        with open(APP_CONFIG, 'w', encoding='utf-8', newline='') as f:
+            f.write(original)
+    except Exception as e:
+        print(f'  ! 恢复 app_config.py 失败：{e}')
+        print('    请手动确认 DEBUG 仍为 True（开发源码），否则 release 会带调试日志。')
+
+
 def main():
+    # 开发版强制 True，发布版（含无参数默认）强制 False；打完恢复源码。
+    original = _patch_debug_flag(IS_DEV)
+    try:
+        return _build()
+    finally:
+        _restore_config(original)
+        print('  已恢复源码 DEBUG 设置')
+
+
+def _build():
     print('=' * 56)
     print(' 打包 Arcaea OFFLINE pro 为 exe')
     print('=' * 56)
+    mode = ('开发版 DEV（DEBUG=True，终端打印 [debug] 日志）'
+            if IS_DEV else
+            '发布版 RELEASE（DEBUG=False，不输出调试日志）'
+            if IS_RELEASE else '按当前 DEBUG 设置')
+    print(f' 产物：dist/{NAME}.exe')
+    print(f' 模式：{mode}')
 
-    # 清理旧产物
-    for d in (DIST, BUILD):
-        if os.path.isdir(d):
-            shutil.rmtree(d, ignore_errors=True)
+    # 清理旧产物。★ 不要整个删 dist：开发版构建不能把旁边已有的
+    # 正式版 exe 一起清掉。只删本次目标文件和 build 工作目录。
+    os.makedirs(DIST, exist_ok=True)
+    target = os.path.join(DIST, NAME + '.exe')
+    if os.path.isfile(target):
+        try:
+            os.remove(target)
+        except PermissionError:
+            print(f'✗ 目标 exe 正在运行，无法覆盖：{target}')
+            print('  请先关闭正在运行的 Arcaea OFFLINE pro（或开发版），再重新打包。')
+            return 1
+    if os.path.isdir(BUILD):
+        shutil.rmtree(BUILD, ignore_errors=True)
     spec = os.path.join(HERE, NAME + '.spec')
     if os.path.isfile(spec):
         os.remove(spec)
@@ -295,7 +360,11 @@ def main():
     if os.path.isfile(exe):
         size = os.path.getsize(exe) / 1024 / 1024
         print(f'\n✓ 打包完成：{exe}（{size:.1f} MB）')
-        print('\n把这个 exe 发给用户，双击即可运行，无需安装 Python。')
+        if IS_DEV:
+            print('\n开发版：终端会显示 [debug] 日志；这个 exe 只给开发/排查用。')
+            print('发布时用：python build_exe.py --release')
+        else:
+            print('\n把这个 exe 发给用户，双击即可运行，无需安装 Python。')
     else:
         print('\n✗ 没找到产物')
         return 1

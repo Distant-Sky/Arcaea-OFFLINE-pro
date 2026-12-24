@@ -31,7 +31,7 @@
     <button class="btn ghost" id="btn-update" title="检查 GitHub / ECS 是否有新版本，有的话提示下载并重启">检查更新</button>
     <button class="btn ghost" id="btn-load">载入成绩</button>
     <button class="btn ghost" id="btn-table-menu" title="下载万能查分表：空白模板，或带上你当前载入的成绩">查分表 ▾</button>
-    <button class="btn ghost" id="btn-demo" title="载入程序生成的示例数据（30% MAX / 30% PM / 20% 准度99% / 20% 未游玩）">示例数据</button>
+    <button class="btn ghost" id="btn-demo" title="载入程序生成的示例数据（5% MAX / 35% PM / 40% 常规 / 20% 未游玩）">示例数据</button>
   </div>
 </header>
 
@@ -47,7 +47,7 @@
         空白模板（不含成绩）
       </button>
       <p class="src-hint" style="margin:0 0 8px">
-        7.3.1 完整曲目与定数，适合自己手填。
+        7.3.10 最新曲目与定数，适合自己手填。
       </p>
       <button class="btn" id="btn-table-export" style="justify-content:flex-start">
         导出成绩表（带上当前成绩）
@@ -106,7 +106,9 @@
       <div class="level-chips" id="level-chips"></div>
     </div>
     <div class="level-extra">
-      <label class="chk"><input type="checkbox" id="level-unplayed"> 只看未游玩 / 未满</label>
+      <label class="chk"><input type="checkbox" id="level-unplayed"> 只看未游玩</label>
+      <label class="chk"><input type="checkbox" id="level-not-pm"> 只看未PM</label>
+      <label class="chk"><input type="checkbox" id="level-not-zero-loss"> 只看未达成0失分</label>
       <input class="search" id="level-search" placeholder="搜索曲名 / 曲师">
       <div class="sortbox" id="level-sort">
         <span class="sort-label">排序</span>
@@ -131,7 +133,9 @@
       <div class="level-chips" id="diff-chips"></div>
     </div>
     <div class="level-extra">
-      <label class="chk"><input type="checkbox" id="diff-unplayed"> 只看未游玩 / 未满</label>
+      <label class="chk"><input type="checkbox" id="diff-unplayed"> 只看未游玩</label>
+      <label class="chk"><input type="checkbox" id="diff-not-pm"> 只看未PM</label>
+      <label class="chk"><input type="checkbox" id="diff-not-zero-loss"> 只看未达成0失分</label>
       <input class="search" id="diff-search" placeholder="搜索曲名 / 曲师">
       <div class="sortbox" id="diff-sort">
         <span class="sort-label">排序</span>
@@ -304,7 +308,7 @@
         <span>点击选择文件，或把文件拖到这里</span>
       </div>
       <p class="src-hint">
-        没有查分表？<a id="table-dl-link" class="dl-link" href="#" data-open="table-menu">下载万能查分表 7.3.1</a>（可选空白模板，或带上当前成绩）
+        没有查分表？<a id="table-dl-link" class="dl-link" href="#" data-open="table-menu">下载万能查分表 7.3.10</a>（可选空白模板，或带上当前成绩）
         <span id="table-dl-missing" class="src-warn hidden">（模板文件缺失，请运行 tools/make_table_template.py 生成）</span>
       </p>
     </div>

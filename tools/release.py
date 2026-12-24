@@ -97,8 +97,8 @@ def main():
     if a.skip_build and os.path.isfile(exe):
         print('\n[2/5] 跳过打包，复用 %s' % exe)
     else:
-        print('\n[2/5] 打包 exe')
-        sh([sys.executable, os.path.join(ROOT, 'build_exe.py')])
+        print('\n[2/5] 打包 exe（发布版，关闭调试日志）')
+        sh([sys.executable, os.path.join(ROOT, 'build_exe.py'), '--release'])
         if not os.path.isfile(exe):
             print('  ! 打包产物不存在')
             return 1
